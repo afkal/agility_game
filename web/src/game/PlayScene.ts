@@ -112,7 +112,14 @@ export class PlayScene extends Phaser.Scene {
     this.createCourse();
     this.createDog();
     this.snow = new Snow(this);
-    this.hud = new Hud(this, this.options.level.day, this.options.level.name, this.state.layout.checkpoints.length);
+    // The finish counts as the last flag.
+    this.hud = new Hud(
+      this,
+      this.options.level.day,
+      this.options.level.name,
+      this.state.layout.checkpoints.length + 1,
+      this.state.layout.cookies.length,
+    );
 
     this.input.on('pointerdown', () => {
       this.jumpQueued = true;
@@ -307,7 +314,7 @@ export class PlayScene extends Phaser.Scene {
     this.dogPicture.setRotation(-this.tilt + step.wobble);
     this.dog.setAlpha(state.grace > 0 && Math.floor(this.elapsed * 8) % 2 === 0 ? 0.35 : 1);
 
-    const flagsReached = state.checkpointsReached.filter(Boolean).length;
+    const flagsReached = state.checkpointsReached.filter(Boolean).length + (state.phase === 'finished' ? 1 : 0);
     this.hud.update(state.hearts, state.gingerbread, flagsReached, state.events.includes('heartLost'));
   }
 

@@ -184,7 +184,7 @@ export function door3(): CourseLayout {
 export function door4(): CourseLayout {
   const b = new Builder(4);
   b.flat(900, true);
-  b.branches();
+  b.branches('climb');
   b.flat(300, true);
   b.hurdle();
   b.snowman();
@@ -194,7 +194,7 @@ export function door4(): CourseLayout {
   b.flat(400, true);
   b.checkpoint();
   b.snowballs([]);
-  b.branches();
+  b.branches('bridge');
   b.table(350, 90);
   b.flat(300, false);
   b.snowman();
@@ -209,7 +209,7 @@ export function door4(): CourseLayout {
   b.hurdle();
   b.flat(400, true);
   b.checkpoint();
-  b.branches();
+  b.branches('ladder');
   b.snowman();
   b.flat(300, true);
   b.aframe();
@@ -223,7 +223,7 @@ export function door4(): CourseLayout {
   b.flat(400, true);
   b.hurdle();
   b.snowman();
-  b.branches();
+  b.branches('descend');
   b.skyCookies(600);
   b.hurdle();
   b.snowman();

@@ -11,23 +11,26 @@ export class Hud {
   private readonly count: Phaser.GameObjects.Text;
   private readonly flags: Phaser.GameObjects.Text;
   private readonly flagTotal: number;
+  private readonly cookieTotal: number;
   private shownHearts = -1;
   private pulse = 0;
 
-  constructor(scene: Phaser.Scene, day: number, name: string, flagTotal: number) {
+  /** `flagTotal` counts the finish as the last flag. */
+  constructor(scene: Phaser.Scene, day: number, name: string, flagTotal: number, cookieTotal: number) {
     this.flagTotal = flagTotal;
+    this.cookieTotal = cookieTotal;
     this.hearts = scene.add.graphics().setScrollFactor(0).setDepth(40);
     const flag = scene.add.graphics().setScrollFactor(0).setDepth(40);
-    art.drawFlagIcon(flag, WORLD_WIDTH - 330, 44);
+    art.drawFlagIcon(flag, WORLD_WIDTH - 380, 44);
     this.flags = scene.add
-      .text(WORLD_WIDTH - 290, 44, `0/${flagTotal}`, { fontFamily: FONT, fontSize: '36px', color: '#ffffff' })
+      .text(WORLD_WIDTH - 340, 44, `0/${flagTotal}`, { fontFamily: FONT, fontSize: '36px', color: '#ffffff' })
       .setOrigin(0, 0.5)
       .setScrollFactor(0)
       .setDepth(40)
       .setShadow(2, 2, '#2c4a70', 4);
-    scene.add.image(WORLD_WIDTH - 150, 44, 'cookie').setScrollFactor(0).setDepth(40).setScale(1.2);
+    scene.add.image(WORLD_WIDTH - 205, 44, 'cookie').setScrollFactor(0).setDepth(40).setScale(1.2);
     this.count = scene.add
-      .text(WORLD_WIDTH - 118, 44, '0', { fontFamily: FONT, fontSize: '36px', color: '#ffffff' })
+      .text(WORLD_WIDTH - 173, 44, `0/${cookieTotal}`, { fontFamily: FONT, fontSize: '36px', color: '#ffffff' })
       .setOrigin(0, 0.5)
       .setScrollFactor(0)
       .setDepth(40)
@@ -41,7 +44,7 @@ export class Hud {
   }
 
   update(hearts: number, gingerbread: number, flagsReached: number, heartLost: boolean): void {
-    this.count.setText(String(gingerbread));
+    this.count.setText(`${gingerbread}/${this.cookieTotal}`);
     this.flags.setText(`${flagsReached}/${this.flagTotal}`);
     if (heartLost) this.pulse = 1;
     if (hearts !== this.shownHearts || this.pulse > 0) {

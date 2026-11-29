@@ -247,18 +247,25 @@ export function drawCheckpoint(g: G, x: number, reached: boolean, finnish = fals
  */
 export function drawTunnel(g: G, x0: number, x1: number): void {
   const top = GROUND_TOP + TUNNEL_HEIGHT;
-  rect(g, PINE_GREEN, x0, GROUND_TOP, x1, top);
-  for (let x = x0 + 14; x < x1 - 8; x += 26) rect(g, DARK_PINE, x, GROUND_TOP, x + 6, top);
+  // The tube sits a little into the snow, so the dog's paws hide inside it too.
+  const bottom = GROUND_TOP - TUNNEL_SINK;
+  const middle = (top + bottom) / 2;
+  const height = top - bottom;
+  rect(g, PINE_GREEN, x0, bottom, x1, top);
+  for (let x = x0 + 14; x < x1 - 8; x += 26) rect(g, DARK_PINE, x, bottom, x + 6, top);
   g.fillStyle(SNOW_WHITE, 1);
   g.fillRoundedRect(x0 - 4, sy(top + 6), x1 - x0 + 8, 12, 6);
   // Dark mouths at both ends, with a red rim.
   for (const x of [x0, x1]) {
     g.fillStyle(CANDY_RED, 1);
-    g.fillEllipse(x, sy(GROUND_TOP + TUNNEL_HEIGHT / 2), 30, TUNNEL_HEIGHT + 6);
+    g.fillEllipse(x, sy(middle), 30, height + 6);
     g.fillStyle(0x1d2a33, 1);
-    g.fillEllipse(x, sy(GROUND_TOP + TUNNEL_HEIGHT / 2 - 3), 20, TUNNEL_HEIGHT - 10);
+    g.fillEllipse(x, sy(middle - 3), 20, height - 10);
   }
 }
+
+/** How far the tunnel is drawn into the snow. */
+const TUNNEL_SINK = 18;
 
 /**
  * A little gingerbread man of the given height, centred on (0, 0) in screen

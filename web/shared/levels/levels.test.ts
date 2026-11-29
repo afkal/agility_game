@@ -74,15 +74,23 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
       ...layout.branches.filter((b) => x >= b.x0 && x <= b.x1 && b.top < y).map((b) => b.top),
     );
 
-  it('has every branch within one jump of the ground or a lower branch', () => {
+  it('has every branch within reach of the ground or a lower branch', () => {
     for (const branch of layout.branches) {
       const from = Math.max(
         GROUND_TOP,
         ...layout.branches.filter((b) => b.top < branch.top && b.x1 >= branch.x0 - 200 && b.x0 <= branch.x1).map((b) => b.top),
       );
-      expect(branch.top - from, `branch at ${branch.x0}`).toBeLessThanOrEqual(jumpHeight - MARGIN);
+      // Reachable from below with the second jump at most.
+      expect(branch.top - from, `branch at ${branch.x0}`).toBeLessThanOrEqual(jumpHeight + airJumpHeight - MARGIN);
       // Room to run underneath.
       expect(branch.top - GROUND_TOP, `branch at ${branch.x0}`).toBeGreaterThan(2 * DOG_HALF_SIZE.y + MARGIN);
+    }
+  });
+
+  it('has every cookie between the start and the finish, so the total shown is what can be collected', () => {
+    for (const c of layout.cookies) {
+      expect(c.x, `cookie at ${c.x}`).toBeGreaterThan(layout.startX);
+      expect(c.x, `cookie at ${c.x}`).toBeLessThan(layout.finishX);
     }
   });
 

@@ -8,6 +8,7 @@ import {
   TUNNEL_INNER_HEIGHT,
   GROUND_BOTTOM,
   GROUND_TOP,
+  COOKIE_RADIUS,
   HURDLE_HEIGHT,
   HURDLE_WIDTH,
   WORLD_WIDTH,
@@ -24,6 +25,8 @@ export interface Tunnel {
   x0: number;
   x1: number;
 }
+
+export type BranchShape = 'climb' | 'descend' | 'ladder' | 'long' | 'bridge';
 
 export interface Branch {
   x0: number;
@@ -239,19 +242,65 @@ export class Builder {
   }
 
   /**
-   * Two snowy spruce branches in the air: a low one to jump onto and a higher
-   * one beyond it, with cookies up there that only a climb or a second jump
-   * reaches. Running along the ground underneath is safe too.
+   * Snowy spruce branches in the air, in one of several shapes, with their
+   * cookies up on or above the branches. Running along the ground underneath
+   * is always safe too; the cookies are the reason to climb. Without a shape
+   * named, the door's random source picks one, so courses vary.
+   *
+   * - climb: a low branch, then a higher one beyond it
+   * - descend: a high one first, for the second jump, then a lower one
+   * - ladder: three branches stepping up, cookies at the very top
+   * - long: one long low branch with a row of cookies along it
+   * - bridge: a long branch over a gap, which can also be jumped below it
    */
-  branches(): void {
+  branches(shape?: BranchShape): void {
+    const shapes: BranchShape[] = ['climb', 'descend', 'ladder', 'long', 'bridge'];
+    const chosen = shape ?? shapes[Math.floor(this.random() * shapes.length)]!;
     const x0 = this.x + 150;
-    const low: Branch = { x0, x1: x0 + 260, top: GROUND_TOP + 140 };
-    const high: Branch = { x0: x0 + 340, x1: x0 + 600, top: GROUND_TOP + 260 };
-    this.layout.branches.push(low, high);
-    this.cookie(low.x0 + 130, low.top + WALK);
-    this.cookie(high.x0 + 70, high.top + WALK);
-    this.cookie(high.x0 + 190, high.top + WALK);
-    this.ground(high.x1 - this.x + 300);
+    const add = (from: number, length: number, height: number): Branch => {
+      const branch = { x0: from, x1: from + length, top: GROUND_TOP + height };
+      this.layout.branches.push(branch);
+      return branch;
+    };
+    let end: number;
+    if (chosen === 'climb') {
+      const low = add(x0, 260, 140);
+      const high = add(x0 + 340, 260, 260);
+      this.cookie(low.x0 + 130, low.top + WALK);
+      this.cookie(high.x0 + 70, high.top + WALK);
+      this.cookie(high.x0 + 190, high.top + WALK);
+      end = high.x1;
+    } else if (chosen === 'descend') {
+      const high = add(x0 + 60, 280, 250);
+      const low = add(x0 + 420, 280, 130);
+      this.cookie(high.x0 + 90, high.top + WALK);
+      this.cookie(high.x0 + 200, high.top + WALK);
+      this.cookie(low.x0 + 140, low.top + JUMP);
+      end = low.x1;
+    } else if (chosen === 'ladder') {
+      add(x0, 200, 130);
+      add(x0 + 250, 200, 235);
+      const top = add(x0 + 500, 240, 335);
+      this.cookie(top.x0 + 60, top.top + WALK);
+      this.cookie(top.x0 + 180, top.top + WALK);
+      this.cookie(top.x0 + 120, top.top + JUMP);
+      end = top.x1;
+    } else if (chosen === 'long') {
+      const long = add(x0, 720, 150);
+      for (let x = long.x0 + 100; x < long.x1 - 60; x += 130) this.cookie(x, long.top + WALK);
+      this.cookie(long.x0 + 360, long.top + JUMP + 40);
+      end = long.x1;
+    } else {
+      const bridge = add(x0, 560, 150);
+      this.cookie(bridge.x0 + 140, bridge.top + WALK);
+      this.cookie(bridge.x0 + 280, bridge.top + WALK);
+      this.cookie(bridge.x0 + 420, bridge.top + WALK);
+      // The gap under the middle of the bridge.
+      this.ground(x0 + 220 - this.x);
+      this.x += 120;
+      end = bridge.x1;
+    }
+    this.ground(end - this.x + 300);
   }
 
   /** Flat ground with two cookies so high in the air that only a second jump reaches them. */
@@ -377,7 +426,14 @@ export class Builder {
     this.ground(300 + WORLD_WIDTH * 1.5);
   }
 
+  /**
+   * The finished layout. Cookies laid out behind the starting point or past
+   * the finish line can never be collected, so they are left out: the cookie
+   * total shown to the player is exactly what can be collected.
+   */
   build(): CourseLayout {
+    const { startX, finishX } = this.layout;
+    this.layout.cookies = this.layout.cookies.filter((c) => c.x > startX + COOKIE_RADIUS && c.x < finishX);
     return this.layout;
   }
 }
