@@ -4,11 +4,20 @@
 import {
   SNOWMAN_HEIGHT,
   SNOWMAN_WIDTH,
+  ICICLE_BOTTOM,
+  ICICLE_LENGTH,
+  RING_CENTER_HEIGHT,
+  SEESAW_HEIGHT,
+  SEESAW_LENGTH,
   TUNNEL_HEIGHT,
   TUNNEL_INNER_HEIGHT,
   GROUND_BOTTOM,
   GROUND_TOP,
   COOKIE_RADIUS,
+  DOG_HALF_SIZE,
+  DOOR_ONE_SPEED,
+  GRAVITY,
+  JUMP_VELOCITY,
   HURDLE_HEIGHT,
   HURDLE_WIDTH,
   WORLD_WIDTH,
@@ -54,6 +63,12 @@ export interface CourseLayout {
   branches: Branch[];
   /** Tunnels the dog crawls through by itself, as long as it reaches the mouth on the ground. */
   tunnels: Tunnel[];
+  /** X of each ring on a post, to jump through. */
+  rings: number[];
+  /** Stretches with icicles hanging low overhead: no jumping there. */
+  icicles: { x0: number; x1: number }[];
+  /** Left x of each seesaw plank. */
+  seesaws: number[];
   tables: Table[];
   aframes: AFrame[];
   cookies: Vec2[];
@@ -103,6 +118,25 @@ export function tunnelFloor(t: Tunnel): Aabb {
 
 /** How thick a floating tunnel's floor is. */
 const TUNNEL_FLOOR_THICKNESS = 14;
+
+/** The hanging icicles over a stretch: hitting them costs a heart. */
+export function icicleBox(zone: { x0: number; x1: number }): Aabb {
+  return {
+    min: { x: zone.x0, y: GROUND_TOP + ICICLE_BOTTOM },
+    max: { x: zone.x1, y: GROUND_TOP + ICICLE_BOTTOM + ICICLE_LENGTH },
+  };
+}
+
+/**
+ * The seesaw plank as a walkable slope, `tip` of the way from resting on its
+ * near end (0) to resting on its far end (1).
+ */
+export function seesawRamp(x0: number, tip: number): Ramp {
+  return {
+    start: { x: x0, y: GROUND_TOP + SEESAW_HEIGHT * tip },
+    end: { x: x0 + SEESAW_LENGTH, y: GROUND_TOP + SEESAW_HEIGHT * (1 - tip) },
+  };
+}
 
 export function tableBox(table: Table): Aabb {
   return { min: { x: table.x0, y: GROUND_TOP }, max: { x: table.x1, y: table.top } };
@@ -181,6 +215,12 @@ const RAISED_COOKIE_LIFT = 285;
 /** How far before its starting point a snowball meets a dog running at door speed. */
 const SNOWBALL_MEETS_DOG = 390;
 
+/** How much wider than a single jump carries a wide gap is. */
+const WIDE_GAP_EXTRA = 30;
+
+/** A seesaw's cookie: a single jump reaches it only from the plank's high point. */
+const SEESAW_COOKIE_HEIGHT = 320;
+
 /** Sky cookies float above the top of a single jump, so they need the second jump. */
 const SKY_COOKIE_LIFT = DOUBLE - 10;
 
@@ -205,6 +245,9 @@ export class Builder {
     snowmen: [],
     branches: [],
     tunnels: [],
+    rings: [],
+    icicles: [],
+    seesaws: [],
     tables: [],
     aframes: [],
     cookies: [],
@@ -215,9 +258,13 @@ export class Builder {
   };
   private readonly random: () => number;
 
+  /** The door's fixed speed, which decides how far a jump carries. */
+  private readonly speed: number;
+
   /** `seed` varies where the cookies on flat ground go; each door uses its own. */
-  constructor(seed = 1) {
+  constructor(seed = 1, speed = DOOR_ONE_SPEED) {
     this.random = seeded(seed);
+    this.speed = speed;
   }
 
   ground(length: number): void {
@@ -387,6 +434,84 @@ export class Builder {
     this.layout.tunnels.push({ x0, x1, base: height });
     for (let x = x0 + 80; x < x1 - 40; x += 110) this.cookie(x, GROUND_TOP + height + TUNNEL_COOKIE_LIFT);
     this.ground(x1 - this.x + 300);
+  }
+
+  /**
+   * A ring on a post to jump through, with a cookie in its middle. The dog
+   * has to be inside the opening as it goes through: the top of a jump is
+   * the place, so the take-off has to be timed.
+   */
+  ring(): void {
+    const x = this.x + 260;
+    this.layout.rings.push(x);
+    this.cookie(x, GROUND_TOP + RING_CENTER_HEIGHT);
+    this.ground(500);
+  }
+
+  /**
+   * A gap too wide for a single jump at this door's speed: only the second
+   * jump carries the dog across. A cookie floats high over the middle.
+   */
+  wideGap(): void {
+    const singleJump = (this.speed * 2 * JUMP_VELOCITY) / GRAVITY + 2 * DOG_HALF_SIZE.x;
+    const width = Math.ceil(singleJump + WIDE_GAP_EXTRA);
+    this.cookie(this.x + width / 2, GROUND_TOP + DOUBLE);
+    this.x += width;
+  }
+
+  /**
+   * A stretch under icicles hanging low from a beam. A standing dog fits
+   * under them, but a jump there hits them, so it is a stretch with no
+   * jumping, with cookies low down to collect on the way.
+   */
+  icicles(length = 420): void {
+    const x0 = this.x + 150;
+    const x1 = x0 + length;
+    this.layout.icicles.push({ x0, x1 });
+    for (let x = x0 + 70; x < x1 - 40; x += 120) this.cookie(x, GROUND_TOP + WALK);
+    this.ground(x1 - this.x + 250);
+  }
+
+  /**
+   * A seesaw. The dog runs up the plank, and a moment after it passes the
+   * middle the plank tips down. A jump right then starts high; a late one
+   * starts from near the snow. What follows is made for the high start:
+   *
+   * - cookie: one in the air that a single jump reaches only from the top,
+   *   and a late jump only with the second jump
+   * - branch: a high branch with cookies, reached in one jump only from the top
+   * - none: just the seesaw
+   */
+  seesaw(then: 'cookie' | 'branch' | 'none' = 'cookie'): void {
+    const x0 = this.x + 150;
+    this.layout.seesaws.push(x0);
+    if (then === 'cookie') this.cookie(x0 + 380, GROUND_TOP + SEESAW_COOKIE_HEIGHT);
+    if (then === 'branch') {
+      const branch = { x0: x0 + 400, x1: x0 + 700, top: GROUND_TOP + 260 };
+      this.layout.branches.push(branch);
+      for (let x = branch.x0 + 80; x < branch.x1 - 40; x += 100) this.cookie(x, branch.top + WALK);
+      this.ground(branch.x1 - this.x + 300);
+      return;
+    }
+    this.ground(x0 + SEESAW_LENGTH - this.x + 350);
+  }
+
+  /**
+   * A mountain of gift boxes stepping up to a treasure of cookies on top, and
+   * a step back down. Every step is within one jump of the one below.
+   */
+  giftMountain(): void {
+    const x0 = this.x + 150;
+    const steps = [
+      { from: 0, to: 220, height: 90 },
+      { from: 220, to: 440, height: 175 },
+      { from: 440, to: 720, height: 255 },
+      { from: 720, to: 920, height: 140 },
+    ];
+    for (const step of steps) this.layout.tables.push({ x0: x0 + step.from, x1: x0 + step.to, top: GROUND_TOP + step.height });
+    for (let x = x0 + 480; x < x0 + 700; x += 70) this.cookie(x, GROUND_TOP + 255 + WALK);
+    this.cookie(x0 + 300, GROUND_TOP + 175 + JUMP);
+    this.ground(920 + 150 + 300);
   }
 
   /** A tunnel with a hurdle right after it: the jump has to come the moment the dog is out. */

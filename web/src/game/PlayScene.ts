@@ -2,9 +2,9 @@
 // no game rules of its own.
 
 import Phaser from 'phaser';
-import { DOG_HALF_SIZE, GROUND_TOP, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
-import { gapsOf, hurdleBox } from '../../shared/course.ts';
-import { type GameState, advance, newGame } from '../../shared/game.ts';
+import { DOG_HALF_SIZE, GROUND_TOP, SEESAW_LENGTH, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
+import { gapsOf, hurdleBox, seesawRamp } from '../../shared/course.ts';
+import { type GameState, advance, newGame, seesawTip } from '../../shared/game.ts';
 import type { Level } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { leftEdge } from '../../shared/player.ts';
@@ -73,6 +73,7 @@ export class PlayScene extends Phaser.Scene {
   private dogPicture!: Phaser.GameObjects.Container;
   private outfitLayer!: Phaser.GameObjects.Container;
   private tilt = 0;
+  private seesawPlanks!: Phaser.GameObjects.Graphics;
   /** Independence Day: Finnish flags and a paler sky. */
   private get finnish(): boolean {
     return this.options.level.mood === 'finnish';
@@ -100,7 +101,8 @@ export class PlayScene extends Phaser.Scene {
   create(): void {
     addWhiteDogTexture(this);
     this.makeTextures();
-    this.cameras.main.setBackgroundColor(this.finnish ? art.FINNISH_SKY : art.SKY);
+    const mood = this.options.level.mood;
+    this.cameras.main.setBackgroundColor(mood === 'finnish' ? art.FINNISH_SKY : mood === 'lucia' ? art.DUSK_SKY : art.SKY);
     this.scale.on('resize', (size: Phaser.Structs.Size) => {
       this.cameras.main.setSize(size.width, size.height);
       // A new view size jumps straight to the right height instead of easing there.
@@ -232,6 +234,13 @@ export class PlayScene extends Phaser.Scene {
       art.drawSnowman(chunkAt(x), x + SNOWMAN_WIDTH / 2 - w / 2, w, SNOWMAN_HEIGHT * SNOWMAN_LOOK_SCALE);
     }
     for (const branch of layout.branches) art.drawBranch(chunkAt(branch.x0), branch);
+    for (const x of layout.rings) art.drawRing(chunkAt(x), x);
+    for (const zone of layout.icicles) art.drawIcicles(chunkAt(zone.x0), zone.x0, zone.x1);
+    for (const x of layout.seesaws) art.drawSeesawBase(chunkAt(x), x);
+    this.seesawPlanks = this.add.graphics().setDepth(2);
+    if (this.options.level.mood === 'lucia') {
+      for (let x = layout.startX + 400; x < layout.finishX; x += 760) art.drawLantern(chunkAt(x), x);
+    }
     // Tunnels go in front of the dog, which crawls through out of sight.
     const tunnels = this.add.graphics().setDepth(11);
     for (const t of layout.tunnels) art.drawTunnel(tunnels, t.x0, t.x1, t.base);
@@ -281,6 +290,12 @@ export class PlayScene extends Phaser.Scene {
       // Obstacles are drawn in the slice where they start and may reach into
       // the next one, so a slice stays visible a whole slice beyond the view.
       g.setVisible(x0 < camera.scrollX + WORLD_WIDTH && x0 + 2 * CHUNK > camera.scrollX);
+    });
+    this.seesawPlanks.clear();
+    state.layout.seesaws.forEach((x0, i) => {
+      if (x0 > camera.scrollX + WORLD_WIDTH || x0 + SEESAW_LENGTH < camera.scrollX) return;
+      const ramp = seesawRamp(x0, seesawTip(state, i));
+      art.drawSeesawPlank(this.seesawPlanks, ramp.start, ramp.end);
     });
     state.checkpointsReached.forEach((reached, i) => {
       const flag = this.checkpointFlags[i]!;

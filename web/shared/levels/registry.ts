@@ -2,12 +2,14 @@
 // listed here; the game and the server both read this list.
 
 import { DOOR_ONE_SPEED } from '../constants.ts';
+import { doorSpeed } from './speed.ts';
 import type { CourseLayout } from '../course.ts';
 import { door1, door2, door3, door4, door5, door6, door7 } from './week1.ts';
+import { door8, door9, door10, door11, door12, door13, door14 } from './week2.ts';
 import { warmupCourse } from './warmup.ts';
 
 /** A level's look beyond the course itself. */
-export type Mood = 'christmas' | 'finnish';
+export type Mood = 'christmas' | 'finnish' | 'lucia';
 
 export interface Level {
   day: number;
@@ -19,12 +21,7 @@ export interface Level {
   mood?: Mood;
 }
 
-/** Each door runs a little faster than the one before. */
-const SPEED_STEP = 3;
-
-export function doorSpeed(day: number): number {
-  return DOOR_ONE_SPEED + SPEED_STEP * (day - 1);
-}
+export { doorSpeed };
 
 const door = (day: number, name: string, build: () => CourseLayout, mood?: Mood): Level => ({
   day,
@@ -42,6 +39,13 @@ export const LEVELS: readonly Level[] = [
   door(5, 'Putket', door5),
   door(6, 'Itsenäisyyspäivä', door6, 'finnish'),
   door(7, 'Piparitalkoot', door7),
+  door(8, 'Renkaat', door8),
+  door(9, 'Jäiset purot', door9),
+  door(10, 'Jääpuikot', door10),
+  door(11, 'Keinut', door11),
+  door(12, 'Lahjavuori', door12),
+  door(13, 'Lucian päivä', door13, 'lucia'),
+  door(14, 'Tonttujen paja', door14),
 ];
 
 /**

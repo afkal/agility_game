@@ -56,6 +56,28 @@ export const SNOWMAN_HEIGHT = 74;
 /** Snowman hits use a narrower box, so brushing its round sides is a miss. */
 export const SNOWMAN_HIT_SHRINK = 8;
 
+/**
+ * A ring on a post. Its middle sits at the top of a single jump; the dog
+ * passes cleanly only if its body is inside the opening as it goes through.
+ */
+export const RING_CENTER_HEIGHT = 212;
+export const RING_INNER_RADIUS = 58;
+export const RING_FRAME = 10;
+/** Leeway for brushing the ring's edge, so a near miss counts as through. */
+export const RING_SLACK = 8;
+
+/** Icicles hang down to this height over the snow: a standing dog fits under, a jumping one hits them. */
+export const ICICLE_BOTTOM = 118;
+export const ICICLE_LENGTH = 70;
+
+/** A seesaw plank: its far end starts up in the air and tips down once the dog passes the middle. */
+export const SEESAW_LENGTH = 440;
+export const SEESAW_HEIGHT = 180;
+/** Seconds after the dog passes the middle before the plank starts to tip, as its weight shifts. */
+export const SEESAW_TIP_DELAY = 0.15;
+/** Seconds the plank takes to tip from one end to the other. */
+export const SEESAW_TIP_TIME = 0.55;
+
 /** A tunnel's inside is this high: the dog only fits by crawling. */
 export const TUNNEL_INNER_HEIGHT = 44;
 /** The tunnel's outside height; its top can be run on. */

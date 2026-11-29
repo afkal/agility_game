@@ -24,9 +24,12 @@ function timeAbove(height: number): number {
 describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('level %i', (_day, level) => {
   const layout = level.build();
 
-  it('has gaps the dog can fall into and jump over', () => {
+  it('has gaps the dog can fall into and jump over, the wide ones with the second jump', () => {
     const dogWidth = 2 * DOG_HALF_SIZE.x;
-    const reach = level.speed * airtime;
+    // The second jump taken at the top of the first: up, then from the top of
+    // the second jump down to the snow.
+    const secondFall = (AIR_JUMP_VELOCITY + Math.sqrt(AIR_JUMP_VELOCITY ** 2 + 2 * GRAVITY * jumpHeight)) / GRAVITY;
+    const reach = level.speed * (airtime / 2 + secondFall);
     for (const [a, b] of gapsOf(layout)) {
       const width = b - a;
       expect(width, `gap at ${a}`).toBeGreaterThan(dogWidth);
@@ -97,6 +100,35 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
       expect(branch.top - from, `branch at ${branch.x0}`).toBeLessThanOrEqual(jumpHeight + airJumpHeight - MARGIN);
       // Room to run underneath.
       expect(branch.top - GROUND_TOP, `branch at ${branch.x0}`).toBeGreaterThan(2 * DOG_HALF_SIZE.y + MARGIN);
+    }
+  });
+
+  it('never asks for a jump under icicles: nothing to jump over there, and no snowball meets the dog there', () => {
+    const jumps = [
+      ...layout.hurdles,
+      ...layout.snowmen,
+      ...layout.rings,
+      ...gapsOf(layout).flatMap(([a, b]) => [a, b]),
+      ...layout.tables.flatMap((t) => [t.x0, t.x1]),
+      ...layout.seesaws,
+      // Roughly where each snowball meets the dog.
+      ...layout.snowballs.map((x) => x - 390),
+    ];
+    for (const zone of layout.icicles) {
+      for (const x of jumps) {
+        const clear = x < zone.x0 - 250 || x > zone.x1 + 60;
+        expect(clear, `jump at ${x} near icicles ${zone.x0}–${zone.x1}`).toBe(true);
+      }
+    }
+  });
+
+  it('has flat, clear ground before every ring for the run-up', () => {
+    for (const x of layout.rings) {
+      for (let probe = x - 300; probe <= x + 100; probe += 20) {
+        expect(surfaceAt(layout, probe), `ring at ${x}`).toBe(GROUND_TOP);
+      }
+      const others = [...layout.hurdles, ...layout.snowmen, ...layout.rings.filter((r) => r !== x)];
+      for (const o of others) expect(Math.abs(o - x), `ring at ${x}`).toBeGreaterThan(250);
     }
   });
 

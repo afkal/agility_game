@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { COOKIE_RADIUS, DOG_HALF_SIZE, GROUND_TOP, HURDLE_WIDTH, TUNNEL_HEIGHT } from './constants.ts';
-import type { CourseLayout } from './course.ts';
-import { advance, update } from './game.ts';
+import { COOKIE_RADIUS, DOG_HALF_SIZE, GROUND_TOP, HURDLE_WIDTH, SEESAW_LENGTH, TUNNEL_HEIGHT } from './constants.ts';
+import { Builder, type CourseLayout } from './course.ts';
+import { advance, seesawTip, update } from './game.ts';
 import { score } from './score.ts';
 import { FRAME, atDogHeight, flatCourse, runFor, runUntilHeartLost, startRun, tap } from './test-support.ts';
 
@@ -280,5 +280,111 @@ describe('slow frames', () => {
     const start = state.scroll;
     advance(state, { jump: false }, 5);
     expect(state.scroll - start).toBeCloseTo(state.speed * 0.25, 5);
+  });
+});
+
+/** Runs a fresh course once per take-off point; true if any run satisfies `ok` without losing a heart. */
+function someTakeOffWorks(
+  layout: () => CourseLayout,
+  takeOffs: number[],
+  ok: (state: ReturnType<typeof startRun>) => boolean,
+  secondJumpAfter?: number,
+): boolean {
+  return takeOffs.some((takeOff) => {
+    const run = startRun(layout());
+    while (run.dog.body.center.x + DOG_HALF_SIZE.x < takeOff) update(run, { jump: false }, FRAME);
+    tap(run);
+    if (secondJumpAfter !== undefined) {
+      runFor(run, secondJumpAfter);
+      tap(run);
+    }
+    runFor(run, 3);
+    return run.hearts === 3 && ok(run);
+  });
+}
+
+const range = (from: number, to: number, step: number) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
+
+describe('week two obstacles', () => {
+  it('costs a heart for running into a ring, and not for a jump timed through it', () => {
+    const ringCourse = () => flatCourse(50_000, { rings: [800] });
+    const walker = startRun(ringCourse());
+    runUntilHeartLost(walker, 6);
+    expect(walker.hearts).toBe(2);
+    expect(someTakeOffWorks(ringCourse, range(500, 800, 5), (run) => run.dog.body.center.x > 900)).toBe(true);
+  });
+
+  it('lets the dog walk under icicles but not jump under them', () => {
+    const icicleCourse = () => flatCourse(50_000, { icicles: [{ x0: 500, x1: 900 }] });
+    const walker = startRun(icicleCourse());
+    runFor(walker, 6);
+    expect(walker.hearts).toBe(3);
+    const jumper = startRun(icicleCourse());
+    while (jumper.dog.body.center.x < 600) update(jumper, { jump: false }, FRAME);
+    tap(jumper);
+    runUntilHeartLost(jumper, 2);
+    expect(jumper.hearts).toBe(2);
+  });
+
+  it('needs the second jump to cross a wide gap', () => {
+    const wide = () =>
+      flatCourse(50_000, {
+        ground: [
+          [-1_000, 800],
+          [1_050, 50_000],
+        ],
+      });
+    expect(someTakeOffWorks(wide, range(650, 800, 5), (run) => run.dog.body.center.x > 1_100)).toBe(false);
+    expect(someTakeOffWorks(wide, range(600, 800, 10), (run) => run.dog.body.center.x > 1_100, 0.35)).toBe(true);
+  });
+
+  it('tips the seesaw once the dog passes its middle, and a jump straight away starts higher', () => {
+    const seesawCourse = () => flatCourse(50_000, { seesaws: [500] });
+    const rider = startRun(seesawCourse());
+    runFor(rider, 6);
+    expect(rider.hearts).toBe(3);
+    expect(seesawTip(rider, 0)).toBe(1);
+
+    const peak = (jumpAt: number) => {
+      const run = startRun(seesawCourse());
+      while (run.dog.body.center.x < jumpAt) update(run, { jump: false }, FRAME);
+      tap(run);
+      let top = -Infinity;
+      for (let t = 0; t < 1.2; t += FRAME) {
+        update(run, { jump: false }, FRAME);
+        top = Math.max(top, run.dog.body.center.y);
+      }
+      return top;
+    };
+    const middle = 500 + 220;
+    expect(peak(middle + 10)).toBeGreaterThan(peak(middle + 150) + 50);
+  });
+});
+
+describe('what follows a seesaw', () => {
+  const seesawWith = (then: 'cookie' | 'branch') => () => {
+    const b = new Builder();
+    b.flat(900, false);
+    b.seesaw(then);
+    b.flat(600, false);
+    b.finish();
+    return b.build();
+  };
+  const x0 = () => seesawWith('cookie')().seesaws[0]!;
+  const late = () => x0() + SEESAW_LENGTH - 40;
+  const top = () => x0() + SEESAW_LENGTH / 2 + 40;
+
+  it('puts the cookie in reach of a single jump from the top, but not from a late jump', () => {
+    const collected = (run: ReturnType<typeof startRun>) => run.gingerbread === 1;
+    expect(someTakeOffWorks(seesawWith('cookie'), range(top() - 30, top() + 30, 5), collected)).toBe(true);
+    expect(someTakeOffWorks(seesawWith('cookie'), range(late() - 10, late() + 30, 5), collected)).toBe(false);
+    // A late jump can still save it with the second jump.
+    expect(someTakeOffWorks(seesawWith('cookie'), range(late() - 60, late() + 30, 5), collected, 0.3)).toBe(true);
+  });
+
+  it('puts the branch in reach of a single jump from the top only', () => {
+    const onBranch = (run: ReturnType<typeof startRun>) => run.gingerbread >= 2;
+    expect(someTakeOffWorks(seesawWith('branch'), range(top() - 30, top() + 40, 5), onBranch)).toBe(true);
+    expect(someTakeOffWorks(seesawWith('branch'), range(late() - 10, late() + 30, 5), onBranch)).toBe(false);
   });
 });

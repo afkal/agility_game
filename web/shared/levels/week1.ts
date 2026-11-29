@@ -11,9 +11,10 @@
 //      cookies everywhere for the skilled jumper
 
 import { Builder, type CourseLayout } from '../course.ts';
+import { doorSpeed } from './speed.ts';
 
 export function door1(): CourseLayout {
-  const b = new Builder(1);
+  const b = new Builder(1, doorSpeed(1));
   b.flat(900, true);
   b.hurdle();
   b.flat(400, true);
@@ -74,7 +75,7 @@ export function door1(): CourseLayout {
 }
 
 export function door2(): CourseLayout {
-  const b = new Builder(2);
+  const b = new Builder(2, doorSpeed(2));
   b.flat(900, true);
   b.hurdle();
   b.flat(400, true);
@@ -126,7 +127,7 @@ export function door2(): CourseLayout {
 }
 
 export function door3(): CourseLayout {
-  const b = new Builder(3);
+  const b = new Builder(3, doorSpeed(3));
   b.flat(900, true);
   b.snowman();
   b.flat(400, true);
@@ -182,7 +183,7 @@ export function door3(): CourseLayout {
 }
 
 export function door4(): CourseLayout {
-  const b = new Builder(4);
+  const b = new Builder(4, doorSpeed(4));
   b.flat(900, true);
   b.branches('climb');
   b.flat(300, true);
@@ -235,7 +236,7 @@ export function door4(): CourseLayout {
 }
 
 export function door5(): CourseLayout {
-  const b = new Builder(5);
+  const b = new Builder(5, doorSpeed(5));
   b.flat(900, true);
   b.tunnelThenHurdle();
   b.flat(400, true);
@@ -285,7 +286,7 @@ export function door5(): CourseLayout {
 }
 
 export function door6(): CourseLayout {
-  const b = new Builder(6);
+  const b = new Builder(6, doorSpeed(6));
   b.flat(900, true);
   b.hurdle();
   b.snowman();
@@ -337,7 +338,7 @@ export function door6(): CourseLayout {
 }
 
 export function door7(): CourseLayout {
-  const b = new Builder(7);
+  const b = new Builder(7, doorSpeed(7));
   b.flat(900, true);
   b.hurdle();
   b.snowman();

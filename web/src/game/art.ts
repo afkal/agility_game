@@ -5,7 +5,19 @@
 // draws y-down from the top, so world heights go through `sy` first.
 
 import type Phaser from 'phaser';
-import { GROUND_BOTTOM, GROUND_TOP, TUNNEL_HEIGHT, WORLD_HEIGHT } from '../../shared/constants.ts';
+import {
+  GROUND_BOTTOM,
+  GROUND_TOP,
+  ICICLE_BOTTOM,
+  ICICLE_LENGTH,
+  RING_CENTER_HEIGHT,
+  RING_FRAME,
+  RING_INNER_RADIUS,
+  SEESAW_HEIGHT,
+  SEESAW_LENGTH,
+  TUNNEL_HEIGHT,
+  WORLD_HEIGHT,
+} from '../../shared/constants.ts';
 import { type AFrame, type Branch, type Table, aframeApex } from '../../shared/course.ts';
 import type { Aabb } from '../../shared/physics.ts';
 
@@ -25,6 +37,8 @@ const TRUNK = 0x6b4529;
 const FINNISH_BLUE = 0x0d3d8c;
 /** A paler, clear-sky blue for Independence Day. */
 export const FINNISH_SKY = 0x9cc9f2;
+/** A dusky evening blue for Lucia's day. */
+export const DUSK_SKY = 0x3d4a7d;
 /** Pale, frosty green for the trees on the hills behind the course. */
 const FROSTED_PINE = 0x5f9c83;
 
@@ -135,6 +149,64 @@ export function drawBranch(g: G, b: Branch): void {
     rect(g, 0x8a8a8a, x - 0.75, b.top - 27, x + 0.75, b.top - 18);
     circle(g, color, x, b.top - 31, 6);
   });
+}
+
+/** A ring on a striped post, to jump through. */
+export function drawRing(g: G, x: number): void {
+  const centre = GROUND_TOP + RING_CENTER_HEIGHT;
+  const bottom = centre - RING_INNER_RADIUS - RING_FRAME;
+  const stripes = 5;
+  const h = (bottom - GROUND_TOP) / stripes;
+  for (let i = 0; i < stripes; i++) rect(g, candyStripe(i), x - 4, GROUND_TOP + h * i, x + 4, GROUND_TOP + h * (i + 1));
+  g.lineStyle(RING_FRAME, GOLD, 1);
+  g.strokeEllipse(x, sy(centre), RING_FRAME * 4, (RING_INNER_RADIUS + RING_FRAME / 2) * 2);
+  g.lineStyle(3, CANDY_RED, 1);
+  g.strokeEllipse(x, sy(centre), RING_FRAME * 4, (RING_INNER_RADIUS + RING_FRAME / 2) * 2);
+  g.lineStyle(0, 0, 0);
+}
+
+/** A snowy spruce branch with icicles hanging low under it. */
+export function drawIcicles(g: G, x0: number, x1: number): void {
+  const beam = GROUND_TOP + ICICLE_BOTTOM + ICICLE_LENGTH;
+  drawBranch(g, { x0, x1, top: beam + 14 });
+  // Icy blue with a dark edge, so they stand out against the snowy hills.
+  for (let x = x0 + 10, i = 0; x < x1 - 8; x += 22, i++) {
+    const length = ICICLE_LENGTH * (i % 3 === 1 ? 1 : 0.8);
+    g.fillStyle(0x2f6f9e, 1);
+    g.fillTriangle(x - 9, sy(beam), x + 9, sy(beam), x, sy(beam - length - 3));
+    g.fillStyle(0x8fd0f0, 1);
+    g.fillTriangle(x - 6, sy(beam), x + 6, sy(beam), x, sy(beam - length));
+    g.fillStyle(0xffffff, 0.85);
+    g.fillTriangle(x - 2, sy(beam), x + 1, sy(beam), x - 1, sy(beam - length * 0.5));
+  }
+}
+
+/** The seesaw's base: a little gift-wrapped block the plank pivots on. */
+export function drawSeesawBase(g: G, x0: number): void {
+  const pivot = x0 + SEESAW_LENGTH / 2;
+  triangle(g, CANDY_RED, pivot - 34, GROUND_TOP, pivot + 34, GROUND_TOP, pivot, GROUND_TOP + SEESAW_HEIGHT / 2 - 6);
+  rect(g, GOLD, pivot - 5, GROUND_TOP, pivot + 5, GROUND_TOP + SEESAW_HEIGHT / 2 - 12);
+}
+
+/** The seesaw plank where it is now. */
+export function drawSeesawPlank(g: G, from: { x: number; y: number }, to: { x: number; y: number }): void {
+  g.lineStyle(14, 0x8a5a2b, 1);
+  g.lineBetween(from.x, sy(from.y - 7), to.x, sy(to.y - 7));
+  g.lineStyle(4, SNOW_WHITE, 1);
+  g.lineBetween(from.x, sy(from.y + 1), to.x, sy(to.y + 1));
+  g.lineStyle(0, 0, 0);
+}
+
+/** A warm candle lantern on a post, for the Lucia evening. */
+export function drawLantern(g: G, x: number): void {
+  rect(g, 0x3a2a22, x - 3, GROUND_TOP, x + 3, GROUND_TOP + 110);
+  g.fillStyle(0xffd27a, 0.25);
+  g.fillCircle(x, sy(GROUND_TOP + 122), 34);
+  g.fillStyle(0xffd27a, 0.45);
+  g.fillCircle(x, sy(GROUND_TOP + 122), 18);
+  rect(g, 0x3a2a22, x - 11, GROUND_TOP + 108, x + 11, GROUND_TOP + 136);
+  rect(g, 0xfff2c4, x - 7, GROUND_TOP + 112, x + 7, GROUND_TOP + 132);
+  circle(g, 0xffb347, x, GROUND_TOP + 124, 4);
 }
 
 /** A small flag for the progress count in the corner of the view. */

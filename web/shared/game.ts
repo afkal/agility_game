@@ -13,10 +13,17 @@ import {
   SNOWBALL_SPEED,
   STARTING_HEARTS,
   SNOWMAN_HIT_SHRINK,
+  RING_CENTER_HEIGHT,
+  RING_FRAME,
+  RING_INNER_RADIUS,
+  RING_SLACK,
+  SEESAW_LENGTH,
+  SEESAW_TIP_DELAY,
+  SEESAW_TIP_TIME,
   COOKIE_RADIUS,
 } from './constants.ts';
-import { type CourseLayout, snowmanBox, solidsOf, surfaceAt } from './course.ts';
-import { type Solid, aabbFromCenter, bodyBox, overlaps } from './physics.ts';
+import { type CourseLayout, icicleBox, seesawRamp, snowmanBox, solidsOf, surfaceAt } from './course.ts';
+import { type Aabb, type Solid, aabbFromCenter, bodyBox, overlaps } from './physics.ts';
 import { type Dog, dogStandingAt, leftEdge, moveDog, rightEdge, scrollWithHomeAt } from './player.ts';
 
 export interface Snowball {
@@ -40,7 +47,12 @@ export type GameEvent = 'cookie' | 'checkpoint' | 'heartLost' | 'gameOver' | 'fi
 
 export interface GameState {
   layout: CourseLayout;
+  /** Everything solid this moment: the fixed course plus the seesaw planks where they are now. */
   solids: Solid[];
+  /** The course's fixed solids, which never move. */
+  fixedSolids: Solid[];
+  /** Seconds since the dog passed each seesaw's middle, or null before that, in layout order. */
+  seesawTimes: (number | null)[];
   /** Fixed course speed in pixels per second. */
   speed: number;
   /** World x of the centre of the view. */
@@ -74,7 +86,9 @@ export function newGame(layout: CourseLayout, speed: number): GameState {
   const startSurface = surfaceAt(layout, layout.startX) ?? GROUND_TOP;
   return {
     layout,
-    solids: solidsOf(layout),
+    solids: [...solidsOf(layout), ...layout.seesaws.map((x): Solid => ({ kind: 'ramp', ramp: seesawRamp(x, 0) }))],
+    fixedSolids: solidsOf(layout),
+    seesawTimes: layout.seesaws.map(() => null),
     speed,
     scroll: scrollWithHomeAt(layout.startX),
     dog: dogStandingAt({ x: layout.startX, y: startSurface }),
@@ -122,12 +136,14 @@ export function update(state: GameState, input: GameInput, rawDt: number): void 
   if (dt <= 0) return;
 
   state.scroll += state.speed * dt;
+  tipSeesaws(state, dt);
+  const previousX = state.dog.body.center.x;
   if (input.jump) state.dog.jumpBuffer = JUMP_BUFFER_TIME;
   moveDog(state.dog, state.scroll, state.speed, state.solids, dt, state.layout.tunnels);
   spawnDueSnowballs(state);
   moveSnowballs(state, dt);
   trackCheckpoints(state);
-  if (checkHazards(state, dt)) return;
+  if (checkHazards(state, dt, previousX)) return;
   collectCookies(state);
   checkFinish(state);
 }
@@ -181,7 +197,7 @@ function trackCheckpoints(state: GameState): void {
  * Lose a heart if the dog fell, got caught by the edge, hit a snowball or
  * knocked over a snowman. Returns true when that was the last heart.
  */
-function checkHazards(state: GameState, dt: number): boolean {
+function checkHazards(state: GameState, dt: number, previousX: number): boolean {
   state.grace = Math.max(state.grace - dt, 0);
   const dogBox = bodyBox(state.dog.body);
   const fell = state.dog.body.center.y < FALL_LIMIT;
@@ -201,7 +217,9 @@ function checkHazards(state: GameState, dt: number): boolean {
       box.max.x -= SNOWMAN_HIT_SHRINK;
       return overlaps(box, dogBox);
     });
-  if (!(fell || caughtByEdge || hitSnowball || hitSnowman)) return false;
+  const hitIcicles = !protectedNow && state.layout.icicles.some((zone) => overlaps(icicleBox(zone), dogBox));
+  const hitRing = !protectedNow && state.layout.rings.some((x) => previousX < x && state.dog.body.center.x >= x && !throughRing(dogBox));
+  if (!(fell || caughtByEdge || hitSnowball || hitSnowman || hitIcicles || hitRing)) return false;
 
   state.hearts = Math.max(state.hearts - 1, 0);
   if (state.hearts === 0) {
@@ -221,6 +239,43 @@ function checkHazards(state: GameState, dt: number): boolean {
   state.grace = RESPAWN_GRACE;
   state.events.push('heartLost');
   return false;
+}
+
+/**
+ * Whether a dog passing a ring's post goes cleanly through the opening, or
+ * over the whole ring. Anything else hits the frame or the post.
+ */
+function throughRing(dogBox: Aabb): boolean {
+  const centre = GROUND_TOP + RING_CENTER_HEIGHT;
+  const inside = dogBox.min.y >= centre - RING_INNER_RADIUS - RING_SLACK && dogBox.max.y <= centre + RING_INNER_RADIUS + RING_SLACK;
+  const over = dogBox.min.y >= centre + RING_INNER_RADIUS + RING_FRAME;
+  return inside || over;
+}
+
+/**
+ * Tip each seesaw the dog has passed the middle of, and set it back once the
+ * dog is behind it again (after a respawn). The planks then join the solids.
+ */
+function tipSeesaws(state: GameState, dt: number): void {
+  if (state.layout.seesaws.length === 0) return;
+  const x = state.dog.body.center.x;
+  state.seesawTimes = state.layout.seesaws.map((x0, i) => {
+    const time = state.seesawTimes[i]!;
+    if (x < x0) return null;
+    if (time !== null) return time + dt;
+    return x >= x0 + SEESAW_LENGTH / 2 ? 0 : null;
+  });
+  state.solids = [
+    ...state.fixedSolids,
+    ...state.layout.seesaws.map((x0, i): Solid => ({ kind: 'ramp', ramp: seesawRamp(x0, seesawTip(state, i)) })),
+  ];
+}
+
+/** How far seesaw `i` has tipped, from 0 (resting on its near end) to 1 (on its far end). */
+export function seesawTip(state: GameState, i: number): number {
+  const time = state.seesawTimes[i];
+  if (time === null || time === undefined) return 0;
+  return Math.min(Math.max((time - SEESAW_TIP_DELAY) / SEESAW_TIP_TIME, 0), 1);
 }
 
 function collectCookies(state: GameState): void {
