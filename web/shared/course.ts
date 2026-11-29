@@ -24,6 +24,8 @@ export interface Table {
 export interface Tunnel {
   x0: number;
   x1: number;
+  /** Height of the tunnel's floor above the ground: 0 on the snow, more on top of a gift box. */
+  base?: number;
 }
 
 export type BranchShape = 'climb' | 'descend' | 'ladder' | 'long' | 'bridge';
@@ -89,7 +91,8 @@ export function snowmanBox(x: number): Aabb {
 
 /** The tunnel's solid roof: low enough that only a crawling dog fits under it. */
 export function tunnelRoof(t: Tunnel): Aabb {
-  return { min: { x: t.x0, y: GROUND_TOP + TUNNEL_INNER_HEIGHT }, max: { x: t.x1, y: GROUND_TOP + TUNNEL_HEIGHT } };
+  const floor = GROUND_TOP + (t.base ?? 0);
+  return { min: { x: t.x0, y: floor + TUNNEL_INNER_HEIGHT }, max: { x: t.x1, y: floor + TUNNEL_HEIGHT } };
 }
 
 export function tableBox(table: Table): Aabb {
@@ -159,6 +162,12 @@ const WALK = 60;
 const JUMP = 190;
 const HIGH = 235;
 const DOUBLE = 300;
+
+/** A cookie past a raised obstacle floats this high above its top: out of reach from the ground. */
+const RAISED_COOKIE_LIFT = 285;
+
+/** How far before its starting point a snowball meets a dog running at door speed. */
+const SNOWBALL_MEETS_DOG = 390;
 
 /** Sky cookies float above the top of a single jump, so they need the second jump. */
 const SKY_COOKIE_LIFT = DOUBLE - 10;
@@ -300,6 +309,8 @@ export class Builder {
       this.x += 120;
       end = bridge.x1;
     }
+    const last = this.layout.branches.at(-1)!;
+    this.maybeRaisedCookie(last.x1, last.top - GROUND_TOP);
     this.ground(end - this.x + 300);
   }
 
@@ -317,25 +328,53 @@ export class Builder {
    */
   snowballs(gaps: number[]): void {
     let x = this.x + 900;
-    this.layout.snowballs.push(x);
+    const balls = [x];
     for (const gap of gaps) {
       x += gap;
-      this.layout.snowballs.push(x);
+      balls.push(x);
+    }
+    this.layout.snowballs.push(...balls);
+    // Each ball meets the dog about this far before where it appears.
+    const meets = balls.map((ball) => ball - SNOWBALL_MEETS_DOG);
+    // A cookie over the first ball, for a full jump timed to the ball; and
+    // between balls far enough apart, one low down for staying on the ground.
+    this.cookie(meets[0]!, GROUND_TOP + HIGH);
+    for (let i = 1; i < meets.length; i++) {
+      if (balls[i]! - balls[i - 1]! >= 400) this.cookie((meets[i - 1]! + meets[i]!) / 2, GROUND_TOP + WALK);
     }
     this.ground(x - this.x + 200);
   }
 
   /**
-   * A tunnel the dog crawls through by itself, with cookies inside that only
-   * a crawling dog collects. There is no jumping inside, so whatever comes
-   * right after the far end needs a quick jump.
+   * A tunnel the dog crawls through by itself. Its cookies are either inside,
+   * for a dog that crawls, or on top, for one that jumps up onto it in time;
+   * the player has to spot which and choose. There is no jumping inside, so
+   * whatever comes right after the far end needs a quick jump.
    */
-  tunnel(length = 360, after = 300): void {
+  tunnel(length = 360, after = 300, cookies: 'inside' | 'top' = 'inside'): void {
     const x0 = this.x + 250;
     const x1 = x0 + length;
     this.layout.tunnels.push({ x0, x1 });
-    for (let x = x0 + 80; x < x1 - 40; x += 110) this.cookie(x, GROUND_TOP + TUNNEL_COOKIE_LIFT);
+    const lift = cookies === 'inside' ? TUNNEL_COOKIE_LIFT : TUNNEL_HEIGHT + WALK;
+    for (let x = x0 + 80; x < x1 - 40; x += 110) this.cookie(x, GROUND_TOP + lift);
     this.ground(x1 - this.x + after);
+  }
+
+  /**
+   * A tunnel on top of a gift box. The dog has to land on the box's short
+   * front edge, right at the mouth, to crawl in; land too late and it runs
+   * into the tunnel's front.
+   */
+  raisedTunnel(height = 90, length = 360): void {
+    const porch = 110;
+    const box0 = this.x + 200;
+    const x0 = box0 + porch;
+    const x1 = x0 + length;
+    const box1 = x1 + 60;
+    this.layout.tables.push({ x0: box0, x1: box1, top: GROUND_TOP + height });
+    this.layout.tunnels.push({ x0, x1, base: height });
+    for (let x = x0 + 80; x < x1 - 40; x += 110) this.cookie(x, GROUND_TOP + height + TUNNEL_COOKIE_LIFT);
+    this.ground(box1 - this.x + 300);
   }
 
   /** A tunnel with a hurdle right after it: the jump has to come the moment the dog is out. */
@@ -344,25 +383,51 @@ export class Builder {
     this.hurdle();
   }
 
-  /** A snowman to jump over, with a cookie high above it for a second jump. */
+  /**
+   * A snowman to jump over. Its cookie is in a different place each time:
+   * high above it for the second jump, just before it for an early jump, or
+   * just past it for a late one.
+   */
   snowman(): void {
     const x = this.x + 200;
+    const mid = x + SNOWMAN_WIDTH / 2;
     this.layout.snowmen.push(x);
-    this.cookie(x + SNOWMAN_WIDTH / 2, GROUND_TOP + SNOWMAN_HEIGHT + 200);
+    const spot = this.pick(['above', 'before', 'after']);
+    if (spot === 'above') this.cookie(mid, GROUND_TOP + SNOWMAN_HEIGHT + 200);
+    else if (spot === 'before') this.cookie(mid - 110, GROUND_TOP + HIGH);
+    else this.cookie(mid + 130, GROUND_TOP + HIGH);
     this.ground(400);
   }
 
   /**
-   * A hurdle, with a cookie above it that needs the second jump and one just
-   * past the landing that needs a quick new jump.
+   * A hurdle whose cookies sit differently each time, so the jump has to be
+   * timed differently: high above it for the second jump, before it for an
+   * early jump stretched over the bar, past it for a late jump, or one just
+   * after the landing for a quick new jump.
    */
   hurdle(): void {
     const x = this.x + 200;
     this.layout.hurdles.push(x);
     const mid = x + HURDLE_WIDTH / 2;
-    this.cookie(mid, GROUND_TOP + DOUBLE);
-    this.cookie(mid + 230, GROUND_TOP + JUMP);
+    const spot = this.pick(['above', 'before', 'after', 'landing']);
+    if (spot === 'above') this.cookie(mid, GROUND_TOP + DOUBLE);
+    else if (spot === 'before') this.cookie(mid - 120, GROUND_TOP + JUMP);
+    else if (spot === 'after') this.cookie(mid + 110, GROUND_TOP + HIGH);
+    else this.cookie(mid + 230, GROUND_TOP + JUMP);
     this.ground(400);
+  }
+
+  /** One of `options`, from this course's random source. */
+  private pick<T>(options: readonly T[]): T {
+    return options[Math.floor(this.random() * options.length)]!;
+  }
+
+  /**
+   * Now and then, a cookie in the air just past a raised obstacle, too high
+   * to reach from the ground but within a jump from the top of the obstacle.
+   */
+  private maybeRaisedCookie(endX: number, topHeight: number): void {
+    if (this.random() < 0.5) this.cookie(endX + 70, GROUND_TOP + topHeight + RAISED_COOKIE_LIFT);
   }
 
   /** A single agility table of the given length and height, with cookies to jump for above it. */
@@ -374,6 +439,7 @@ export class Builder {
     for (let x = x0 + 110; x < x1 - 60; x += 180) {
       this.cookie(x, top + JUMP);
     }
+    this.maybeRaisedCookie(x1, height);
     this.ground(x1 - this.x + 250);
   }
 
@@ -386,12 +452,20 @@ export class Builder {
     this.layout.tables.push({ x0: mid, x1, top: GROUND_TOP + high });
     this.cookie(x0 + 130, GROUND_TOP + low + JUMP);
     this.cookie(mid + 180, GROUND_TOP + high + HIGH);
+    this.maybeRaisedCookie(x1, high);
     this.ground(x1 - this.x + 300);
   }
 
-  /** A gap with a cookie high over the middle, for a jump timed to peak there. */
+  /**
+   * A gap whose cookie moves about: high over the middle for a jump timed to
+   * peak there, over the near edge for an early jump saved by the second
+   * one, or over the far bank for a long, late jump.
+   */
   gap(width: number): void {
-    this.cookie(this.x + width / 2, GROUND_TOP + HIGH);
+    const spot = this.pick(['middle', 'near', 'far']);
+    if (spot === 'middle') this.cookie(this.x + width / 2, GROUND_TOP + HIGH);
+    else if (spot === 'near') this.cookie(this.x - 40, GROUND_TOP + DOUBLE - 30);
+    else this.cookie(this.x + width + 90, GROUND_TOP + JUMP);
     this.x += width;
   }
 

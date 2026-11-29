@@ -154,6 +154,28 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     if (document.hidden) pause();
   };
   window.addEventListener('keydown', onKey);
+
+  /**
+   * Every run starts with 3, 2, 1 and then full speed. With the phone upright
+   * it waits until the phone is turned, so the count is seen.
+   */
+  function startCountdown(): void {
+    pauseButton.hidden = true;
+    if (!portrait.matches) {
+      countDown(RESUME_COUNTDOWN);
+      return;
+    }
+    // Hold the run still behind an empty countdown until the phone is turned.
+    countdown.textContent = '';
+    countdown.hidden = false;
+    const turned = () => {
+      if (portrait.matches) return;
+      portrait.removeEventListener('change', turned);
+      countDown(RESUME_COUNTDOWN);
+    };
+    portrait.addEventListener('change', turned);
+  }
+  startCountdown();
   document.addEventListener('visibilitychange', onHidden);
 
   /** Buttons appear after a moment, so a tap meant as a jump cannot press one. */
@@ -178,8 +200,8 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     showButtonsSoon(buttons);
     again.addEventListener('click', () => {
       finish.hidden = true;
-      pauseButton.hidden = false;
       scene.restart();
+      startCountdown();
     });
     toCalendar.addEventListener('click', exit);
   }
@@ -233,8 +255,8 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
 
     again.addEventListener('click', () => {
       finish.hidden = true;
-      pauseButton.hidden = false;
       scene.restart();
+      startCountdown();
     });
     toCalendar.addEventListener('click', exit);
   }

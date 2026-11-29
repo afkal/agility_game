@@ -5,7 +5,7 @@
 //   2  + snowballs
 //   3  + snowmen
 //   4  + spruce branches and cookies that need the second jump
-//   5  + tunnels
+//   5  + tunnels: crawled through, run over, or on top of a gift box
 //   6  Independence Day: everything so far, in blue and white
 //   7  Piparitalkoot: everything, closer together, snowballs in groups, and
 //      cookies everywhere for the skilled jumper
@@ -244,7 +244,7 @@ export function door5(): CourseLayout {
   b.flat(400, true);
   b.checkpoint();
   b.branches();
-  b.tunnel(480);
+  b.tunnel(480, 300, 'top');
   b.snowballs([]);
   b.table(350, 90);
   b.flat(400, true);
@@ -264,7 +264,7 @@ export function door5(): CourseLayout {
   b.flat(400, true);
   b.branches();
   b.checkpoint();
-  b.tunnel(420);
+  b.raisedTunnel(90, 420);
   b.snowman();
   b.flat(300, true);
   b.table(400, 100);
@@ -272,7 +272,7 @@ export function door5(): CourseLayout {
   b.gap(130);
   b.flat(400, true);
   b.hurdle();
-  b.tunnel();
+  b.tunnel(360, 300, 'top');
   b.snowballs([]);
   b.stairs(80, 160);
   b.flat(300, false);
@@ -307,7 +307,7 @@ export function door6(): CourseLayout {
   b.flat(300, false);
   b.gap(120);
   b.flat(400, true);
-  b.tunnel(480);
+  b.raisedTunnel(100, 480);
   b.snowballs([500]);
   b.snowman();
   b.flat(400, true);
@@ -329,7 +329,7 @@ export function door6(): CourseLayout {
   b.table(400, 100);
   b.hurdle();
   b.snowman();
-  b.tunnel();
+  b.tunnel(360, 300, 'top');
   b.flat(300, true);
   b.flat(500, true);
   b.finish();
@@ -346,7 +346,7 @@ export function door7(): CourseLayout {
   b.snowballs([200, 450]);
   b.gap(120);
   b.flat(400, true);
-  b.tunnel();
+  b.raisedTunnel(80);
   b.snowman();
   b.flat(300, true);
   b.checkpoint();

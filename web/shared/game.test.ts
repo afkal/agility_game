@@ -116,6 +116,25 @@ describe('hearts and checkpoints', () => {
     expect(state.dog.body.center.x).toBeGreaterThan(1_100);
   });
 
+  it('crawls into a tunnel on a gift box after landing on the box edge', () => {
+    // Box 600..1130 at 90 high, tunnel from 710 to 1070 on top of it.
+    const state = startRun(
+      flatCourse(50_000, {
+        tables: [{ x0: 600, x1: 1_130, top: GROUND_TOP + 90 }],
+        tunnels: [{ x0: 710, x1: 1_070, base: 90 }],
+      }),
+    );
+    while (state.dog.body.center.x + DOG_HALF_SIZE.x < 600 - 70) update(state, { jump: false }, FRAME);
+    tap(state);
+    let crawled = false;
+    for (let t = 0; t < 5; t += FRAME) {
+      update(state, { jump: false }, FRAME);
+      crawled ||= state.dog.crawling;
+    }
+    expect(crawled).toBe(true);
+    expect(state.hearts).toBe(3);
+  });
+
   it('lands on top of the tunnel after a jump and runs along it', () => {
     const state = startRun(flatCourse(50_000, { tunnels: [{ x0: 500, x1: 860 }] }));
     while (state.dog.body.center.x < 500 - DOG_HALF_SIZE.x - 90) update(state, { jump: false }, FRAME);

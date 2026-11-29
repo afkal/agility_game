@@ -37,6 +37,8 @@ export interface Dog {
 export interface CrawlZone {
   x0: number;
   x1: number;
+  /** Height of the tunnel floor above the ground. */
+  base?: number;
 }
 
 export function dogStandingAt(feet: Vec2): Dog {
@@ -128,10 +130,12 @@ export function moveDog(
 function crawl(dog: Dog, tunnels: readonly CrawlZone[]): void {
   const { body } = dog;
   const feet = body.center.y - body.half.y;
-  const inZone = tunnels.some(
+  const zone = tunnels.find(
     (t) => body.center.x + body.half.x + CRAWL_LOOKAHEAD >= t.x0 && body.center.x - body.half.x <= t.x1,
   );
-  const onGround = body.grounded && feet <= GROUND_TOP + 1;
+  const inZone = zone !== undefined;
+  // On the tunnel's own floor, not on its roof.
+  const onGround = zone !== undefined && body.grounded && Math.abs(feet - (GROUND_TOP + (zone.base ?? 0))) <= 1;
   if (inZone && !dog.crawling && onGround) {
     dog.crawling = true;
     body.half.y = CRAWL_HALF_HEIGHT;

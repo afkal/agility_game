@@ -245,10 +245,9 @@ export function drawCheckpoint(g: G, x: number, reached: boolean, finnish = fals
  * An agility tunnel: a ribbed green tube with snow on top. It is drawn in
  * front of the dog, so the dog disappears inside while it crawls through.
  */
-export function drawTunnel(g: G, x0: number, x1: number): void {
-  const top = GROUND_TOP + TUNNEL_HEIGHT;
-  // The tube sits a little into the snow, so the dog's paws hide inside it too.
-  const bottom = GROUND_TOP - TUNNEL_SINK;
+export function drawTunnel(g: G, x0: number, x1: number, base = 0): void {
+  const bottom = GROUND_TOP + base;
+  const top = bottom + TUNNEL_HEIGHT;
   const middle = (top + bottom) / 2;
   const height = top - bottom;
   rect(g, PINE_GREEN, x0, bottom, x1, top);
@@ -263,9 +262,6 @@ export function drawTunnel(g: G, x0: number, x1: number): void {
     g.fillEllipse(x, sy(middle - 3), 20, height - 10);
   }
 }
-
-/** How far the tunnel is drawn into the snow. */
-const TUNNEL_SINK = 18;
 
 /**
  * A little gingerbread man of the given height, centred on (0, 0) in screen

@@ -9,6 +9,8 @@ import { LEVELS, WARMUP } from './registry.ts';
 
 /** Extra room kept on every jump so courses are comfortable, not exact. */
 const MARGIN = 20;
+/** How far before a cookie a dog can take off for it and still reach it at the top of the jump. */
+const RUN_UP = 150;
 const airtime = 2 * JUMP_VELOCITY / GRAVITY;
 const jumpHeight = (JUMP_VELOCITY * JUMP_VELOCITY) / (2 * GRAVITY);
 const airJumpHeight = (AIR_JUMP_VELOCITY * AIR_JUMP_VELOCITY) / (2 * GRAVITY);
@@ -68,11 +70,22 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
   });
 
   /** The highest place to stand under `x` that is below `y`, branches included. */
-  const standBelow = (x: number, y: number) =>
+  const standAt = (x: number, y: number) =>
     Math.max(
       surfaceAt(layout, x) ?? GROUND_TOP,
       ...layout.branches.filter((b) => x >= b.x0 && x <= b.x1 && b.top < y).map((b) => b.top),
     );
+
+  /**
+   * The highest place to jump from for a cookie at (x, y): under it, or a
+   * little before it, since a jump carries the dog forward. A cookie just
+   * past a table can be meant for a jump off the table.
+   */
+  const standBelow = (x: number, y: number) => {
+    let best = -Infinity;
+    for (let from = x - RUN_UP; from <= x; from += 10) best = Math.max(best, standAt(from, y));
+    return best;
+  };
 
   it('has every branch within reach of the ground or a lower branch', () => {
     for (const branch of layout.branches) {

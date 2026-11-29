@@ -2,7 +2,7 @@
 // no game rules of its own.
 
 import Phaser from 'phaser';
-import { GROUND_TOP, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
+import { DOG_HALF_SIZE, GROUND_TOP, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
 import { gapsOf, hurdleBox } from '../../shared/course.ts';
 import { type GameState, newGame, update } from '../../shared/game.ts';
 import type { Level } from '../../shared/levels/registry.ts';
@@ -234,7 +234,7 @@ export class PlayScene extends Phaser.Scene {
     for (const branch of layout.branches) art.drawBranch(chunkAt(branch.x0), branch);
     // Tunnels go in front of the dog, which crawls through out of sight.
     const tunnels = this.add.graphics().setDepth(11);
-    for (const t of layout.tunnels) art.drawTunnel(tunnels, t.x0, t.x1);
+    for (const t of layout.tunnels) art.drawTunnel(tunnels, t.x0, t.x1, t.base);
     for (const t of layout.tables) art.drawTable(chunkAt(t.x0), t);
     for (const a of layout.aframes) art.drawAFrame(chunkAt(a.x0), a);
     art.drawFinish(chunkAt(layout.finishX), layout.finishX);
@@ -246,7 +246,7 @@ export class PlayScene extends Phaser.Scene {
     });
     // Cookies inside a tunnel show through it, so the player knows to crawl.
     const inTunnel = (c: { x: number; y: number }) =>
-      c.y < GROUND_TOP + TUNNEL_INNER_HEIGHT && layout.tunnels.some((t) => c.x > t.x0 && c.x < t.x1);
+      layout.tunnels.some((t) => c.x > t.x0 && c.x < t.x1 && c.y < GROUND_TOP + (t.base ?? 0) + TUNNEL_INNER_HEIGHT);
     this.cookieImages = layout.cookies.map((c) => this.add.image(c.x, art.sy(c.y), 'cookie').setDepth(inTunnel(c) ? 12 : 5));
   }
 
@@ -305,7 +305,9 @@ export class PlayScene extends Phaser.Scene {
     });
 
     const body = state.dog.body;
-    this.dog.setPosition(body.center.x, art.sy(body.center.y));
+    // Place the picture by the paws, so it stays put when the dog crawls and
+    // its body box gets lower.
+    this.dog.setPosition(body.center.x, art.sy(body.center.y - body.half.y + DOG_HALF_SIZE.y));
     const step = this.animateRun(dt);
     const { velocity } = state.dog.body;
     const airTilt = Math.max(-1, Math.min(1, velocity.y / JUMP_VELOCITY)) * MAX_AIR_TILT;
