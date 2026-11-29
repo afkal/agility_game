@@ -17,6 +17,12 @@ import {
   RING_FRAME,
   RING_INNER_RADIUS,
   RING_SLACK,
+  ICICLE_BOTTOM,
+  ICICLE_LENGTH,
+  ICICLE_SPIKE_HEIGHT,
+  FALLING_ICICLE_DROP_DISTANCE,
+  FALLING_ICICLE_GRAVITY,
+  FALLING_ICICLE_HALF_WIDTH,
   SEESAW_LENGTH,
   SEESAW_TIP_DELAY,
   SEESAW_TIP_TIME,
@@ -51,6 +57,12 @@ export interface GameState {
   solids: Solid[];
   /** The course's fixed solids, which never move. */
   fixedSolids: Solid[];
+  /**
+   * How far each single icicle has dropped below where it hangs, and how fast
+   * it is falling, in layout order. It has landed once `drop` reaches its
+   * hanging height.
+   */
+  icicleDrops: { drop: number; speed: number }[];
   /** Seconds since the dog passed each seesaw's middle, or null before that, in layout order. */
   seesawTimes: (number | null)[];
   /** Fixed course speed in pixels per second. */
@@ -89,6 +101,7 @@ export function newGame(layout: CourseLayout, speed: number): GameState {
     solids: [...solidsOf(layout), ...layout.seesaws.map((x): Solid => ({ kind: 'ramp', ramp: seesawRamp(x, 0) }))],
     fixedSolids: solidsOf(layout),
     seesawTimes: layout.seesaws.map(() => null),
+    icicleDrops: layout.fallingIcicles.map(() => ({ drop: 0, speed: 0 })),
     speed,
     scroll: scrollWithHomeAt(layout.startX),
     dog: dogStandingAt({ x: layout.startX, y: startSurface }),
@@ -137,6 +150,7 @@ export function update(state: GameState, input: GameInput, rawDt: number): void 
 
   state.scroll += state.speed * dt;
   tipSeesaws(state, dt);
+  dropIcicles(state, dt);
   const previousX = state.dog.body.center.x;
   if (input.jump) state.dog.jumpBuffer = JUMP_BUFFER_TIME;
   moveDog(state.dog, state.scroll, state.speed, state.solids, dt, state.layout.tunnels);
@@ -217,7 +231,10 @@ function checkHazards(state: GameState, dt: number, previousX: number): boolean 
       box.max.x -= SNOWMAN_HIT_SHRINK;
       return overlaps(box, dogBox);
     });
-  const hitIcicles = !protectedNow && state.layout.icicles.some((zone) => overlaps(icicleBox(zone), dogBox));
+  const hitIcicles =
+    !protectedNow &&
+    (state.layout.icicles.some((zone) => overlaps(icicleBox(zone), dogBox)) ||
+      state.layout.fallingIcicles.some((icicle, i) => overlaps(fallingIcicleBox(icicle.x, state.icicleDrops[i]!.drop), dogBox)));
   const hitRing = !protectedNow && state.layout.rings.some((x) => previousX < x && state.dog.body.center.x >= x && !throughRing(dogBox));
   if (!(fell || caughtByEdge || hitSnowball || hitSnowman || hitIcicles || hitRing)) return false;
 
@@ -234,6 +251,8 @@ function checkHazards(state: GameState, dt: number, previousX: number): boolean 
   // Every snowball still ahead of the view comes back, so retrying a stretch
   // from the checkpoint meets the same snowballs again.
   state.snowballs = [];
+  // Icicles ahead hang again, ready to drop as before.
+  state.icicleDrops = state.icicleDrops.map((d, i) => (state.layout.fallingIcicles[i]!.x > x ? { drop: 0, speed: 0 } : d));
   const ahead = rightEdge(state.scroll);
   state.pendingSnowballs = state.layout.snowballs.filter((sx) => sx > ahead);
   state.grace = RESPAWN_GRACE;
@@ -250,6 +269,30 @@ function throughRing(dogBox: Aabb): boolean {
   const inside = dogBox.min.y >= centre - RING_INNER_RADIUS - RING_SLACK && dogBox.max.y <= centre + RING_INNER_RADIUS + RING_SLACK;
   const over = dogBox.min.y >= centre + RING_INNER_RADIUS + RING_FRAME;
   return inside || over;
+}
+
+/** Let each dropping icicle fall once the dog is close, until it sticks in the snow. */
+function dropIcicles(state: GameState, dt: number): void {
+  const x = state.dog.body.center.x;
+  state.layout.fallingIcicles.forEach((icicle, i) => {
+    const d = state.icicleDrops[i]!;
+    if (!icicle.drops || d.drop >= ICICLE_FALL_HEIGHT) return;
+    if (d.speed === 0 && x < icicle.x - FALLING_ICICLE_DROP_DISTANCE) return;
+    d.speed += FALLING_ICICLE_GRAVITY * dt;
+    d.drop = Math.min(d.drop + d.speed * dt, ICICLE_FALL_HEIGHT);
+  });
+}
+
+/** How far an icicle falls before its tip sticks into the snow, leaving a spike standing. */
+const ICICLE_FALL_HEIGHT = ICICLE_BOTTOM + ICICLE_LENGTH - ICICLE_SPIKE_HEIGHT;
+
+/** The icicle where it is now: hanging, falling, or standing in the snow as a spike. */
+export function fallingIcicleBox(x: number, drop: number): Aabb {
+  const top = GROUND_TOP + ICICLE_BOTTOM + ICICLE_LENGTH - drop;
+  return {
+    min: { x: x - FALLING_ICICLE_HALF_WIDTH, y: Math.max(top - ICICLE_LENGTH, GROUND_TOP) },
+    max: { x: x + FALLING_ICICLE_HALF_WIDTH, y: top },
+  };
 }
 
 /**

@@ -181,6 +181,21 @@ export function drawIcicles(g: G, x0: number, x1: number): void {
   }
 }
 
+/** The short snowy branch a single icicle hangs from. */
+export function drawIcicleBranch(g: G, x: number): void {
+  drawBranch(g, { x0: x - 60, x1: x + 50, top: GROUND_TOP + ICICLE_BOTTOM + ICICLE_LENGTH + 14 });
+}
+
+/** A single icicle, wide end up, from `top` down to `bottom` (world heights). */
+export function drawFallingIcicle(g: G, x: number, top: number, bottom: number): void {
+  g.fillStyle(0x2f6f9e, 1);
+  g.fillTriangle(x - 11, sy(top), x + 11, sy(top), x, sy(bottom - 3));
+  g.fillStyle(0x8fd0f0, 1);
+  g.fillTriangle(x - 8, sy(top), x + 8, sy(top), x, sy(bottom));
+  g.fillStyle(0xffffff, 0.85);
+  g.fillTriangle(x - 3, sy(top), x + 1, sy(top), x - 1, sy(top - (top - bottom) * 0.5));
+}
+
 /** The seesaw's base: a little gift-wrapped block the plank pivots on. */
 export function drawSeesawBase(g: G, x0: number): void {
   const pivot = x0 + SEESAW_LENGTH / 2;

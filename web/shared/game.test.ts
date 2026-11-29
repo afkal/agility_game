@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COOKIE_RADIUS, DOG_HALF_SIZE, GROUND_TOP, HURDLE_WIDTH, SEESAW_LENGTH, TUNNEL_HEIGHT } from './constants.ts';
 import { Builder, type CourseLayout } from './course.ts';
-import { advance, seesawTip, update } from './game.ts';
+import { advance, fallingIcicleBox, seesawTip, update } from './game.ts';
 import { score } from './score.ts';
 import { FRAME, atDogHeight, flatCourse, runFor, runUntilHeartLost, startRun, tap } from './test-support.ts';
 
@@ -386,5 +386,30 @@ describe('what follows a seesaw', () => {
     const onBranch = (run: ReturnType<typeof startRun>) => run.gingerbread >= 2;
     expect(someTakeOffWorks(seesawWith('branch'), range(top() - 30, top() + 40, 5), onBranch)).toBe(true);
     expect(someTakeOffWorks(seesawWith('branch'), range(late() - 10, late() + 30, 5), onBranch)).toBe(false);
+  });
+});
+
+describe('falling icicles', () => {
+  const icicleCourse = (drops: boolean) => () => flatCourse(50_000, { fallingIcicles: [{ x: 900, drops }] });
+
+  it('drops an icicle well before the dog arrives, leaving a spike to jump', () => {
+    const walker = startRun(icicleCourse(true)());
+    while (walker.dog.body.center.x + DOG_HALF_SIZE.x < 900 - 20) update(walker, { jump: false }, FRAME);
+    // Already standing in the snow before the dog gets there.
+    expect(fallingIcicleBox(900, walker.icicleDrops[0]!.drop).min.y).toBe(GROUND_TOP);
+    runUntilHeartLost(walker, 2);
+    expect(walker.hearts).toBe(2);
+    expect(someTakeOffWorks(icicleCourse(true), range(700, 880, 5), (run) => run.dog.body.center.x > 1_000)).toBe(true);
+  });
+
+  it('leaves a hanging icicle for the dog to run under, and a jump there hits it', () => {
+    const walker = startRun(icicleCourse(false)());
+    runFor(walker, 6);
+    expect(walker.hearts).toBe(3);
+    const jumper = startRun(icicleCourse(false)());
+    while (jumper.dog.body.center.x < 900 - 60) update(jumper, { jump: false }, FRAME);
+    tap(jumper);
+    runUntilHeartLost(jumper, 2);
+    expect(jumper.hearts).toBe(2);
   });
 });

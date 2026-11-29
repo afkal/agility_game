@@ -3,7 +3,9 @@
 //
 //   8   Renkaat: rings to jump through, timed to the top of the jump
 //   9   Jäiset purot: gaps wide enough to need the second jump
-//   10  Jääpuikot: icicles hanging low, where jumping is not allowed
+//   10  Jääpuikot: icicles hanging low, where jumping is not allowed, and
+//       single icicles that either drop ahead as a spike to jump or stay
+//       hanging to run under
 //   11  Keinut: seesaws that reward a jump at the right moment
 //   12  Lahjavuori: a mountain of gift boxes with cookies on top
 //   13  Lucian päivä: the week's obstacles on a dusky evening, by lantern light
@@ -132,7 +134,7 @@ export function door10(): CourseLayout {
   b.hurdle();
   b.flat(300, true);
   b.ring();
-  b.flat(300, true);
+  b.fallingIcicle(true);
   b.checkpoint();
   b.snowballs([]);
   b.icicles(520);
@@ -142,6 +144,8 @@ export function door10(): CourseLayout {
   b.flat(400, true);
   b.checkpoint();
   b.branches();
+  b.fallingIcicle(false);
+  b.fallingIcicle(true);
   b.icicles(360);
   b.gap(120);
   b.flat(400, true);
@@ -156,6 +160,7 @@ export function door10(): CourseLayout {
   b.checkpoint();
   b.stairs(90, 170);
   b.flat(300, false);
+  b.fallingIcicle(false);
   b.icicles();
   b.snowman();
   b.hurdle();
@@ -305,6 +310,8 @@ export function door13(): CourseLayout {
   b.flat(400, true);
   b.floatingTunnel(190);
   b.checkpoint();
+  b.fallingIcicle();
+  b.fallingIcicle();
   b.snowballs([200, 420, 640]);
   b.ring();
   b.hurdle();
@@ -352,6 +359,8 @@ export function door14(): CourseLayout {
   b.seesaw('cookie');
   b.icicles();
   b.checkpoint();
+  b.fallingIcicle();
+  b.fallingIcicle();
   b.branches();
   b.ring();
   b.hurdle();

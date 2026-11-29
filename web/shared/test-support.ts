@@ -20,6 +20,7 @@ export function flatCourse(length: number, extra: Partial<CourseLayout> = {}): C
     rings: [],
     icicles: [],
     seesaws: [],
+    fallingIcicles: [],
     tables: [],
     aframes: [],
     cookies: [],

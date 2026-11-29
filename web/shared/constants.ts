@@ -70,6 +70,18 @@ export const RING_SLACK = 8;
 export const ICICLE_BOTTOM = 118;
 export const ICICLE_LENGTH = 70;
 
+/**
+ * A single icicle hanging from a branch, as low as the icicle ceilings. Some
+ * drop when the dog comes this close, land well before it and stick up from
+ * the snow as a spike to jump over; the rest stay hanging until the dog has
+ * passed, and a jump under them hits them.
+ */
+export const FALLING_ICICLE_DROP_DISTANCE = 340;
+export const FALLING_ICICLE_HALF_WIDTH = 9;
+export const FALLING_ICICLE_GRAVITY = 1400;
+/** A landed icicle sticks up this far out of the snow. */
+export const ICICLE_SPIKE_HEIGHT = 44;
+
 /** A seesaw plank: its far end starts up in the air and tips down once the dog passes the middle. */
 export const SEESAW_LENGTH = 440;
 export const SEESAW_HEIGHT = 180;

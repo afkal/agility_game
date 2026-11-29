@@ -2,9 +2,9 @@
 // no game rules of its own.
 
 import Phaser from 'phaser';
-import { DOG_HALF_SIZE, GROUND_TOP, SEESAW_LENGTH, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
+import { DOG_HALF_SIZE, GROUND_TOP, ICICLE_LENGTH, SEESAW_LENGTH, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
 import { gapsOf, hurdleBox, seesawRamp } from '../../shared/course.ts';
-import { type GameState, advance, newGame, seesawTip } from '../../shared/game.ts';
+import { type GameState, advance, fallingIcicleBox, newGame, seesawTip } from '../../shared/game.ts';
 import type { Level } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { leftEdge } from '../../shared/player.ts';
@@ -74,6 +74,7 @@ export class PlayScene extends Phaser.Scene {
   private outfitLayer!: Phaser.GameObjects.Container;
   private tilt = 0;
   private seesawPlanks!: Phaser.GameObjects.Graphics;
+  private icicleGraphics!: Phaser.GameObjects.Graphics;
   /** Independence Day: Finnish flags and a paler sky. */
   private get finnish(): boolean {
     return this.options.level.mood === 'finnish';
@@ -237,6 +238,8 @@ export class PlayScene extends Phaser.Scene {
     for (const x of layout.rings) art.drawRing(chunkAt(x), x);
     for (const zone of layout.icicles) art.drawIcicles(chunkAt(zone.x0), zone.x0, zone.x1);
     for (const x of layout.seesaws) art.drawSeesawBase(chunkAt(x), x);
+    for (const icicle of layout.fallingIcicles) art.drawIcicleBranch(chunkAt(icicle.x), icicle.x);
+    this.icicleGraphics = this.add.graphics().setDepth(3);
     this.seesawPlanks = this.add.graphics().setDepth(2);
     if (this.options.level.mood === 'lucia') {
       for (let x = layout.startX + 400; x < layout.finishX; x += 760) art.drawLantern(chunkAt(x), x);
@@ -290,6 +293,14 @@ export class PlayScene extends Phaser.Scene {
       // Obstacles are drawn in the slice where they start and may reach into
       // the next one, so a slice stays visible a whole slice beyond the view.
       g.setVisible(x0 < camera.scrollX + WORLD_WIDTH && x0 + 2 * CHUNK > camera.scrollX);
+    });
+    this.icicleGraphics.clear();
+    state.layout.fallingIcicles.forEach((icicle, i) => {
+      if (icicle.x < camera.scrollX - 50 || icicle.x > camera.scrollX + WORLD_WIDTH + 50) return;
+      const box = fallingIcicleBox(icicle.x, state.icicleDrops[i]!.drop);
+      // Once in the snow, the tip is buried: draw it reaching below the surface.
+      const landed = box.min.y <= GROUND_TOP;
+      art.drawFallingIcicle(this.icicleGraphics, icicle.x, box.max.y, landed ? box.max.y - ICICLE_LENGTH : box.min.y);
     });
     this.seesawPlanks.clear();
     state.layout.seesaws.forEach((x0, i) => {

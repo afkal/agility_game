@@ -113,8 +113,13 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
       ...layout.seesaws,
       // Roughly where each snowball meets the dog.
       ...layout.snowballs.map((x) => x - 390),
+      ...layout.fallingIcicles.filter((i) => i.drops).map((i) => i.x),
     ];
-    for (const zone of layout.icicles) {
+    const noJumpZones = [
+      ...layout.icicles,
+      ...layout.fallingIcicles.filter((i) => !i.drops).map((i) => ({ x0: i.x - 9, x1: i.x + 9 })),
+    ];
+    for (const zone of noJumpZones) {
       for (const x of jumps) {
         const clear = x < zone.x0 - 250 || x > zone.x1 + 60;
         expect(clear, `jump at ${x} near icicles ${zone.x0}–${zone.x1}`).toBe(true);

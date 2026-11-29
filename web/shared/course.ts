@@ -69,6 +69,8 @@ export interface CourseLayout {
   icicles: { x0: number; x1: number }[];
   /** Left x of each seesaw plank. */
   seesaws: number[];
+  /** Single icicles: `drops` ones fall ahead of the dog, the others stay hanging. */
+  fallingIcicles: { x: number; drops: boolean }[];
   tables: Table[];
   aframes: AFrame[];
   cookies: Vec2[];
@@ -248,6 +250,7 @@ export class Builder {
     rings: [],
     icicles: [],
     seesaws: [],
+    fallingIcicles: [],
     tables: [],
     aframes: [],
     cookies: [],
@@ -470,6 +473,21 @@ export class Builder {
     this.layout.icicles.push({ x0, x1 });
     for (let x = x0 + 70; x < x1 - 40; x += 120) this.cookie(x, GROUND_TOP + WALK);
     this.ground(x1 - this.x + 250);
+  }
+
+  /**
+   * A single icicle over the snow. One that drops falls well ahead of the dog
+   * and sticks up as a spike to jump over; one that stays hanging must be
+   * passed under without a jump. Which it is the player has to see in time;
+   * without `drops` given, the course's random source decides.
+   */
+  fallingIcicle(drops?: boolean): void {
+    const x = this.x + 330;
+    const falls = drops ?? this.random() < 0.5;
+    this.layout.fallingIcicles.push({ x, drops: falls });
+    if (falls) this.cookie(x, GROUND_TOP + JUMP);
+    else this.cookie(x - 60, GROUND_TOP + WALK);
+    this.ground(560);
   }
 
   /**
