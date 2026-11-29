@@ -33,6 +33,10 @@ export interface Dog {
   crawling: boolean;
 }
 
+/** How far below and above a floating tunnel's floor the paws may be to slip into its mouth. */
+const MOUTH_BELOW = 30;
+const MOUTH_ABOVE = 34;
+
 /** A stretch of the course the dog crawls through, from x0 to x1. */
 export interface CrawlZone {
   x0: number;
@@ -134,12 +138,21 @@ function crawl(dog: Dog, tunnels: readonly CrawlZone[]): void {
     (t) => body.center.x + body.half.x + CRAWL_LOOKAHEAD >= t.x0 && body.center.x - body.half.x <= t.x1,
   );
   const inZone = zone !== undefined;
-  // On the tunnel's own floor, not on its roof.
-  const onGround = zone !== undefined && body.grounded && Math.abs(feet - (GROUND_TOP + (zone.base ?? 0))) <= 1;
-  if (inZone && !dog.crawling && onGround) {
-    dog.crawling = true;
-    body.half.y = CRAWL_HALF_HEIGHT;
-    body.center.y = feet + body.half.y;
+  if (zone && !dog.crawling) {
+    const floor = GROUND_TOP + (zone.base ?? 0);
+    // A tunnel on the snow takes a dog running on the ground. A floating one
+    // takes a dog meeting its mouth at about the floor's height, in a jump.
+    const atMouth = body.center.x - body.half.x < zone.x0;
+    const entering = zone.base
+      ? atMouth && feet >= floor - MOUTH_BELOW && feet <= floor + MOUTH_ABOVE
+      : body.grounded && Math.abs(feet - floor) <= 1;
+    if (entering) {
+      dog.crawling = true;
+      body.half.y = CRAWL_HALF_HEIGHT;
+      body.center.y = floor + body.half.y;
+      body.velocity.y = Math.max(body.velocity.y, 0);
+      body.grounded = true;
+    }
   } else if (!inZone && dog.crawling) {
     dog.crawling = false;
     body.half.y = DOG_HALF_SIZE.y;

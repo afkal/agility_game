@@ -5,7 +5,7 @@
 //   2  + snowballs
 //   3  + snowmen
 //   4  + spruce branches and cookies that need the second jump
-//   5  + tunnels: crawled through, run over, or on top of a gift box
+//   5  + tunnels: crawled through, run over, or floating in the air
 //   6  Independence Day: everything so far, in blue and white
 //   7  Piparitalkoot: everything, closer together, snowballs in groups, and
 //      cookies everywhere for the skilled jumper
@@ -264,7 +264,7 @@ export function door5(): CourseLayout {
   b.flat(400, true);
   b.branches();
   b.checkpoint();
-  b.raisedTunnel(90, 420);
+  b.floatingTunnel(130, 420);
   b.snowman();
   b.flat(300, true);
   b.table(400, 100);
@@ -307,7 +307,7 @@ export function door6(): CourseLayout {
   b.flat(300, false);
   b.gap(120);
   b.flat(400, true);
-  b.raisedTunnel(100, 480);
+  b.floatingTunnel(210, 480);
   b.snowballs([500]);
   b.snowman();
   b.flat(400, true);
@@ -346,7 +346,7 @@ export function door7(): CourseLayout {
   b.snowballs([200, 450]);
   b.gap(120);
   b.flat(400, true);
-  b.raisedTunnel(80);
+  b.floatingTunnel(170);
   b.snowman();
   b.flat(300, true);
   b.checkpoint();

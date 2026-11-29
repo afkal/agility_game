@@ -24,7 +24,7 @@ export interface Table {
 export interface Tunnel {
   x0: number;
   x1: number;
-  /** Height of the tunnel's floor above the ground: 0 on the snow, more on top of a gift box. */
+  /** Height of the tunnel's floor above the ground: 0 on the snow, more for one floating in the air. */
   base?: number;
 }
 
@@ -95,6 +95,15 @@ export function tunnelRoof(t: Tunnel): Aabb {
   return { min: { x: t.x0, y: floor + TUNNEL_INNER_HEIGHT }, max: { x: t.x1, y: floor + TUNNEL_HEIGHT } };
 }
 
+/** The floor of a tunnel floating in the air: a thin board the crawling dog runs along. */
+export function tunnelFloor(t: Tunnel): Aabb {
+  const floor = GROUND_TOP + (t.base ?? 0);
+  return { min: { x: t.x0, y: floor - TUNNEL_FLOOR_THICKNESS }, max: { x: t.x1, y: floor } };
+}
+
+/** How thick a floating tunnel's floor is. */
+const TUNNEL_FLOOR_THICKNESS = 14;
+
 export function tableBox(table: Table): Aabb {
   return { min: { x: table.x0, y: GROUND_TOP }, max: { x: table.x1, y: table.top } };
 }
@@ -108,7 +117,10 @@ export function solidsOf(layout: CourseLayout): Solid[] {
     for (const ramp of aframeRamps(a)) solids.push({ kind: 'ramp', ramp });
   }
   for (const branch of layout.branches) solids.push({ kind: 'ledge', ledge: branch });
-  for (const tunnel of layout.tunnels) solids.push({ kind: 'box', box: tunnelRoof(tunnel) });
+  for (const tunnel of layout.tunnels) {
+    solids.push({ kind: 'box', box: tunnelRoof(tunnel) });
+    if (tunnel.base) solids.push({ kind: 'box', box: tunnelFloor(tunnel) });
+  }
   return solids;
 }
 
@@ -336,9 +348,12 @@ export class Builder {
     this.layout.snowballs.push(...balls);
     // Each ball meets the dog about this far before where it appears.
     const meets = balls.map((ball) => ball - SNOWBALL_MEETS_DOG);
-    // A cookie over the first ball, for a full jump timed to the ball; and
-    // between balls far enough apart, one low down for staying on the ground.
-    this.cookie(meets[0]!, GROUND_TOP + HIGH);
+    // A cookie a little before or past where the first ball arrives, so it
+    // takes a jump of its own while keeping clear of the ball; and between
+    // balls far enough apart, one low down for staying on the ground.
+    const first = meets[0]!;
+    if (this.pick(['early', 'late']) === 'early') this.cookie(first - 230, GROUND_TOP + HIGH);
+    else this.cookie(first + 260, GROUND_TOP + JUMP);
     for (let i = 1; i < meets.length; i++) {
       if (balls[i]! - balls[i - 1]! >= 400) this.cookie((meets[i - 1]! + meets[i]!) / 2, GROUND_TOP + WALK);
     }
@@ -361,20 +376,17 @@ export class Builder {
   }
 
   /**
-   * A tunnel on top of a gift box. The dog has to land on the box's short
-   * front edge, right at the mouth, to crawl in; land too late and it runs
-   * into the tunnel's front.
+   * A tunnel floating in the air. The dog has to jump so that it meets the
+   * mouth at the right height to slip in; too high it lands on the roof, too
+   * low it bumps off and runs on underneath. Either way only the cookies
+   * inside are lost. `height` above a single jump needs the second jump.
    */
-  raisedTunnel(height = 90, length = 360): void {
-    const porch = 110;
-    const box0 = this.x + 200;
-    const x0 = box0 + porch;
+  floatingTunnel(height = 140, length = 360): void {
+    const x0 = this.x + 400;
     const x1 = x0 + length;
-    const box1 = x1 + 60;
-    this.layout.tables.push({ x0: box0, x1: box1, top: GROUND_TOP + height });
     this.layout.tunnels.push({ x0, x1, base: height });
     for (let x = x0 + 80; x < x1 - 40; x += 110) this.cookie(x, GROUND_TOP + height + TUNNEL_COOKIE_LIFT);
-    this.ground(box1 - this.x + 300);
+    this.ground(x1 - this.x + 300);
   }
 
   /** A tunnel with a hurdle right after it: the jump has to come the moment the dog is out. */

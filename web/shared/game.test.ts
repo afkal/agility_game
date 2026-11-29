@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COOKIE_RADIUS, DOG_HALF_SIZE, GROUND_TOP, HURDLE_WIDTH, TUNNEL_HEIGHT } from './constants.ts';
 import type { CourseLayout } from './course.ts';
-import { update } from './game.ts';
+import { advance, update } from './game.ts';
 import { score } from './score.ts';
 import { FRAME, atDogHeight, flatCourse, runFor, runUntilHeartLost, startRun, tap } from './test-support.ts';
 
@@ -116,23 +116,64 @@ describe('hearts and checkpoints', () => {
     expect(state.dog.body.center.x).toBeGreaterThan(1_100);
   });
 
-  it('crawls into a tunnel on a gift box after landing on the box edge', () => {
-    // Box 600..1130 at 90 high, tunnel from 710 to 1070 on top of it.
-    const state = startRun(
-      flatCourse(50_000, {
-        tables: [{ x0: 600, x1: 1_130, top: GROUND_TOP + 90 }],
-        tunnels: [{ x0: 710, x1: 1_070, base: 90 }],
-      }),
-    );
-    while (state.dog.body.center.x + DOG_HALF_SIZE.x < 600 - 70) update(state, { jump: false }, FRAME);
-    tap(state);
-    let crawled = false;
-    for (let t = 0; t < 5; t += FRAME) {
-      update(state, { jump: false }, FRAME);
-      crawled ||= state.dog.crawling;
+  it('slips into a floating tunnel when it meets the mouth in a jump', () => {
+    // Floor 120 above the snow, mouth at x 700.
+    const state = startRun(flatCourse(50_000, { tunnels: [{ x0: 700, x1: 1_060, base: 120 }] }));
+    let best: number | null = null;
+    // Find a take-off point that meets the mouth well: try a spread of them.
+    for (let takeOff = 450; takeOff <= 680 && best === null; takeOff += 10) {
+      const run = startRun(flatCourse(50_000, { tunnels: [{ x0: 700, x1: 1_060, base: 120 }] }));
+      while (run.dog.body.center.x + DOG_HALF_SIZE.x < takeOff) update(run, { jump: false }, FRAME);
+      tap(run);
+      for (let t = 0; t < 1.5; t += FRAME) {
+        update(run, { jump: false }, FRAME);
+        if (run.dog.crawling) {
+          best = takeOff;
+          break;
+        }
+      }
     }
-    expect(crawled).toBe(true);
+    expect(best).not.toBeNull();
+    // Running along the snow passes underneath without crawling or a lost heart.
+    for (let t = 0; t < 6; t += FRAME) {
+      update(state, { jump: false }, FRAME);
+      expect(state.dog.crawling).toBe(false);
+    }
     expect(state.hearts).toBe(3);
+    expect(state.dog.body.center.x).toBeGreaterThan(1_060);
+  });
+
+  it('reaches a floating tunnel above a single jump with the second jump', () => {
+    let entered = false;
+    for (let takeOff = 300; takeOff <= 680 && !entered; takeOff += 10) {
+      for (let delay = 0.1; delay <= 0.5 && !entered; delay += 0.05) {
+        const run = startRun(flatCourse(50_000, { tunnels: [{ x0: 700, x1: 1_060, base: 210 }] }));
+        while (run.dog.body.center.x + DOG_HALF_SIZE.x < takeOff) update(run, { jump: false }, FRAME);
+        tap(run);
+        runFor(run, delay);
+        tap(run);
+        for (let t = 0; t < 1.5 && !entered; t += FRAME) {
+          update(run, { jump: false }, FRAME);
+          entered = run.dog.crawling;
+        }
+      }
+    }
+    expect(entered).toBe(true);
+  });
+
+  it('costs no heart for missing a floating tunnel, wherever the jump starts', () => {
+    for (const base of [130, 210]) {
+      for (let takeOff = 300; takeOff <= 720; takeOff += 20) {
+        const run = startRun(flatCourse(50_000, { tunnels: [{ x0: 700, x1: 1_060, base }] }));
+        while (run.dog.body.center.x + DOG_HALF_SIZE.x < takeOff) update(run, { jump: false }, FRAME);
+        tap(run);
+        runFor(run, 0.25);
+        tap(run); // and a second jump on the way up
+        runFor(run, 6);
+        expect(run.hearts, `base ${base}, take-off ${takeOff}`).toBe(3);
+        expect(run.dog.body.center.x, `base ${base}, take-off ${takeOff}`).toBeGreaterThan(1_060);
+      }
+    }
   });
 
   it('lands on top of the tunnel after a jump and runs along it', () => {
@@ -223,5 +264,21 @@ describe('cookies and the finish', () => {
   it('scores 23 cookies and 2 hearts as 330', () => {
     expect(score(23, 2)).toBe(330);
     expect(score(0, 1)).toBe(50);
+  });
+});
+
+describe('slow frames', () => {
+  it('plays a long frame in full, so a phone drawing few frames keeps the speed', () => {
+    const state = startRun(flatCourse(50_000));
+    const start = state.scroll;
+    advance(state, { jump: false }, 0.1);
+    expect(state.scroll - start).toBeCloseTo(state.speed * 0.1, 5);
+  });
+
+  it('plays only the start of a very long stall', () => {
+    const state = startRun(flatCourse(50_000));
+    const start = state.scroll;
+    advance(state, { jump: false }, 5);
+    expect(state.scroll - start).toBeCloseTo(state.speed * 0.25, 5);
   });
 });

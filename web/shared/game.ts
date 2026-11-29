@@ -91,6 +91,29 @@ export function newGame(layout: CourseLayout, speed: number): GameState {
   };
 }
 
+/** A frame longer than this is a stall (a hidden tab, a slow start): only this much of it is played. */
+const LONGEST_FRAME = 0.25;
+
+/**
+ * Advance the run by a whole frame of `frameDt` seconds, in steps short
+ * enough for the rules. A slow frame is played in full, so the game keeps its
+ * speed on a phone that draws fewer frames, such as right after starting.
+ * Events from all the steps are kept; the steps stop if the run ends.
+ */
+export function advance(state: GameState, input: GameInput, frameDt: number): void {
+  let remaining = Math.min(frameDt, LONGEST_FRAME);
+  const events: GameEvent[] = [];
+  let jump = input.jump;
+  while (remaining > 1e-6 && state.phase === 'playing') {
+    const dt = Math.min(remaining, MAX_FRAME_DELTA);
+    update(state, { jump }, dt);
+    events.push(...state.events);
+    jump = false;
+    remaining -= dt;
+  }
+  state.events = events;
+}
+
 /** Advance the run by `rawDt` seconds. Does nothing once the run is finished or over. */
 export function update(state: GameState, input: GameInput, rawDt: number): void {
   state.events = [];

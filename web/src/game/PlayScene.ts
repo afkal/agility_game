@@ -4,7 +4,7 @@
 import Phaser from 'phaser';
 import { DOG_HALF_SIZE, GROUND_TOP, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
 import { gapsOf, hurdleBox } from '../../shared/course.ts';
-import { type GameState, newGame, update } from '../../shared/game.ts';
+import { type GameState, advance, newGame } from '../../shared/game.ts';
 import type { Level } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { leftEdge } from '../../shared/player.ts';
@@ -166,7 +166,7 @@ export class PlayScene extends Phaser.Scene {
     this.updateConfetti(dt);
 
     if (this.state.phase === 'playing' && !this.options.isPaused()) {
-      update(this.state, { jump: this.jumpQueued }, dt);
+      advance(this.state, { jump: this.jumpQueued }, dt);
       if (this.state.events.includes('finish')) {
         this.celebrate();
         this.options.onFinish(this.state.gingerbread, this.state.hearts);
