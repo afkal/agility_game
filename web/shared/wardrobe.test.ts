@@ -47,7 +47,9 @@ describe('wardrobe', () => {
     const pawItems = ITEMS.filter((item) => item.slot === 'paws');
     expect(pawItems.map((item) => item.day)).toEqual([10, 17, 20]);
     for (const item of pawItems) {
-      const xs = item.look('elmo').shapes.flatMap((shape) => ('x' in shape ? [shape.x] : []));
+      const xs = item
+        .look('elmo')
+        .shapes.flatMap((shape) => ('x' in shape ? [shape.x] : shape.p.filter((_, i) => i % 2 === 0)));
       expect(Math.min(...xs)).toBeLessThan(-20);
       expect(Math.max(...xs)).toBeGreaterThan(0);
     }

@@ -88,17 +88,59 @@ const NEON = 0xd8f23a;
 const FLAME = 0xffb347;
 
 /**
- * The dog's paws in the picture: the hind pair and the front pair, each
- * foot's middle and bottom, measured from the picture. The bottom is where
- * the paw meets the snow.
+ * The dog's paws in the picture, measured from it: the hind pair and the front
+ * pair, each foot's middle and the bottom where it meets the snow, and how far
+ * the lower leg leans back per unit up (the hind leg slopes down and back,
+ * about 37 degrees; the front leg stands straight).
  */
 const PAWS = [
-  { x: -37.5, bottom: 36.8 },
-  { x: 17.5, bottom: 35.9 },
+  { x: -38.5, bottom: 36.8, lean: 0.745 },
+  { x: 16, bottom: 35.9, lean: 0 },
 ];
 
-/** Something worn on every paw, drawn from each foot's middle and bottom. */
-const onPaws = (draw: (x: number, bottom: number) => Shape[]): Shape[] => PAWS.flatMap((paw) => draw(paw.x, paw.bottom));
+/** A rounded rectangle as a polygon, so it can be sheared. */
+function roundedRectPoints(x: number, y: number, w: number, h: number, r: number): number[] {
+  const radius = Math.min(r, w / 2, h / 2);
+  const corners: [number, number, number][] = [
+    [x + w - radius, y + radius, -Math.PI / 2],
+    [x + w - radius, y + h - radius, 0],
+    [x + radius, y + h - radius, Math.PI / 2],
+    [x + radius, y + radius, Math.PI],
+  ];
+  return corners.flatMap(([cx, cy, start]) =>
+    [0, 1, 2, 3].flatMap((i) => {
+      const a = start + (i * Math.PI) / 6;
+      return [cx + Math.cos(a) * radius, cy + Math.sin(a) * radius];
+    }),
+  );
+}
+
+/**
+ * Lean a paw item along its leg: every point moves sideways in proportion to
+ * how far above the paw's bottom it is, so the sole stays flat on the snow
+ * while the shaft follows the leg.
+ */
+function leanAlongLeg(shapes: Shape[], bottom: number, lean: number): Shape[] {
+  if (lean === 0) return shapes;
+  const shift = (x: number, y: number) => x + (bottom - y) * lean;
+  const points = (p: number[]) => p.map((v, i) => (i % 2 === 0 ? shift(v, p[i + 1]!) : v));
+  return shapes.map((shape): Shape => {
+    switch (shape.t) {
+      case 'rect':
+        return { t: 'poly', p: points(roundedRectPoints(shape.x, shape.y, shape.w, shape.h, shape.r ?? 0)), c: shape.c, a: shape.a };
+      case 'poly':
+        return { ...shape, p: points(shape.p) };
+      case 'line':
+        return { ...shape, p: points(shape.p) };
+      default:
+        return { ...shape, x: shift(shape.x, shape.y) };
+    }
+  });
+}
+
+/** Something worn on every paw, drawn from each foot's middle and bottom and leaned along its leg. */
+const onPaws = (draw: (x: number, bottom: number) => Shape[]): Shape[] =>
+  PAWS.flatMap((paw) => leanAlongLeg(draw(paw.x, paw.bottom), paw.bottom, paw.lean));
 
 export const ITEMS: readonly Item[] = [
   {

@@ -59,29 +59,39 @@ export const PLACEMENTS: Placements = {
     laku: { dx: -5.5, dy: 3.5, scale: 0.84, rotation: 39 },
   },
   'red-nose': {
-    alma: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
-    elmo: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
-    laku: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
+    alma: { dx: 0, dy: 1.5, scale: 1, rotation: 0 },
+    elmo: { dx: 0, dy: 1.5, scale: 1, rotation: 0 },
+    laku: { dx: 0, dy: 1.5, scale: 1, rotation: 0 },
   },
   'reflector-collar': {
     alma: { dx: -5.5, dy: 3.5, scale: 0.84, rotation: 39 },
     elmo: { dx: -5.5, dy: 3.5, scale: 0.84, rotation: 39 },
     laku: { dx: -5.5, dy: 3.5, scale: 0.84, rotation: 39 },
   },
-  'santa-hat': {
-    alma: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
-    elmo: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
-    laku: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
-  },
   'santa-beard': {
     alma: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
     elmo: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
     laku: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
   },
+  'santa-hat': {
+    alma: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
+    elmo: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
+    laku: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
+  },
+  'santa-sleigh': {
+    alma: { dx: -3.5, dy: 0, scale: 1, rotation: 0 },
+    elmo: { dx: -3.5, dy: 0, scale: 1, rotation: 0 },
+    laku: { dx: -3.5, dy: 0, scale: 1, rotation: 0 },
+  },
   'scarf': {
     alma: { dx: -6.5, dy: 2, scale: 0.97, rotation: 31 },
     elmo: { dx: -6.5, dy: 2, scale: 0.97, rotation: 31 },
     laku: { dx: -6.5, dy: 2, scale: 0.97, rotation: 31 },
+  },
+  'skates': {
+    alma: { dx: -2, dy: 0.5, scale: 1.11, rotation: 0 },
+    elmo: { dx: -2, dy: 0.5, scale: 1.11, rotation: 0 },
+    laku: { dx: -2, dy: 0.5, scale: 1.11, rotation: 0 },
   },
   'star-band': {
     alma: { dx: 0, dy: 7.5, scale: 1, rotation: -3 },
