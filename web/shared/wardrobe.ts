@@ -384,27 +384,24 @@ export const ITEMS: readonly Item[] = [
           },
   },
   {
-    id: 'elf-slippers',
-    slot: 'paws',
+    id: 'santa-beard',
+    slot: 'snout',
     day: 14,
-    look: (dog) =>
-      dog === 'alma'
-        ? {
-            name: 'Glitter-tossut',
-            shapes: onPaws((x, b) => [
-              { t: 'rect', x: x - 7, y: b - 8, w: 16, h: 8, r: 4, c: PINK },
-              { t: 'circle', x: x - 2, y: b - 5, r: 1.2, c: WHITE },
-              { t: 'circle', x: x + 4, y: b - 4, r: 1.2, c: WHITE },
-            ]),
-          }
-        : {
-            name: 'Tonttutossut',
-            shapes: onPaws((x, b) => [
-              { t: 'rect', x: x - 7, y: b - 8, w: 15, h: 8, r: 3, c: boys(dog, RED, GREEN) },
-              { t: 'poly', p: [x + 6, b - 7, x + 13, b - 12, x + 8, b - 3], c: boys(dog, RED, GREEN) },
-              { t: 'circle', x: x + 13, y: b - 12, r: 2, c: GOLD },
-            ]),
-          },
+    look: (dog) => {
+      // White for the black dogs; pink with gold sparkles so it shows on Alma.
+      const c = dog === 'alma' ? LIGHT_PINK : WHITE;
+      return {
+        name: dog === 'alma' ? 'Kimallusparta' : 'Joulupukin parta',
+        shapes: [
+          { t: 'ellipse', x: 36, y: -9, w: 18, h: 20, c },
+          { t: 'circle', x: 30, y: -6, r: 6, c },
+          { t: 'circle', x: 41, y: -5, r: 6, c },
+          { t: 'circle', x: 36, y: 0, r: 5, c },
+          { t: 'ellipse', x: 39, y: -16, w: 16, h: 6, c },
+          ...(dog === 'alma' ? [star(32, -8, 2.5, GOLD), star(40, -3, 2, GOLD), star(37, -13, 1.8, WHITE)] : []),
+        ],
+      };
+    },
   },
   {
     id: 'bell-harness',

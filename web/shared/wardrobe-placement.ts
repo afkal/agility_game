@@ -73,6 +73,11 @@ export const PLACEMENTS: Placements = {
     elmo: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
     laku: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
   },
+  'santa-beard': {
+    alma: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
+    elmo: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
+    laku: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
+  },
   'scarf': {
     alma: { dx: -6.5, dy: 2, scale: 0.97, rotation: 31 },
     elmo: { dx: -6.5, dy: 2, scale: 0.97, rotation: 31 },
