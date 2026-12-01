@@ -116,7 +116,6 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
       ...layout.fallingIcicles.filter((i) => i.drops).map((i) => i.x),
     ];
     const noJumpZones = [
-      ...layout.icicles,
       ...layout.fallingIcicles.filter((i) => !i.drops).map((i) => ({ x0: i.x - 9, x1: i.x + 9 })),
     ];
     for (const zone of noJumpZones) {

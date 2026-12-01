@@ -314,18 +314,6 @@ describe('week two obstacles', () => {
     expect(someTakeOffWorks(ringCourse, range(500, 800, 5), (run) => run.dog.body.center.x > 900)).toBe(true);
   });
 
-  it('lets the dog walk under icicles but not jump under them', () => {
-    const icicleCourse = () => flatCourse(50_000, { icicles: [{ x0: 500, x1: 900 }] });
-    const walker = startRun(icicleCourse());
-    runFor(walker, 6);
-    expect(walker.hearts).toBe(3);
-    const jumper = startRun(icicleCourse());
-    while (jumper.dog.body.center.x < 600) update(jumper, { jump: false }, FRAME);
-    tap(jumper);
-    runUntilHeartLost(jumper, 2);
-    expect(jumper.hearts).toBe(2);
-  });
-
   it('needs the second jump to cross a wide gap', () => {
     const wide = () =>
       flatCourse(50_000, {
@@ -423,24 +411,5 @@ describe('falling icicles', () => {
     tap(jumper);
     runUntilHeartLost(jumper, 2);
     expect(jumper.hearts).toBe(2);
-  });
-});
-
-describe('icicle branches', () => {
-  it('lets a second jump taken before the icicles land on their branch', () => {
-    const course = () => {
-      const b = new Builder();
-      b.flat(900, false);
-      b.icicles();
-      b.flat(600, false);
-      b.finish();
-      return b.build();
-    };
-    const zone = course().icicles[0]!;
-    const onBranch = (run: ReturnType<typeof startRun>) => run.gingerbread >= 2 && run.dog.body.center.x > zone.x1;
-    const found = [0.2, 0.25, 0.3, 0.35].some((delay) =>
-      someTakeOffWorks(course, range(zone.x0 - 260, zone.x0 - 40, 10), onBranch, delay),
-    );
-    expect(found).toBe(true);
   });
 });

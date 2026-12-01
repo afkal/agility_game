@@ -67,8 +67,7 @@ export const RING_FRAME = 10;
 export const RING_SLACK = 8;
 
 /** Icicles hang down to this height over the snow: a standing dog fits under, a jumping one hits them. */
-export const ICICLE_BOTTOM = 118;
-export const ICICLE_LENGTH = 70;
+export const ICICLE_BOTTOM = 150;
 
 /**
  * A single icicle hanging from a cabin's snowy eave, as low as the icicle

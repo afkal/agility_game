@@ -3,9 +3,8 @@
 //
 //   8   Renkaat: rings to jump through, timed to the top of the jump
 //   9   Jäiset purot: gaps wide enough to need the second jump
-//   10  Jääpuikot: icicles hanging low from branches (walk under, or a second
-//       jump onto the branch), and rows of single icicles that either drop
-//       ahead as a spike to jump or stay hanging to run under
+//   10  Jääpuikot: rows of icicles hanging from cabin eaves; each either drops
+//       ahead as a spike to jump or stays hanging to run under
 //   11  Keinut: seesaws that reward a jump at the right moment
 //   12  Lahjavuori: a mountain of gift boxes with cookies on top
 //   13  Lucian päivä: the week's obstacles on a dusky evening, by lantern light
@@ -130,7 +129,7 @@ export function door9(): CourseLayout {
 export function door10(): CourseLayout {
   const b = new Builder(10, doorSpeed(10));
   b.flat(900, true);
-  b.icicles();
+  b.icicleRow(2);
   b.hurdle();
   b.flat(300, true);
   b.ring();
@@ -145,7 +144,7 @@ export function door10(): CourseLayout {
   b.checkpoint();
   b.branches();
   b.icicleRow([false, true, true, false]);
-  b.icicles(360);
+  b.icicleRow(2);
   b.gap(120);
   b.flat(400, true);
   b.tunnelThenHurdle();
@@ -160,13 +159,13 @@ export function door10(): CourseLayout {
   b.stairs(90, 170);
   b.flat(300, false);
   b.icicleRow([false, true]);
-  b.icicles();
+  b.icicleRow(2);
   b.snowman();
   b.hurdle();
   b.flat(300, true);
   b.floatingTunnel(150);
   b.aframe();
-  b.icicles();
+  b.icicleRow(2);
   b.hurdle();
   b.ring();
   b.icicleRow([true, false, true, true]);
@@ -174,7 +173,7 @@ export function door10(): CourseLayout {
   b.wideGap();
   b.flat(400, true);
   b.branches();
-  b.icicles();
+  b.icicleRow(2);
   b.flat(400, true);
   b.flat(500, true);
   b.finish();
@@ -195,7 +194,7 @@ export function door11(): CourseLayout {
   b.flat(300, true);
   b.wideGap();
   b.flat(400, true);
-  b.icicles();
+  b.icicleRow(2);
   b.checkpoint();
   b.snowballs([240]);
   b.seesaw('cookie');
@@ -211,7 +210,7 @@ export function door11(): CourseLayout {
   b.table(400, 100);
   b.flat(300, false);
   b.checkpoint();
-  b.icicles(480);
+  b.icicleRow(3);
   b.snowballs([200, 460]);
   b.seesaw('cookie');
   b.floatingTunnel(180);
@@ -224,7 +223,7 @@ export function door11(): CourseLayout {
   b.flat(400, true);
   b.seesaw('none');
   b.snowman();
-  b.icicles();
+  b.icicleRow(2);
   b.flat(600, true);
   b.flat(500, true);
   b.finish();
@@ -244,7 +243,7 @@ export function door12(): CourseLayout {
   b.flat(300, true);
   b.wideGap();
   b.flat(400, true);
-  b.icicles();
+  b.icicleRow(2);
   b.checkpoint();
   b.snowballs([220]);
   b.giftMountain();
@@ -259,7 +258,7 @@ export function door12(): CourseLayout {
   b.snowballs([200, 460]);
   b.checkpoint();
   b.giftMountain();
-  b.icicles(420);
+  b.icicleRow(3);
   b.snowman();
   b.hurdle();
   b.flat(300, true);
@@ -271,7 +270,7 @@ export function door12(): CourseLayout {
   b.snowman();
   b.wideGap();
   b.flat(400, true);
-  b.icicles();
+  b.icicleRow(2);
   b.hurdle();
   b.ring();
   b.flat(500, true);
@@ -283,7 +282,7 @@ export function door13(): CourseLayout {
   const b = new Builder(13, doorSpeed(13));
   b.flat(900, true);
   b.ring();
-  b.icicles();
+  b.icicleRow(2);
   b.hurdle();
   b.flat(300, true);
   b.seesaw('cookie');
@@ -298,7 +297,7 @@ export function door13(): CourseLayout {
   b.branches();
   b.tunnelThenHurdle();
   b.ring();
-  b.icicles(480);
+  b.icicleRow(3);
   b.snowman();
   b.flat(300, true);
   b.checkpoint();
@@ -317,11 +316,11 @@ export function door13(): CourseLayout {
   b.flat(300, true);
   b.stairs(90, 170);
   b.flat(300, false);
-  b.icicles();
+  b.icicleRow(2);
   b.aframe();
   b.ring();
   b.seesaw('cookie');
-  b.icicles();
+  b.icicleRow(2);
   b.giftMountain();
   b.hurdle();
   b.flat(300, true);
@@ -342,7 +341,7 @@ export function door14(): CourseLayout {
   b.flat(400, true);
   b.checkpoint();
   b.seesaw('branch');
-  b.icicles(420);
+  b.icicleRow(3);
   b.hurdle();
   b.flat(300, true);
   b.giftMountain();
@@ -356,7 +355,7 @@ export function door14(): CourseLayout {
   b.flat(300, true);
   b.snowballs([180, 380, 600, 820]);
   b.seesaw('cookie');
-  b.icicles();
+  b.icicleRow(2);
   b.checkpoint();
   b.fallingIcicle();
   b.fallingIcicle();
@@ -372,7 +371,7 @@ export function door14(): CourseLayout {
   b.giftMountain();
   b.seesaw('cookie');
   b.ring();
-  b.icicles(480);
+  b.icicleRow(3);
   b.aframe();
   b.hurdle();
   b.flat(300, true);

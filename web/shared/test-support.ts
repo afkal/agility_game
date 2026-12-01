@@ -18,7 +18,6 @@ export function flatCourse(length: number, extra: Partial<CourseLayout> = {}): C
     branches: [],
     tunnels: [],
     rings: [],
-    icicles: [],
     seesaws: [],
     fallingIcicles: [],
     tables: [],

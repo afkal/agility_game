@@ -30,7 +30,7 @@ import {
   SEESAW_TIP_TIME,
   COOKIE_RADIUS,
 } from './constants.ts';
-import { type CourseLayout, icicleBox, seesawRamp, snowmanBox, solidsOf, surfaceAt } from './course.ts';
+import { type CourseLayout, seesawRamp, snowmanBox, solidsOf, surfaceAt } from './course.ts';
 import { type Aabb, type Solid, aabbFromCenter, bodyBox, overlaps } from './physics.ts';
 import { type Dog, dogStandingAt, leftEdge, moveDog, rightEdge, scrollWithHomeAt } from './player.ts';
 
@@ -235,10 +235,9 @@ function checkHazards(state: GameState, dt: number, previousX: number): boolean 
     });
   const hitIcicles =
     !protectedNow &&
-    (state.layout.icicles.some((zone) => overlaps(icicleBox(zone), dogBox)) ||
-      state.layout.fallingIcicles.some(
+    state.layout.fallingIcicles.some(
         (icicle, i) => overlaps(fallingIcicleBox(icicle.x, state.icicleDrops[i]!.drop), dogBox) || overlaps(eaveBox(icicle.x), dogBox),
-      ));
+      );
   const hitRing = !protectedNow && state.layout.rings.some((x) => previousX < x && state.dog.body.center.x >= x && !throughRing(dogBox));
   if (!(fell || caughtByEdge || hitSnowball || hitSnowman || hitIcicles || hitRing)) return false;
 

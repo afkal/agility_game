@@ -8,8 +8,6 @@ import type Phaser from 'phaser';
 import {
   GROUND_BOTTOM,
   GROUND_TOP,
-  ICICLE_BOTTOM,
-  ICICLE_LENGTH,
   EAVE_BOTTOM,
   EAVE_HALF_WIDTH,
   EAVE_TOP,
@@ -166,22 +164,6 @@ export function drawRing(g: G, x: number): void {
   g.lineStyle(3, CANDY_RED, 1);
   g.strokeEllipse(x, sy(centre), RING_FRAME * 4, (RING_INNER_RADIUS + RING_FRAME / 2) * 2);
   g.lineStyle(0, 0, 0);
-}
-
-/** A snowy spruce branch with icicles hanging low under it. */
-export function drawIcicles(g: G, x0: number, x1: number): void {
-  // The branch itself is one of the course's branches and drawn with them.
-  const beam = GROUND_TOP + ICICLE_BOTTOM + ICICLE_LENGTH;
-  // Icy blue with a dark edge, so they stand out against the snowy hills.
-  for (let x = x0 + 10, i = 0; x < x1 - 8; x += 22, i++) {
-    const length = ICICLE_LENGTH * (i % 3 === 1 ? 1 : 0.8);
-    g.fillStyle(0x2f6f9e, 1);
-    g.fillTriangle(x - 9, sy(beam), x + 9, sy(beam), x, sy(beam - length - 3));
-    g.fillStyle(0x8fd0f0, 1);
-    g.fillTriangle(x - 6, sy(beam), x + 6, sy(beam), x, sy(beam - length));
-    g.fillStyle(0xffffff, 0.85);
-    g.fillTriangle(x - 2, sy(beam), x + 1, sy(beam), x - 1, sy(beam - length * 0.5));
-  }
 }
 
 /**

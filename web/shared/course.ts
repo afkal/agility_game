@@ -4,8 +4,6 @@
 import {
   SNOWMAN_HEIGHT,
   SNOWMAN_WIDTH,
-  ICICLE_BOTTOM,
-  ICICLE_LENGTH,
   RING_CENTER_HEIGHT,
   SEESAW_HEIGHT,
   SEESAW_LENGTH,
@@ -65,8 +63,6 @@ export interface CourseLayout {
   tunnels: Tunnel[];
   /** X of each ring on a post, to jump through. */
   rings: number[];
-  /** Stretches with icicles hanging low overhead: no jumping there. */
-  icicles: { x0: number; x1: number }[];
   /** Left x of each seesaw plank. */
   seesaws: number[];
   /** Single icicles: `drops` ones fall ahead of the dog, the others stay hanging. */
@@ -120,14 +116,6 @@ export function tunnelFloor(t: Tunnel): Aabb {
 
 /** How thick a floating tunnel's floor is. */
 const TUNNEL_FLOOR_THICKNESS = 14;
-
-/** The hanging icicles over a stretch: hitting them costs a heart. */
-export function icicleBox(zone: { x0: number; x1: number }): Aabb {
-  return {
-    min: { x: zone.x0, y: GROUND_TOP + ICICLE_BOTTOM },
-    max: { x: zone.x1, y: GROUND_TOP + ICICLE_BOTTOM + ICICLE_LENGTH },
-  };
-}
 
 /**
  * The seesaw plank as a walkable slope, `tip` of the way from resting on its
@@ -251,7 +239,6 @@ export class Builder {
     branches: [],
     tunnels: [],
     rings: [],
-    icicles: [],
     seesaws: [],
     fallingIcicles: [],
     tables: [],
@@ -466,25 +453,6 @@ export class Builder {
   }
 
   /**
-   * A stretch under icicles hanging low from a beam. A standing dog fits
-   * under them, but a jump there hits them, so it is a stretch with no
-   * jumping, with cookies low down to collect on the way.
-   */
-  icicles(length = 420): void {
-    const x0 = this.x + 150;
-    const x1 = x0 + length;
-    this.layout.icicles.push({ x0, x1 });
-    // The branch the icicles hang from is solid: a second jump taken before
-    // the icicles lands on top, where cookies wait.
-    const branch = { x0, x1, top: GROUND_TOP + ICICLE_BOTTOM + ICICLE_LENGTH + 14 };
-    this.layout.branches.push(branch);
-    for (let x = x0 + 70; x < x1 - 40; x += 120) this.cookie(x, GROUND_TOP + WALK);
-    this.cookie(x0 + length * 0.4, branch.top + WALK);
-    this.cookie(x0 + length * 0.75, branch.top + WALK);
-    this.ground(x1 - this.x + 250);
-  }
-
-  /**
    * A single icicle over the snow. One that drops falls well ahead of the dog
    * and sticks up as a spike to jump over; one that stays hanging must be
    * passed under without a jump. Which it is the player has to see in time;
@@ -497,11 +465,12 @@ export class Builder {
 
   /**
    * Single icicles one after another, each dropping or staying hanging as
-   * given. Every one has the same low cookie just before it, so the cookies
+   * given, or for a number of them, as the course's random source decides. Every one has the same low cookie just before it, so the cookies
    * give nothing away: the player has to watch the icicles.
    */
-  icicleRow(drops: boolean[]): void {
-    for (const falls of drops) {
+  icicleRow(drops: boolean[] | number): void {
+    const which = typeof drops === 'number' ? Array.from({ length: drops }, () => this.random() < DROP_SHARE) : drops;
+    for (const falls of which) {
       const x = this.x + 330;
       this.layout.fallingIcicles.push({ x, drops: falls });
       this.cookie(x - 140, GROUND_TOP + WALK);

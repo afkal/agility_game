@@ -236,7 +236,6 @@ export class PlayScene extends Phaser.Scene {
     }
     for (const branch of layout.branches) art.drawBranch(chunkAt(branch.x0), branch);
     for (const x of layout.rings) art.drawRing(chunkAt(x), x);
-    for (const zone of layout.icicles) art.drawIcicles(chunkAt(zone.x0), zone.x0, zone.x1);
     for (const x of layout.seesaws) art.drawSeesawBase(chunkAt(x), x);
     for (const icicle of layout.fallingIcicles) art.drawEave(chunkAt(icicle.x), icicle.x);
     this.icicleGraphics = this.add.graphics().setDepth(3);
