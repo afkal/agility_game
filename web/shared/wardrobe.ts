@@ -13,10 +13,11 @@
 import type { DogId } from './profiles.ts';
 import { PLACEMENTS } from './wardrobe-placement.ts';
 
-export const SLOTS = ['back', 'neck', 'head'] as const;
+/** Slots in drawing order: what is on the back first, the head last. */
+export const SLOTS = ['back', 'neck', 'paws', 'head'] as const;
 export type Slot = (typeof SLOTS)[number];
 
-export const SLOT_NAMES: Record<Slot, string> = { head: 'Päähän', neck: 'Kaulaan', back: 'Selkään' };
+export const SLOT_NAMES: Record<Slot, string> = { head: 'Päähän', neck: 'Kaulaan', back: 'Selkään', paws: 'Tassuihin' };
 
 export type Shape =
   | { t: 'rect'; x: number; y: number; w: number; h: number; r?: number; c: number; a?: number }
@@ -69,6 +70,22 @@ const scarf = (c: number): Shape[] => [
   { t: 'rect', x: 12, y: -22, w: 24, h: 9, r: 4, c },
   { t: 'poly', p: [14, -18, 4, -6, 10, -4], c },
 ];
+
+
+const NAVY = 0x223a6b;
+const TEAL = 0x2fc6b0;
+const AURORA_GREEN = 0x4ee07a;
+const NEON = 0xd8f23a;
+const FLAME = 0xffb347;
+
+/** The dog's paws in the picture: the hind pair and the front pair, each foot's middle and bottom. */
+const PAWS = [
+  { x: -36, bottom: 35 },
+  { x: 16, bottom: 35 },
+];
+
+/** Something worn on every paw, drawn from each foot's middle and bottom. */
+const onPaws = (draw: (x: number, bottom: number) => Shape[]): Shape[] => PAWS.flatMap((paw) => draw(paw.x, paw.bottom));
 
 export const ITEMS: readonly Item[] = [
   {
@@ -255,6 +272,321 @@ export const ITEMS: readonly Item[] = [
             name: 'Tähtipanta',
             shapes: [{ t: 'line', p: [17, -33, 27, -37, 37, -33], w: 2.5, c: boys(dog, RED, BLUE) }, star(27, -43, 7, boys(dog, GOLD, SILVER))],
           },
+  },
+  {
+    id: 'wool-socks',
+    slot: 'paws',
+    day: 10,
+    look: (dog) =>
+      dog === 'alma'
+        ? {
+            name: 'Pörrösukat',
+            shapes: onPaws((x, b) => [
+              { t: 'rect', x: x - 7, y: b - 16, w: 14, h: 16, r: 5, c: LIGHT_PINK },
+              { t: 'circle', x: x - 4, y: b - 16, r: 4, c: PINK },
+              { t: 'circle', x: x + 3, y: b - 17, r: 4, c: PINK },
+            ]),
+          }
+        : {
+            name: 'Villasukat',
+            shapes: onPaws((x, b) => [
+              { t: 'rect', x: x - 7, y: b - 16, w: 14, h: 16, r: 4, c: boys(dog, RED, GREEN) },
+              { t: 'rect', x: x - 7, y: b - 13, w: 14, h: 2.5, c: WHITE },
+              { t: 'rect', x: x - 7, y: b - 8, w: 14, h: 2.5, c: WHITE },
+            ]),
+          },
+  },
+  {
+    id: 'bobble-hat',
+    slot: 'head',
+    day: 11,
+    look: (dog) =>
+      dog === 'alma'
+        ? {
+            name: 'Korvalämmittimet',
+            shapes: [
+              { t: 'line', p: [18, -30, 24, -40, 32, -38], w: 2.5, c: PINK },
+              { t: 'circle', x: 19, y: -29, r: 6, c: LIGHT_PINK },
+              { t: 'circle', x: 19, y: -29, r: 3, c: WHITE },
+            ],
+          }
+        : {
+            name: 'Tupsupipo',
+            shapes: [
+              { t: 'ellipse', x: 27, y: -35, w: 24, h: 16, c: boys(dog, RED, BLUE) },
+              { t: 'rect', x: 14, y: -34, w: 26, h: 6, r: 3, c: WHITE },
+              { t: 'circle', x: 27, y: -44, r: 4.5, c: WHITE },
+            ],
+          },
+  },
+  {
+    id: 'light-string',
+    slot: 'neck',
+    day: 12,
+    look: (dog) =>
+      dog === 'alma'
+        ? {
+            name: 'Kimallusnauha',
+            shapes: [
+              { t: 'rect', x: 12, y: -20, w: 24, h: 5, r: 2.5, c: PINK },
+              star(17, -17.5, 3, WHITE),
+              star(25, -17.5, 3, GOLD),
+              star(32, -17.5, 3, WHITE),
+            ],
+          }
+        : {
+            name: 'Jouluvalot',
+            shapes: [
+              { t: 'line', p: [12, -19, 18, -15, 24, -18, 30, -14, 36, -17], w: 1.5, c: boys(dog, 0x1d5a2e, 0x2a2a2a) },
+              { t: 'circle', x: 15, y: -16, r: 2.5, c: RED },
+              { t: 'circle', x: 21, y: -16, r: 2.5, c: GOLD },
+              { t: 'circle', x: 27, y: -15, r: 2.5, c: BLUE },
+              { t: 'circle', x: 33, y: -15, r: 2.5, c: GREEN },
+            ],
+          },
+  },
+  {
+    id: 'star-boy-hat',
+    slot: 'head',
+    day: 13,
+    look: (dog) =>
+      dog === 'alma'
+        ? {
+            name: 'Lucian kruunu',
+            shapes: [
+              { t: 'ellipse', x: 27, y: -33, w: 28, h: 7, c: 0x2e7d32 },
+              ...[18, 24, 30, 36].flatMap((x): Shape[] => [
+                { t: 'rect', x: x - 1.5, y: -44, w: 3, h: 10, c: WHITE },
+                { t: 'ellipse', x, y: -47, w: 3.5, h: 6, c: FLAME },
+              ]),
+            ],
+          }
+        : {
+            name: 'Tähtipojan hattu',
+            shapes: [
+              { t: 'poly', p: [16, -33, 38, -33, 27, -66], c: WHITE },
+              star(27, -50, 4.5, boys(dog, GOLD, SILVER)),
+              { t: 'rect', x: 15, y: -35, w: 24, h: 4, r: 2, c: boys(dog, GOLD, SILVER) },
+            ],
+          },
+  },
+  {
+    id: 'elf-slippers',
+    slot: 'paws',
+    day: 14,
+    look: (dog) =>
+      dog === 'alma'
+        ? {
+            name: 'Glitter-tossut',
+            shapes: onPaws((x, b) => [
+              { t: 'rect', x: x - 7, y: b - 8, w: 16, h: 8, r: 4, c: PINK },
+              { t: 'circle', x: x - 2, y: b - 5, r: 1.2, c: WHITE },
+              { t: 'circle', x: x + 4, y: b - 4, r: 1.2, c: WHITE },
+            ]),
+          }
+        : {
+            name: 'Tonttutossut',
+            shapes: onPaws((x, b) => [
+              { t: 'rect', x: x - 7, y: b - 8, w: 15, h: 8, r: 3, c: boys(dog, RED, GREEN) },
+              { t: 'poly', p: [x + 6, b - 7, x + 13, b - 12, x + 8, b - 3], c: boys(dog, RED, GREEN) },
+              { t: 'circle', x: x + 13, y: b - 12, r: 2, c: GOLD },
+            ]),
+          },
+  },
+  {
+    id: 'bell-harness',
+    slot: 'back',
+    day: 15,
+    look: (dog) =>
+      dog === 'alma'
+        ? {
+            name: 'Tähtiviitta',
+            shapes: [
+              { t: 'poly', p: [14, -17, -20, -12, -27, 4, 8, -4], c: NAVY },
+              star(-14, -6, 3, GOLD),
+              star(-2, -9, 2.5, GOLD),
+              star(-20, -1, 2, WHITE),
+            ],
+          }
+        : {
+            name: 'Kulkusvaljaat',
+            shapes: [
+              { t: 'line', p: [-14, -12, -16, 6], w: 4, c: boys(dog, RED, BROWN) },
+              { t: 'line', p: [6, -15, 6, 4], w: 4, c: boys(dog, RED, BROWN) },
+              { t: 'line', p: [-14, -11, 6, -14], w: 3, c: boys(dog, RED, BROWN) },
+              { t: 'circle', x: -4, y: -10, r: 3, c: GOLD },
+              { t: 'circle', x: 6, y: 6, r: 3, c: GOLD },
+              { t: 'circle', x: -16, y: 8, r: 3, c: GOLD },
+            ],
+          },
+  },
+  {
+    id: 'striped-scarf',
+    slot: 'neck',
+    day: 16,
+    look: (dog) =>
+      dog === 'alma'
+        ? {
+            name: 'Pitsikaulus',
+            shapes: [13, 18, 23, 28, 33].map((x) => ({ t: 'circle', x, y: -15, r: 3.6, c: LILAC }) as Shape),
+          }
+        : {
+            name: 'Raitakaulaliina',
+            shapes: [
+              { t: 'rect', x: 12, y: -22, w: 24, h: 9, r: 4, c: boys(dog, RED, BLUE) },
+              { t: 'rect', x: 18, y: -22, w: 3, h: 9, c: WHITE },
+              { t: 'rect', x: 27, y: -22, w: 3, h: 9, c: WHITE },
+              { t: 'poly', p: [14, -18, -6, -8, -4, -3, 16, -12], c: boys(dog, RED, BLUE) },
+              { t: 'poly', p: [4, -13, 0, -10, 2, -7, 6, -10], c: WHITE },
+            ],
+          },
+  },
+  {
+    id: 'skates',
+    slot: 'paws',
+    day: 17,
+    look: (dog) => ({
+      name: dog === 'alma' ? 'Taitoluistimet' : 'Luistimet',
+      shapes: onPaws((x, b) => [
+        { t: 'rect', x: x - 7, y: b - 12, w: 14, h: 11, r: 3, c: dog === 'alma' ? LILAC : boys(dog, RED, GREEN) },
+        { t: 'line', p: [x - 9, b + 2, x + 10, b + 2, x + 12, b - 1], w: 2, c: SILVER },
+        { t: 'line', p: [x - 3, b - 1, x - 3, b + 2], w: 1.5, c: SILVER },
+        { t: 'line', p: [x + 4, b - 1, x + 4, b + 2], w: 1.5, c: SILVER },
+      ]),
+    }),
+  },
+  {
+    id: 'top-hat',
+    slot: 'head',
+    day: 18,
+    look: (dog) =>
+      dog === 'alma'
+        ? {
+            name: 'Kukkahattu',
+            shapes: [
+              { t: 'ellipse', x: 27, y: -34, w: 32, h: 6, c: LIGHT_PINK },
+              { t: 'ellipse', x: 27, y: -39, w: 16, h: 10, c: LIGHT_PINK },
+              { t: 'circle', x: 21, y: -39, r: 3, c: PINK },
+              { t: 'circle', x: 26, y: -42, r: 3, c: WHITE },
+              { t: 'circle', x: 31, y: -39, r: 3, c: LILAC },
+            ],
+          }
+        : {
+            name: 'Silinterihattu',
+            shapes: [
+              { t: 'rect', x: 15, y: -36, w: 26, h: 4, r: 2, c: BLACK },
+              { t: 'rect', x: 19, y: -54, w: 18, h: 19, c: BLACK },
+              { t: 'rect', x: 19, y: -42, w: 18, h: 4, c: boys(dog, RED, GREEN) },
+            ],
+          },
+  },
+  {
+    id: 'red-nose',
+    slot: 'head',
+    day: 19,
+    look: (dog) => ({
+      name: dog === 'alma' ? 'Kimallusnenä' : 'Rudolfin nenä',
+      shapes: [
+        { t: 'circle', x: 43, y: -19, r: 5.5, c: dog === 'alma' ? PINK : RED },
+        { t: 'circle', x: 41.5, y: -21, r: 1.8, c: WHITE },
+        ...(dog === 'alma' ? [star(47, -25, 2.5, GOLD)] : []),
+      ],
+    }),
+  },
+  {
+    id: 'puffer-coat',
+    slot: 'back',
+    day: 20,
+    look: (dog) =>
+      dog === 'alma'
+        ? {
+            name: 'Turkistoppatakki',
+            shapes: [
+              { t: 'ellipse', x: -6, y: -3, w: 46, h: 22, c: PINK },
+              { t: 'line', p: [-26, -3, 14, -3], w: 1.5, c: LIGHT_PINK },
+              { t: 'ellipse', x: 13, y: -12, w: 12, h: 14, c: WHITE },
+            ],
+          }
+        : {
+            name: 'Toppatakki',
+            shapes: [
+              { t: 'ellipse', x: -6, y: -3, w: 46, h: 22, c: boys(dog, RED, NAVY) },
+              { t: 'line', p: [-26, -6, 14, -6], w: 1.5, c: boys(dog, 0xa8171f, 0x16294f) },
+              { t: 'line', p: [-27, 1, 15, 1], w: 1.5, c: boys(dog, 0xa8171f, 0x16294f) },
+              { t: 'rect', x: 10, y: -14, w: 6, h: 14, r: 3, c: GOLD },
+            ],
+          },
+  },
+  {
+    id: 'reflector-collar',
+    slot: 'neck',
+    day: 21,
+    look: (dog) =>
+      dog === 'alma'
+        ? {
+            name: 'Heijastinsydän',
+            shapes: [
+              { t: 'rect', x: 12, y: -20, w: 24, h: 5, r: 2.5, c: PINK },
+              { t: 'circle', x: 22.3, y: -11, r: 3, c: SILVER },
+              { t: 'circle', x: 26.7, y: -11, r: 3, c: SILVER },
+              { t: 'poly', p: [19.4, -10, 29.6, -10, 24.5, -4.5], c: SILVER },
+            ],
+          }
+        : {
+            name: 'Heijastinpanta',
+            shapes: [
+              { t: 'rect', x: 11, y: -21, w: 26, h: 7, r: 3, c: NEON },
+              { t: 'rect', x: 11, y: -18.5, w: 26, h: 2, c: SILVER },
+            ],
+          },
+  },
+  {
+    id: 'aurora-cape',
+    slot: 'back',
+    day: 22,
+    look: (dog) => ({
+      name: dog === 'alma' ? 'Kimallusrevontuliviitta' : 'Revontuliviitta',
+      shapes: [
+        { t: 'poly', p: [14, -17, -20, -12, -27, 4, 8, -4], c: AURORA_GREEN },
+        { t: 'poly', p: [10, -12, -18, -8, -23, 0, 6, -2], c: TEAL },
+        { t: 'poly', p: [6, -8, -15, -5, -18, -1, 4, -1], c: LILAC },
+        ...(dog === 'alma' ? [star(-12, -9, 2.5, WHITE), star(0, -12, 2, WHITE)] : []),
+      ],
+    }),
+  },
+  {
+    id: 'santa-boots',
+    slot: 'paws',
+    day: 23,
+    look: (dog) => ({
+      name: dog === 'alma' ? 'Kimallussaappaat' : 'Joulupukin saappaat',
+      shapes: onPaws((x, b) => [
+        // Santa's boots are red with a white fur top, so they show on a black dog too.
+        { t: 'rect', x: x - 7, y: b - 14, w: 16, h: 14, r: 3, c: dog === 'alma' ? PINK : RED },
+        { t: 'rect', x: x - 7, y: b - 4, w: 16, h: 4, r: 2, c: BLACK },
+        { t: 'rect', x: x - 8, y: b - 17, w: 17, h: 6, r: 3, c: WHITE },
+        ...(dog === 'alma' ? [{ t: 'circle', x: x + 2, y: b - 6, r: 1.5, c: GOLD } as Shape] : []),
+      ]),
+    }),
+  },
+  {
+    id: 'santa-sleigh',
+    slot: 'back',
+    day: 24,
+    look: (dog) => {
+      const body = dog === 'alma' ? PINK : RED;
+      return {
+        name: dog === 'alma' ? 'Koristeltu reki' : 'Joulupukin reki',
+        shapes: [
+          { t: 'line', p: [-18, -6, -44, 16], w: 1.5, c: BROWN },
+          { t: 'rect', x: -68, y: 6, w: 26, h: 14, r: 4, c: body },
+          { t: 'line', p: [-72, 24, -42, 24, -38, 18], w: 2.5, c: GOLD },
+          { t: 'rect', x: -64, y: -2, w: 9, h: 9, c: GREEN },
+          { t: 'rect', x: -55, y: 0, w: 8, h: 7, c: GOLD },
+          { t: 'rect', x: -60.5, y: -2, w: 2, h: 9, c: dog === 'alma' ? WHITE : RED },
+        ],
+      };
+    },
   },
 ];
 

@@ -3,9 +3,9 @@ import { DOG_IDS } from './profiles.ts';
 import { DEFAULT_OUTFIT, ITEMS, NO_PLACEMENT, itemForDay, outfitParts, resolveOutfit, shapesCentre, unlockedItems } from './wardrobe.ts';
 
 describe('wardrobe', () => {
-  it('has one item for each of doors 1 to 9, with a look for every dog', () => {
+  it('has one item for each of doors 1 to 24, with a look for every dog', () => {
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
-    for (let day = 1; day <= 9; day++) expect(itemForDay(day), `door ${day}`).toBeDefined();
+    for (let day = 1; day <= 24; day++) expect(itemForDay(day), `door ${day}`).toBeDefined();
     for (const item of ITEMS) {
       for (const dog of DOG_IDS) {
         const look = item.look(dog);
@@ -39,5 +39,15 @@ describe('wardrobe', () => {
     expect(parts[0]!.placement).toEqual(NO_PLACEMENT);
     expect(parts[1]!.placement).toEqual(placed);
     expect(shapesCentre([{ t: 'rect', x: 0, y: 0, w: 10, h: 4, c: 0 }])).toEqual({ x: 5, y: 2 });
+  });
+
+  it('has items for the paws, worn on both pairs of feet', () => {
+    const pawItems = ITEMS.filter((item) => item.slot === 'paws');
+    expect(pawItems.map((item) => item.day)).toEqual([10, 14, 17, 23]);
+    for (const item of pawItems) {
+      const xs = item.look('elmo').shapes.flatMap((shape) => ('x' in shape ? [shape.x] : []));
+      expect(Math.min(...xs)).toBeLessThan(-20);
+      expect(Math.max(...xs)).toBeGreaterThan(0);
+    }
   });
 });

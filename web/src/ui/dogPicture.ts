@@ -59,6 +59,21 @@ function ensureWhiteDogFilter(): void {
   document.body.append(holder);
 }
 
+/**
+ * The menus' view of the dog: the dog itself, widened to the left when an
+ * item reaches past it, such as a sleigh pulled behind.
+ */
+function fitViewBox(parts: readonly OutfitPart[]): string {
+  let left = -52;
+  for (const part of parts) {
+    for (const shape of part.shapes) {
+      const xs = shape.t === 'poly' || shape.t === 'line' ? shape.p.filter((_, i) => i % 2 === 0) : [shape.x];
+      for (const x of xs) left = Math.min(left, x + part.placement.dx - 6);
+    }
+  }
+  return `${left} -62 ${52 - left} 104`;
+}
+
 /** One item as an SVG group, moved, turned and scaled into its place on the dog. */
 export function partElement(part: OutfitPart): SVGGElement {
   const { centre, placement: p } = part;
@@ -76,15 +91,16 @@ export function dogPicture(
   outfit: Outfit,
   className = 'dog-picture',
   placements?: Placements,
-  viewBox = '-52 -62 104 104',
+  viewBox?: string,
 ): SVGSVGElement {
-  const root = svg('svg', { viewBox, class: className, 'aria-hidden': 'true' });
+  const parts = outfitParts(outfit, dog, placements);
+  const root = svg('svg', { viewBox: viewBox ?? fitViewBox(parts), class: className, 'aria-hidden': 'true' });
   const image = svg('image', { href: '/standing-right.png', x: -75, y: -75, width: 150, height: 150 });
   if (dog === 'alma') {
     // An SVG filter, not a CSS one: mobile Chrome ignores CSS filters inside SVG.
     ensureWhiteDogFilter();
     image.setAttribute('filter', `url(#${WHITE_DOG_FILTER})`);
   }
-  root.append(image, ...outfitParts(outfit, dog, placements).map(partElement));
+  root.append(image, ...parts.map(partElement));
   return root;
 }
