@@ -78,10 +78,14 @@ const AURORA_GREEN = 0x4ee07a;
 const NEON = 0xd8f23a;
 const FLAME = 0xffb347;
 
-/** The dog's paws in the picture: the hind pair and the front pair, each foot's middle and bottom. */
+/**
+ * The dog's paws in the picture: the hind pair and the front pair, each
+ * foot's middle and bottom, measured from the picture. The bottom is where
+ * the paw meets the snow.
+ */
 const PAWS = [
-  { x: -36, bottom: 35 },
-  { x: 16, bottom: 35 },
+  { x: -37.5, bottom: 36.8 },
+  { x: 17.5, bottom: 35.9 },
 ];
 
 /** Something worn on every paw, drawn from each foot's middle and bottom. */
@@ -448,10 +452,11 @@ export const ITEMS: readonly Item[] = [
     look: (dog) => ({
       name: dog === 'alma' ? 'Taitoluistimet' : 'Luistimet',
       shapes: onPaws((x, b) => [
-        { t: 'rect', x: x - 7, y: b - 12, w: 14, h: 11, r: 3, c: dog === 'alma' ? LILAC : boys(dog, RED, GREEN) },
-        { t: 'line', p: [x - 9, b + 2, x + 10, b + 2, x + 12, b - 1], w: 2, c: SILVER },
-        { t: 'line', p: [x - 3, b - 1, x - 3, b + 2], w: 1.5, c: SILVER },
-        { t: 'line', p: [x + 4, b - 1, x + 4, b + 2], w: 1.5, c: SILVER },
+        // The blade rests on the snow; the boot sits on top of it.
+        { t: 'rect', x: x - 7, y: b - 15, w: 14, h: 11, r: 3, c: dog === 'alma' ? LILAC : boys(dog, RED, GREEN) },
+        { t: 'line', p: [x - 9, b - 1, x + 10, b - 1, x + 12, b - 4], w: 2, c: SILVER },
+        { t: 'line', p: [x - 3, b - 4, x - 3, b - 1], w: 1.5, c: SILVER },
+        { t: 'line', p: [x + 4, b - 4, x + 4, b - 1], w: 1.5, c: SILVER },
       ]),
     }),
   },
@@ -578,12 +583,13 @@ export const ITEMS: readonly Item[] = [
       return {
         name: dog === 'alma' ? 'Koristeltu reki' : 'Joulupukin reki',
         shapes: [
-          { t: 'line', p: [-18, -6, -44, 16], w: 1.5, c: BROWN },
-          { t: 'rect', x: -68, y: 6, w: 26, h: 14, r: 4, c: body },
-          { t: 'line', p: [-72, 24, -42, 24, -38, 18], w: 2.5, c: GOLD },
-          { t: 'rect', x: -64, y: -2, w: 9, h: 9, c: GREEN },
-          { t: 'rect', x: -55, y: 0, w: 8, h: 7, c: GOLD },
-          { t: 'rect', x: -60.5, y: -2, w: 2, h: 9, c: dog === 'alma' ? WHITE : RED },
+          // The runners rest on the snow, level with the paws.
+          { t: 'line', p: [-18, -6, -44, 28], w: 1.5, c: BROWN },
+          { t: 'rect', x: -68, y: 18, w: 26, h: 14, r: 4, c: body },
+          { t: 'line', p: [-72, 36, -42, 36, -38, 30], w: 2.5, c: GOLD },
+          { t: 'rect', x: -64, y: 10, w: 9, h: 9, c: GREEN },
+          { t: 'rect', x: -55, y: 12, w: 8, h: 7, c: GOLD },
+          { t: 'rect', x: -60.5, y: 10, w: 2, h: 9, c: dog === 'alma' ? WHITE : RED },
         ],
       };
     },
