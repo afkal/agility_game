@@ -220,6 +220,9 @@ const SNOWBALL_MEETS_DOG = 390;
 /** How much wider than a single jump carries a wide gap is. */
 const WIDE_GAP_EXTRA = 30;
 
+/** About how many of the single icicles drop, when a course leaves it to chance. */
+const DROP_SHARE = 2 / 3;
+
 /** A seesaw's cookie: a single jump reaches it only from the plank's high point. */
 const SEESAW_COOKIE_HEIGHT = 320;
 
@@ -471,7 +474,13 @@ export class Builder {
     const x0 = this.x + 150;
     const x1 = x0 + length;
     this.layout.icicles.push({ x0, x1 });
+    // The branch the icicles hang from is solid: a second jump taken before
+    // the icicles lands on top, where cookies wait.
+    const branch = { x0, x1, top: GROUND_TOP + ICICLE_BOTTOM + ICICLE_LENGTH + 14 };
+    this.layout.branches.push(branch);
     for (let x = x0 + 70; x < x1 - 40; x += 120) this.cookie(x, GROUND_TOP + WALK);
+    this.cookie(x0 + length * 0.4, branch.top + WALK);
+    this.cookie(x0 + length * 0.75, branch.top + WALK);
     this.ground(x1 - this.x + 250);
   }
 
@@ -482,12 +491,23 @@ export class Builder {
    * without `drops` given, the course's random source decides.
    */
   fallingIcicle(drops?: boolean): void {
-    const x = this.x + 330;
-    const falls = drops ?? this.random() < 0.5;
-    this.layout.fallingIcicles.push({ x, drops: falls });
-    if (falls) this.cookie(x, GROUND_TOP + JUMP);
-    else this.cookie(x - 60, GROUND_TOP + WALK);
-    this.ground(560);
+    this.icicleRow([drops ?? this.random() < DROP_SHARE]);
+    this.ground(240);
+  }
+
+  /**
+   * Single icicles one after another, each dropping or staying hanging as
+   * given. Every one has the same low cookie just before it, so the cookies
+   * give nothing away: the player has to watch the icicles.
+   */
+  icicleRow(drops: boolean[]): void {
+    for (const falls of drops) {
+      const x = this.x + 330;
+      this.layout.fallingIcicles.push({ x, drops: falls });
+      this.cookie(x - 140, GROUND_TOP + WALK);
+      this.ground(340);
+    }
+    this.ground(220);
   }
 
   /**

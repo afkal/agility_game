@@ -413,3 +413,22 @@ describe('falling icicles', () => {
     expect(jumper.hearts).toBe(2);
   });
 });
+
+describe('icicle branches', () => {
+  it('lets a second jump taken before the icicles land on their branch', () => {
+    const course = () => {
+      const b = new Builder();
+      b.flat(900, false);
+      b.icicles();
+      b.flat(600, false);
+      b.finish();
+      return b.build();
+    };
+    const zone = course().icicles[0]!;
+    const onBranch = (run: ReturnType<typeof startRun>) => run.gingerbread >= 2 && run.dog.body.center.x > zone.x1;
+    const found = [0.2, 0.25, 0.3, 0.35].some((delay) =>
+      someTakeOffWorks(course, range(zone.x0 - 260, zone.x0 - 40, 10), onBranch, delay),
+    );
+    expect(found).toBe(true);
+  });
+});

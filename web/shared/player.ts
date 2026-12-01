@@ -34,8 +34,8 @@ export interface Dog {
 }
 
 /** How far below and above a floating tunnel's floor the paws may be to slip into its mouth. */
-const MOUTH_BELOW = 30;
-const MOUTH_ABOVE = 34;
+const MOUTH_BELOW = 50;
+const MOUTH_ABOVE = 85;
 
 /** A stretch of the course the dog crawls through, from x0 to x1. */
 export interface CrawlZone {

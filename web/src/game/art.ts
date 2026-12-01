@@ -167,8 +167,8 @@ export function drawRing(g: G, x: number): void {
 
 /** A snowy spruce branch with icicles hanging low under it. */
 export function drawIcicles(g: G, x0: number, x1: number): void {
+  // The branch itself is one of the course's branches and drawn with them.
   const beam = GROUND_TOP + ICICLE_BOTTOM + ICICLE_LENGTH;
-  drawBranch(g, { x0, x1, top: beam + 14 });
   // Icy blue with a dark edge, so they stand out against the snowy hills.
   for (let x = x0 + 10, i = 0; x < x1 - 8; x += 22, i++) {
     const length = ICICLE_LENGTH * (i % 3 === 1 ? 1 : 0.8);
