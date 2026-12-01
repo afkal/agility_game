@@ -100,8 +100,8 @@ export function newGame(layout: CourseLayout, speed: number): GameState {
   const startSurface = surfaceAt(layout, layout.startX) ?? GROUND_TOP;
   return {
     layout,
-    solids: [...solidsOf(layout), ...layout.seesaws.map((x): Solid => ({ kind: 'ramp', ramp: seesawRamp(x, 0) }))],
-    fixedSolids: solidsOf(layout),
+    solids: [...fixedSolidsOf(layout), ...layout.seesaws.map((x): Solid => ({ kind: 'ramp', ramp: seesawRamp(x, 0) }))],
+    fixedSolids: fixedSolidsOf(layout),
     seesawTimes: layout.seesaws.map(() => null),
     icicleDrops: layout.fallingIcicles.map(() => ({ drop: 0, speed: 0 })),
     speed,
@@ -236,7 +236,7 @@ function checkHazards(state: GameState, dt: number, previousX: number): boolean 
   const hitIcicles =
     !protectedNow &&
     state.layout.fallingIcicles.some(
-        (icicle, i) => overlaps(fallingIcicleBox(icicle.x, state.icicleDrops[i]!.drop), dogBox) || overlaps(eaveBox(icicle.x), dogBox),
+        (icicle, i) => overlaps(fallingIcicleBox(icicle.x, state.icicleDrops[i]!.drop), dogBox),
       );
   const hitRing = !protectedNow && state.layout.rings.some((x) => previousX < x && state.dog.body.center.x >= x && !throughRing(dogBox));
   if (!(fell || caughtByEdge || hitSnowball || hitSnowman || hitIcicles || hitRing)) return false;
@@ -301,7 +301,15 @@ export function fallingIcicleBox(x: number, drop: number): Aabb {
   };
 }
 
-/** The cabin eave a single icicle hangs from: too high to clear, and a heart lost if a jump reaches it. */
+/**
+ * The course's solids that never move, with the cabin eaves over single
+ * icicles: a jump that reaches an eave bumps its head and falls back down.
+ */
+function fixedSolidsOf(layout: CourseLayout): Solid[] {
+  return [...solidsOf(layout), ...layout.fallingIcicles.map((icicle): Solid => ({ kind: 'box', box: eaveBox(icicle.x) }))];
+}
+
+/** The cabin eave a single icicle hangs from: too high and too wide to clear, so a jump into it bumps and falls back. */
 export function eaveBox(x: number): Aabb {
   return {
     min: { x: x - EAVE_HALF_WIDTH, y: GROUND_TOP + EAVE_BOTTOM },

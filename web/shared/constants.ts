@@ -75,7 +75,8 @@ export const ICICLE_BOTTOM = 150;
  * stick up from the snow as a spike to jump over; the rest stay hanging until
  * the dog has passed, and a jump under them hits them. The eave sits just
  * above the top of a single jump and reaches higher than a second jump, so
- * there is no way over: a jump that reaches it costs a heart.
+ * there is no way over: a jump that reaches it bumps and falls back down,
+ * often onto the icicle.
  */
 export const EAVE_BOTTOM = 258;
 export const EAVE_TOP = 390;

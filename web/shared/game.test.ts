@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COOKIE_RADIUS, DOG_HALF_SIZE, GROUND_TOP, HURDLE_WIDTH, SEESAW_LENGTH, TUNNEL_HEIGHT } from './constants.ts';
+import { COOKIE_RADIUS, DOG_HALF_SIZE, EAVE_BOTTOM, GROUND_TOP, HURDLE_WIDTH, SEESAW_LENGTH, TUNNEL_HEIGHT } from './constants.ts';
 import { Builder, type CourseLayout } from './course.ts';
 import { advance, fallingIcicleBox, seesawTip, update } from './game.ts';
 import { score } from './score.ts';
@@ -390,15 +390,19 @@ describe('falling icicles', () => {
     expect(someTakeOffWorks(icicleCourse(true), range(700, 880, 5), (run) => run.dog.body.center.x > 1_000)).toBe(true);
   });
 
-  it('costs a heart for a second jump into the eave, whether the icicle drops or not', () => {
+  it('bumps a second jump on the eave and drops the dog back, so nothing gets over it', () => {
     for (const drops of [true, false]) {
       const run = startRun(icicleCourse(drops)());
       while (run.dog.body.center.x < 900 - 260) update(run, { jump: false }, FRAME);
       tap(run);
       runFor(run, 0.2);
       tap(run);
-      runUntilHeartLost(run, 2);
-      expect(run.hearts, `drops: ${drops}`).toBe(2);
+      let highest = -Infinity;
+      for (let t = 0; t < 1.5; t += FRAME) {
+        update(run, { jump: false }, FRAME);
+        if (Math.abs(run.dog.body.center.x - 900) < 140) highest = Math.max(highest, run.dog.body.center.y + run.dog.body.half.y);
+      }
+      expect(highest, `drops: ${drops}`).toBeLessThanOrEqual(GROUND_TOP + EAVE_BOTTOM + 0.5);
     }
   });
 
