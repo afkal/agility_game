@@ -71,11 +71,16 @@ export const ICICLE_BOTTOM = 118;
 export const ICICLE_LENGTH = 70;
 
 /**
- * A single icicle hanging from a branch, as low as the icicle ceilings. Some
- * drop when the dog comes this close, land well before it and stick up from
- * the snow as a spike to jump over; the rest stay hanging until the dog has
- * passed, and a jump under them hits them.
+ * A single icicle hanging from a cabin's snowy eave, as low as the icicle
+ * ceilings. Some drop when the dog comes this close, land well before it and
+ * stick up from the snow as a spike to jump over; the rest stay hanging until
+ * the dog has passed, and a jump under them hits them. The eave sits just
+ * above the top of a single jump and reaches higher than a second jump, so
+ * there is no way over: a jump that reaches it costs a heart.
  */
+export const EAVE_BOTTOM = 258;
+export const EAVE_TOP = 390;
+export const EAVE_HALF_WIDTH = 140;
 export const FALLING_ICICLE_DROP_DISTANCE = 340;
 export const FALLING_ICICLE_HALF_WIDTH = 9;
 export const FALLING_ICICLE_GRAVITY = 1400;

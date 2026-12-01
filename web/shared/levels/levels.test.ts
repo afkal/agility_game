@@ -127,6 +127,22 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
     }
   });
 
+  it('keeps everything that lifts the dog away from the eaves, so no jump from it hits one', () => {
+    const raised = [
+      ...layout.tables.flatMap((t) => [t.x0, t.x1]),
+      ...layout.aframes.flatMap((a) => [a.x0, a.x0 + 2 * a.halfWidth]),
+      ...layout.seesaws.flatMap((x) => [x, x + 440]),
+      ...layout.branches.flatMap((b) => [b.x0, b.x1]),
+      ...layout.tunnels.flatMap((t) => [t.x0, t.x1]),
+    ];
+    for (const icicle of layout.fallingIcicles) {
+      for (const x of raised) {
+        const clear = x < icicle.x - 140 - 200 || x > icicle.x + 140 + 40;
+        expect(clear, `raised obstacle at ${x} near the eave at ${icicle.x}`).toBe(true);
+      }
+    }
+  });
+
   it('has flat, clear ground before every ring for the run-up', () => {
     for (const x of layout.rings) {
       for (let probe = x - 300; probe <= x + 100; probe += 20) {

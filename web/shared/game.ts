@@ -17,8 +17,10 @@ import {
   RING_FRAME,
   RING_INNER_RADIUS,
   RING_SLACK,
+  EAVE_BOTTOM,
+  EAVE_HALF_WIDTH,
+  EAVE_TOP,
   ICICLE_BOTTOM,
-  ICICLE_LENGTH,
   ICICLE_SPIKE_HEIGHT,
   FALLING_ICICLE_DROP_DISTANCE,
   FALLING_ICICLE_GRAVITY,
@@ -234,7 +236,9 @@ function checkHazards(state: GameState, dt: number, previousX: number): boolean 
   const hitIcicles =
     !protectedNow &&
     (state.layout.icicles.some((zone) => overlaps(icicleBox(zone), dogBox)) ||
-      state.layout.fallingIcicles.some((icicle, i) => overlaps(fallingIcicleBox(icicle.x, state.icicleDrops[i]!.drop), dogBox)));
+      state.layout.fallingIcicles.some(
+        (icicle, i) => overlaps(fallingIcicleBox(icicle.x, state.icicleDrops[i]!.drop), dogBox) || overlaps(eaveBox(icicle.x), dogBox),
+      ));
   const hitRing = !protectedNow && state.layout.rings.some((x) => previousX < x && state.dog.body.center.x >= x && !throughRing(dogBox));
   if (!(fell || caughtByEdge || hitSnowball || hitSnowman || hitIcicles || hitRing)) return false;
 
@@ -283,15 +287,26 @@ function dropIcicles(state: GameState, dt: number): void {
   });
 }
 
+/** A single icicle reaches from the eave down to the same low height as the icicle ceilings. */
+export const SINGLE_ICICLE_LENGTH = EAVE_BOTTOM - ICICLE_BOTTOM;
+
 /** How far an icicle falls before its tip sticks into the snow, leaving a spike standing. */
-const ICICLE_FALL_HEIGHT = ICICLE_BOTTOM + ICICLE_LENGTH - ICICLE_SPIKE_HEIGHT;
+const ICICLE_FALL_HEIGHT = EAVE_BOTTOM - ICICLE_SPIKE_HEIGHT;
 
 /** The icicle where it is now: hanging, falling, or standing in the snow as a spike. */
 export function fallingIcicleBox(x: number, drop: number): Aabb {
-  const top = GROUND_TOP + ICICLE_BOTTOM + ICICLE_LENGTH - drop;
+  const top = GROUND_TOP + EAVE_BOTTOM - drop;
   return {
-    min: { x: x - FALLING_ICICLE_HALF_WIDTH, y: Math.max(top - ICICLE_LENGTH, GROUND_TOP) },
+    min: { x: x - FALLING_ICICLE_HALF_WIDTH, y: Math.max(top - SINGLE_ICICLE_LENGTH, GROUND_TOP) },
     max: { x: x + FALLING_ICICLE_HALF_WIDTH, y: top },
+  };
+}
+
+/** The cabin eave a single icicle hangs from: too high to clear, and a heart lost if a jump reaches it. */
+export function eaveBox(x: number): Aabb {
+  return {
+    min: { x: x - EAVE_HALF_WIDTH, y: GROUND_TOP + EAVE_BOTTOM },
+    max: { x: x + EAVE_HALF_WIDTH, y: GROUND_TOP + EAVE_TOP },
   };
 }
 

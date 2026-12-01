@@ -402,6 +402,18 @@ describe('falling icicles', () => {
     expect(someTakeOffWorks(icicleCourse(true), range(700, 880, 5), (run) => run.dog.body.center.x > 1_000)).toBe(true);
   });
 
+  it('costs a heart for a second jump into the eave, whether the icicle drops or not', () => {
+    for (const drops of [true, false]) {
+      const run = startRun(icicleCourse(drops)());
+      while (run.dog.body.center.x < 900 - 260) update(run, { jump: false }, FRAME);
+      tap(run);
+      runFor(run, 0.2);
+      tap(run);
+      runUntilHeartLost(run, 2);
+      expect(run.hearts, `drops: ${drops}`).toBe(2);
+    }
+  });
+
   it('leaves a hanging icicle for the dog to run under, and a jump there hits it', () => {
     const walker = startRun(icicleCourse(false)());
     runFor(walker, 6);

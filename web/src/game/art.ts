@@ -10,6 +10,9 @@ import {
   GROUND_TOP,
   ICICLE_BOTTOM,
   ICICLE_LENGTH,
+  EAVE_BOTTOM,
+  EAVE_HALF_WIDTH,
+  EAVE_TOP,
   RING_CENTER_HEIGHT,
   RING_FRAME,
   RING_INNER_RADIUS,
@@ -181,9 +184,22 @@ export function drawIcicles(g: G, x0: number, x1: number): void {
   }
 }
 
-/** The short snowy branch a single icicle hangs from. */
-export function drawIcicleBranch(g: G, x: number): void {
-  drawBranch(g, { x0: x - 60, x1: x + 50, top: GROUND_TOP + ICICLE_BOTTOM + ICICLE_LENGTH + 14 });
+/**
+ * The snowy eave of an elf's cabin, high over a single icicle: red roof
+ * boards with a wooden edge and a thick load of snow on top.
+ */
+export function drawEave(g: G, x: number): void {
+  const x0 = x - EAVE_HALF_WIDTH;
+  const x1 = x + EAVE_HALF_WIDTH;
+  const bottom = GROUND_TOP + EAVE_BOTTOM;
+  const top = GROUND_TOP + EAVE_TOP;
+  rect(g, 0x6b3b22, x0, bottom, x1, bottom + 22);
+  rect(g, CANDY_RED, x0, bottom + 22, x1, top - 26);
+  g.fillStyle(0xa8171f, 1);
+  for (let px = x0 + 20; px < x1; px += 34) g.fillRect(px, sy(top - 26), 4, top - 26 - (bottom + 22));
+  g.fillStyle(SNOW_WHITE, 1);
+  g.fillRoundedRect(x0 - 10, sy(top), x1 - x0 + 20, 30, 14);
+  for (const dx of [-90, -20, 60, 110]) g.fillEllipse(x + dx, sy(top - 26), 46, 18);
 }
 
 /** A single icicle, wide end up, from `top` down to `bottom` (world heights). */
