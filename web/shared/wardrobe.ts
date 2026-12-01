@@ -14,10 +14,19 @@ import type { DogId } from './profiles.ts';
 import { PLACEMENTS } from './wardrobe-placement.ts';
 
 /** Slots in drawing order: what is on the back first, the head last. */
-export const SLOTS = ['back', 'neck', 'paws', 'head'] as const;
+export const SLOTS = ['back', 'neck', 'paws', 'snout', 'head'] as const;
 export type Slot = (typeof SLOTS)[number];
 
-export const SLOT_NAMES: Record<Slot, string> = { head: 'Päähän', neck: 'Kaulaan', back: 'Selkään', paws: 'Tassuihin' };
+/** Slots as the wardrobe lists them, from the head down to the paws. */
+export const SLOTS_TOP_DOWN: readonly Slot[] = ['head', 'snout', 'neck', 'back', 'paws'];
+
+export const SLOT_NAMES: Record<Slot, string> = {
+  head: 'Päähän',
+  snout: 'Kuonoon',
+  neck: 'Kaulaan',
+  back: 'Selkään',
+  paws: 'Tassuihin',
+};
 
 export type Shape =
   | { t: 'rect'; x: number; y: number; w: number; h: number; r?: number; c: number; a?: number }
@@ -487,7 +496,7 @@ export const ITEMS: readonly Item[] = [
   },
   {
     id: 'red-nose',
-    slot: 'head',
+    slot: 'snout',
     day: 19,
     look: (dog) => ({
       name: dog === 'alma' ? 'Kimallusnenä' : 'Rudolfin nenä',

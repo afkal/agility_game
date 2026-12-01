@@ -2,7 +2,7 @@
 
 import type { Api, Calendar, Player, RosterEntry, Wardrobe } from '../api.ts';
 import { DOG_IDS, type DogId } from '../../shared/profiles.ts';
-import { ALWAYS_WORN, DEFAULT_OUTFIT, ITEMS, type Outfit, SLOTS, SLOT_NAMES } from '../../shared/wardrobe.ts';
+import { ALWAYS_WORN, DEFAULT_OUTFIT, ITEMS, type Outfit, SLOTS_TOP_DOWN, SLOT_NAMES } from '../../shared/wardrobe.ts';
 import { dogLook } from '../game/dogs.ts';
 import { dogPicture } from './dogPicture.ts';
 import { type DoorState, firstUnfinished } from '../../shared/calendar.ts';
@@ -183,8 +183,8 @@ export class App {
     const drawCloset = (dog: DogId) => {
       const { unlocked, outfit } = wardrobe.dogs[dog];
       closet.replaceChildren(el('h2', 'field-label', `${dogLook(dog).name}n vaatekaappi`), dogPicture(dog, outfit, 'dog-preview'));
-      // Listed from the head down; drawn from the back up, so the head goes on top.
-      for (const slot of [...SLOTS].reverse()) {
+      // Listed from the head down to the paws.
+      for (const slot of SLOTS_TOP_DOWN) {
         const row = el('div', 'wardrobe-slot');
         const items = el('div', 'wardrobe-items');
         const choose = async (item: string | null) => {
