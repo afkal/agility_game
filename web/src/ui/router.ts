@@ -5,7 +5,7 @@ import { DOG_IDS, type DogId } from '../../shared/profiles.ts';
 import { ALWAYS_WORN, DEFAULT_OUTFIT, ITEMS, type Outfit, SLOTS, SLOT_NAMES } from '../../shared/wardrobe.ts';
 import { dogLook } from '../game/dogs.ts';
 import { dogPicture } from './dogPicture.ts';
-import type { DoorState } from '../../shared/calendar.ts';
+import { type DoorState, firstUnfinished } from '../../shared/calendar.ts';
 import { WARMUP, levelForDay } from '../../shared/levels/registry.ts';
 import { calendarScreen } from './calendar.ts';
 import { dogCards } from './dogCards.ts';
@@ -272,13 +272,21 @@ export class App {
     const entries = level ? await this.api.leaderboard(day).catch(() => null) : [];
     this.doorLoading = false;
     if (screen !== this.screen) return;
-    const card = doorCard(day, state, level, entries, {
-      play: () => {
-        card.remove();
-        void this.play(day);
+    const finished = new Set((this.calendar?.doors ?? []).filter((d) => d.best !== null).map((d) => d.day));
+    const card = doorCard(
+      day,
+      state,
+      level,
+      entries,
+      {
+        play: () => {
+          card.remove();
+          void this.play(day);
+        },
+        close: () => card.remove(),
       },
-      close: () => card.remove(),
-    });
+      firstUnfinished(finished),
+    );
     this.root.append(card);
   }
 

@@ -128,8 +128,8 @@ describe('runs and leaderboards', () => {
     await postRun(timo.id, 10, 3);
     const { body } = await call('GET', '/api/levels/1/leaderboard');
     expect(body.entries).toEqual([
-      { name: 'Eveliina', dog: 'elmo', score: 330 },
-      { name: 'Timo', dog: 'laku', score: 250 },
+      { name: 'Eveliina', dog: 'elmo', score: 330, star: false },
+      { name: 'Timo', dog: 'laku', score: 250, star: false },
     ]);
   });
 
@@ -173,7 +173,7 @@ describe('runs and leaderboards', () => {
     const res = await call('POST', '/api/runs', { playerId: player.id, day: 1, gingerbread: 5, hearts: 3 }, test);
     expect(res.body).toMatchObject({ saved: true, test: true, score: 200, best: 200 });
     expect((await call('GET', '/api/levels/1/leaderboard', undefined, test)).body.entries).toEqual([
-      { name: 'Timo', dog: 'elmo', score: 200 },
+      { name: 'Timo', dog: 'elmo', score: 200, star: false },
     ]);
     expect((await call('GET', `/api/calendar?player=${player.id}`, undefined, test)).body.doors[0].best).toBe(200);
     expect((await call('GET', '/api/levels/1/leaderboard')).body.entries).toEqual([]);
@@ -212,8 +212,8 @@ describe('starting line', () => {
     await postRun(timo.id, 5, 3);
     const { body } = await call('GET', '/api/roster');
     expect(body.players).toEqual([
-      { name: 'Timo', dog: 'laku', outfit: { neck: 'collar', head: 'santa-hat' } },
-      { name: 'Eveliina', dog: 'alma', outfit: { neck: 'collar' } },
+      { name: 'Timo', dog: 'laku', outfit: { neck: 'collar', head: 'santa-hat' }, star: false },
+      { name: 'Eveliina', dog: 'alma', outfit: { neck: 'collar' }, star: false },
     ]);
   });
 
@@ -224,6 +224,48 @@ describe('starting line', () => {
     await call('PUT', `/api/players/${player.id}/outfit`, { dog: 'elmo', slot: 'head', item: 'antlers' }, test);
     expect((await call('GET', '/api/roster', undefined, test)).body.players[0].outfit).toEqual({ neck: 'collar', head: 'antlers' });
     expect((await call('GET', '/api/roster')).body.players[0].outfit).toEqual({ neck: 'collar' });
+  });
+});
+
+describe('doors in order', () => {
+  it('locks a door until every earlier door is finished, and refuses runs out of order', async () => {
+    const { call, register, postRun } = setup(december(4));
+    const player = await register('Timo');
+    const states = async () => (await call('GET', `/api/calendar?player=${player.id}`)).body.doors.slice(0, 5).map((d: { state: string }) => d.state);
+    expect(await states()).toEqual(['open', 'locked', 'locked', 'locked', 'closed']);
+    expect((await postRun(player.id, 5, 3, 3)).body).toEqual({ error: 'earlier-doors-first' });
+    await postRun(player.id, 5, 3, 1);
+    expect(await states()).toEqual(['open', 'open', 'locked', 'locked', 'closed']);
+    await postRun(player.id, 5, 3, 2);
+    await postRun(player.id, 5, 3, 3);
+    expect(await states()).toEqual(['open', 'open', 'open', 'open', 'closed']);
+  });
+
+  it('opens every released door in test mode, whatever has been finished', async () => {
+    const { call, register } = setup(december(4));
+    const player = await register('Timo');
+    const { body } = await call('GET', `/api/calendar?player=${player.id}`, undefined, { 'x-test-key': TEST_KEY });
+    expect(body.doors.slice(0, 4).every((d: { state: string }) => d.state === 'open')).toBe(true);
+  });
+
+  it('gives the golden star to whoever finishes Christmas Eve, shown on the starting line and leaderboards', async () => {
+    const store = new Store(':memory:');
+    const app = createApp({ store, now: () => new Date(december(24)) });
+    const timo = store.createPlayer('Timo', 'elmo');
+    const eveliina = store.createPlayer('Eveliina', 'alma');
+    for (const player of [timo, eveliina]) store.addRun({ playerId: player.id, dog: player.dog, season: 2026, day: 1, gingerbread: 1, hearts: 3, score: 160, test: false });
+    // Door 24 is not released yet, so its finish goes straight into the store.
+    store.addRun({ playerId: timo.id, dog: 'elmo', season: 2026, day: 24, gingerbread: 0, hearts: 3, score: 150, test: false });
+    const roster = await (await app.request('/api/roster')).json();
+    expect(roster.players.map((p: { name: string; star: boolean }) => [p.name, p.star])).toEqual([
+      ['Timo', true],
+      ['Eveliina', false],
+    ]);
+    const board = await (await app.request('/api/levels/1/leaderboard')).json();
+    expect(board.entries.map((e: { name: string; star: boolean }) => [e.name, e.star])).toEqual([
+      ['Eveliina', false],
+      ['Timo', true],
+    ]);
   });
 });
 

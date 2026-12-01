@@ -261,6 +261,12 @@ input {
   opacity: 0.8;
 }
 
+/* Its day has come, but an earlier door is still to be finished. */
+.door-locked {
+  background: var(--red);
+  opacity: 0.55;
+}
+
 .door-today {
   outline: 4px solid var(--gold);
   outline-offset: 2px;

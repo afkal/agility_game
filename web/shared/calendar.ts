@@ -11,7 +11,8 @@ export interface CalendarDate {
   day: number;
 }
 
-export type DoorState = 'closed' | 'open' | 'coming-soon';
+/** `locked`: its day has come, but an earlier door has not been run to the finish yet. */
+export type DoorState = 'closed' | 'open' | 'coming-soon' | 'locked';
 
 /** The calendar date in Finland at `now`. */
 export function helsinkiDate(now: Date): CalendarDate {
@@ -61,4 +62,23 @@ export function doorStates(date: CalendarDate, released: ReadonlySet<number>, te
     if (inAdvent && door > date.day) return 'closed';
     return released.has(door) ? 'open' : 'coming-soon';
   });
+}
+
+/**
+ * Doors open in order: an open door stays locked until every earlier door
+ * has been run to the finish. `finished` holds the doors already finished.
+ */
+export function lockInOrder(states: readonly DoorState[], finished: ReadonlySet<number>): DoorState[] {
+  return states.map((state, i) => {
+    if (state !== 'open') return state;
+    for (let earlier = 1; earlier <= i; earlier++) if (!finished.has(earlier)) return 'locked';
+    return 'open';
+  });
+}
+
+/** The first door not yet finished, the one to run next. */
+export function firstUnfinished(finished: ReadonlySet<number>): number {
+  let day = 1;
+  while (finished.has(day)) day++;
+  return day;
 }

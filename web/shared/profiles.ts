@@ -29,6 +29,8 @@ export interface LeaderboardEntry {
   name: string;
   dog: DogId;
   score: number;
+  /** Has run the whole calendar, up to Christmas Eve's door: a golden star by the name. */
+  star: boolean;
 }
 
 export function isDogId(value: unknown): value is DogId {

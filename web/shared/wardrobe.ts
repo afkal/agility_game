@@ -499,30 +499,6 @@ export const ITEMS: readonly Item[] = [
     }),
   },
   {
-    id: 'puffer-coat',
-    slot: 'back',
-    day: 20,
-    look: (dog) =>
-      dog === 'alma'
-        ? {
-            name: 'Turkistoppatakki',
-            shapes: [
-              { t: 'ellipse', x: -6, y: -3, w: 46, h: 22, c: PINK },
-              { t: 'line', p: [-26, -3, 14, -3], w: 1.5, c: LIGHT_PINK },
-              { t: 'ellipse', x: 13, y: -12, w: 12, h: 14, c: WHITE },
-            ],
-          }
-        : {
-            name: 'Toppatakki',
-            shapes: [
-              { t: 'ellipse', x: -6, y: -3, w: 46, h: 22, c: boys(dog, RED, NAVY) },
-              { t: 'line', p: [-26, -6, 14, -6], w: 1.5, c: boys(dog, 0xa8171f, 0x16294f) },
-              { t: 'line', p: [-27, 1, 15, 1], w: 1.5, c: boys(dog, 0xa8171f, 0x16294f) },
-              { t: 'rect', x: 10, y: -14, w: 6, h: 14, r: 3, c: GOLD },
-            ],
-          },
-  },
-  {
     id: 'reflector-collar',
     slot: 'neck',
     day: 21,
@@ -562,7 +538,7 @@ export const ITEMS: readonly Item[] = [
   {
     id: 'santa-boots',
     slot: 'paws',
-    day: 23,
+    day: 20,
     look: (dog) => ({
       name: dog === 'alma' ? 'Kimallussaappaat' : 'Joulupukin saappaat',
       shapes: onPaws((x, b) => [
@@ -577,7 +553,7 @@ export const ITEMS: readonly Item[] = [
   {
     id: 'santa-sleigh',
     slot: 'back',
-    day: 24,
+    day: 23,
     look: (dog) => {
       const body = dog === 'alma' ? PINK : RED;
       return {

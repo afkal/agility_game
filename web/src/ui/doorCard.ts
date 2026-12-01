@@ -12,6 +12,8 @@ export function doorCard(
   level: Level | undefined,
   entries: LeaderboardEntry[] | null,
   actions: { play: () => void; close: () => void },
+  /** For a locked door: the door to finish first. */
+  firstToFinish?: number,
 ): HTMLElement {
   const backdrop = el('div', 'card-backdrop');
   const card = el('div', 'card');
@@ -36,14 +38,18 @@ export function doorCard(
       for (const entry of entries) {
         const row = el('li', 'leaderboard-row');
         row.append(
-          el('span', 'leaderboard-name', `${entry.name} (${dogLook(entry.dog).name})`),
+          el('span', 'leaderboard-name', `${entry.name}${entry.star ? ' ⭐' : ''} (${dogLook(entry.dog).name})`),
           el('span', 'leaderboard-score', String(entry.score)),
         );
         list.append(row);
       }
       card.append(list);
     }
-    card.append(button('primary', 'Pelaa', actions.play));
+    if (state === 'locked') {
+      card.append(el('p', 'lead', `🔒 Luukut aukeavat järjestyksessä. Juokse ensin luukku ${firstToFinish ?? 1} maaliin.`));
+    } else {
+      card.append(button('primary', 'Pelaa', actions.play));
+    }
   }
   card.append(button('secondary', 'Sulje', actions.close));
   backdrop.append(card);

@@ -25,6 +25,8 @@ export interface RosterEntry {
   name: string;
   dog: DogId;
   outfit: Outfit;
+  /** Has run the whole calendar, up to Christmas Eve. */
+  star: boolean;
 }
 
 /** For each dog: the items it has won and what it wears. */

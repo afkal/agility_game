@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type DoorState, doorStates, helsinkiDate, seasonOf, daysUntilFirstDoor } from './calendar.ts';
+import { type DoorState, doorStates, helsinkiDate, seasonOf, daysUntilFirstDoor, firstUnfinished, lockInOrder } from './calendar.ts';
 
 const released = (...days: number[]) => new Set(days);
 const dec = (day: number, year = 2026) => ({ year, month: 12, day });
@@ -64,5 +64,19 @@ describe('countdown to the first door', () => {
     expect(daysUntilFirstDoor({ year: 2026, month: 11, day: 30 })).toBe(1);
     expect(daysUntilFirstDoor({ year: 2026, month: 12, day: 1 })).toBeNull();
     expect(daysUntilFirstDoor({ year: 2027, month: 3, day: 1 })).toBeNull();
+  });
+});
+
+describe('doors in order', () => {
+  it('locks an open door until every earlier door is finished', () => {
+    const states = ['open', 'open', 'open', 'coming-soon', 'closed'] as const;
+    expect(lockInOrder(states, new Set())).toEqual(['open', 'locked', 'locked', 'coming-soon', 'closed']);
+    expect(lockInOrder(states, new Set([1, 2]))).toEqual(['open', 'open', 'open', 'coming-soon', 'closed']);
+    expect(lockInOrder(states, new Set([2]))).toEqual(['open', 'locked', 'locked', 'coming-soon', 'closed']);
+  });
+
+  it('names the first door not yet finished', () => {
+    expect(firstUnfinished(new Set())).toBe(1);
+    expect(firstUnfinished(new Set([1, 2, 4]))).toBe(3);
   });
 });

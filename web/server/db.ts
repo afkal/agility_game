@@ -6,6 +6,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { type DogId, type LeaderboardEntry, PIN_LENGTH, type Player } from '../shared/profiles.ts';
 import type { Outfit, Slot } from '../shared/wardrobe.ts';
 
+/** Christmas Eve's door: finishing it earns the golden star. */
+const LAST_DOOR = 24;
+
 export interface RunRecord {
   playerId: string;
   /** The dog that ran; finishing a door with a dog wins that door's item for it. */
@@ -188,13 +191,23 @@ export class Store {
   leaderboard(season: number, day: number, test = false): LeaderboardEntry[] {
     return this.db
       .prepare(
-        `SELECT p.name AS name, p.dog AS dog, MAX(r.score) AS score
+        `SELECT p.name AS name, p.dog AS dog, MAX(r.score) AS score,
+                EXISTS (SELECT 1 FROM runs s WHERE s.player_id = p.id AND s.season = r.season AND s.day = ? AND s.test = r.test) AS star
          FROM runs r JOIN players p ON p.id = r.player_id
          WHERE r.season = ? AND r.day = ? AND r.test = ?
          GROUP BY r.player_id
          ORDER BY score DESC, p.name ASC`,
       )
-      .all(season, day, test ? 1 : 0) as unknown as LeaderboardEntry[];
+      .all(LAST_DOOR, season, day, test ? 1 : 0)
+      .map((row) => ({ ...(row as unknown as LeaderboardEntry), star: Boolean((row as { star: number }).star) }));
+  }
+
+  /** The doors the player has run to the finish this season, with any dog. */
+  finishedDoors(playerId: string, season: number, test = false): Set<number> {
+    const rows = this.db
+      .prepare('SELECT DISTINCT day FROM runs WHERE player_id = ? AND season = ? AND test = ? AND day >= 1')
+      .all(playerId, season, test ? 1 : 0) as { day: number }[];
+    return new Set(rows.map((r) => r.day));
   }
 }
 

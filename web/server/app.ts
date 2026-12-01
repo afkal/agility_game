@@ -2,7 +2,7 @@
 
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
-import { type CalendarDate, DOOR_COUNT, FIRST_SEASON, doorStates, helsinkiDate, seasonOf } from '../shared/calendar.ts';
+import { type CalendarDate, DOOR_COUNT, FIRST_SEASON, doorStates, helsinkiDate, lockInOrder, seasonOf } from '../shared/calendar.ts';
 import { STARTING_HEARTS } from '../shared/constants.ts';
 import { LEVELS, WARMUP, cookieCount, levelForDay } from '../shared/levels/registry.ts';
 import { DOG_IDS, type DogId, cleanName, cleanPin, isDogId } from '../shared/profiles.ts';
@@ -126,7 +126,10 @@ export function createApp(options: AppOptions): Hono {
     const season = seasonFor(today, testMode);
     const playerId = c.req.query('player');
     const best = playerId && season !== null ? store.bestScores(playerId, season, testMode) : new Map<number, number>();
-    const doors = doorStates(today, released, testMode).map((state, i) => ({
+    // A player's doors open in order; test mode opens every released door to try.
+    const dated = doorStates(today, released, testMode);
+    const states = playerId && season !== null && !testMode ? lockInOrder(dated, store.finishedDoors(playerId, season)) : dated;
+    const doors = states.map((state, i) => ({
       day: i + 1,
       state,
       best: best.get(i + 1) ?? null,
@@ -138,7 +141,13 @@ export function createApp(options: AppOptions): Hono {
   // In test mode the dogs wear what they wear in test mode, as everywhere else there.
   app.get('/api/roster', (c) => {
     const testMode = isTest(c.req.header('x-test-key'));
-    const players = store.listPlayers().map((p) => ({ name: p.name, dog: p.dog, outfit: wardrobeOf(p.id, testMode).dogs[p.dog].outfit }));
+    const season = seasonFor(helsinkiDate(now()), testMode);
+    const players = store.listPlayers().map((p) => ({
+      name: p.name,
+      dog: p.dog,
+      outfit: wardrobeOf(p.id, testMode).dogs[p.dog].outfit,
+      star: season !== null && store.finishedDoors(p.id, season, testMode).has(DOOR_COUNT),
+    }));
     return c.json({ players });
   });
 
@@ -164,6 +173,9 @@ export function createApp(options: AppOptions): Hono {
     // The warm-up is free practice and is never saved.
     if (!level || day === WARMUP.day || season === null || doorStates(today, released, testMode)[day - 1] !== 'open') {
       return c.json({ error: 'door-not-open' }, 400);
+    }
+    if (!testMode && lockInOrder(doorStates(today, released), store.finishedDoors(player.id, season))[day - 1] !== 'open') {
+      return c.json({ error: 'earlier-doors-first' }, 400);
     }
 
     const { gingerbread, hearts } = body;

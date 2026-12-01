@@ -24,7 +24,7 @@ describe('Store', () => {
     const player = store.getPlayer('p1');
     expect(player).toMatchObject({ id: 'p1', name: 'Timo', dog: 'laku' });
     expect(player?.pin).toMatch(/^\d{6}$/);
-    expect(store.leaderboard(2026, 1)).toEqual([{ name: 'Timo', dog: 'laku', score: 250 }]);
+    expect(store.leaderboard(2026, 1)).toEqual([{ name: 'Timo', dog: 'laku', score: 250, star: false }]);
     expect(store.createPlayer('Timo', 'elmo').id).not.toBe('p1');
   });
 });

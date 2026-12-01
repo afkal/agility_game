@@ -63,6 +63,8 @@ export function calendarScreen(
       node.append(el('span', 'door-note', door.best === null ? 'Avaa!' : `★ ${door.best}`));
     } else if (state === 'coming-soon') {
       node.append(el('span', 'door-note', 'Tulossa'));
+    } else if (state === 'locked') {
+      node.append(el('span', 'door-note', '🔒'));
     }
     node.disabled = state === 'closed';
     node.addEventListener('click', () => actions.openDoor(door.day, door.state));
@@ -80,7 +82,11 @@ function startingLine(roster: RosterEntry[]): HTMLElement {
   const list = el('ul', 'starting-line-list');
   for (const entry of roster) {
     const item = el('li', 'starting-line-player');
-    item.append(dogPicture(entry.dog, entry.outfit, 'starting-line-dog'), el('span', 'starting-line-name', entry.name), el('span', 'starting-line-dog-name', dogLook(entry.dog).name));
+    item.append(
+      dogPicture(entry.dog, entry.outfit, 'starting-line-dog'),
+      el('span', 'starting-line-name', entry.star ? `${entry.name} ⭐` : entry.name),
+      el('span', 'starting-line-dog-name', dogLook(entry.dog).name),
+    );
     list.append(item);
   }
   section.append(list);
