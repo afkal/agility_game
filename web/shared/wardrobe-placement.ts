@@ -24,9 +24,9 @@ export const PLACEMENTS: Placements = {
     alma: { dx: 1, dy: 1, scale: 1, rotation: -6 },
   },
   'bobble-hat': {
-    alma: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
-    elmo: { dx: 0.5, dy: 1, scale: 1, rotation: 0 },
-    laku: { dx: 0.5, dy: 1, scale: 1, rotation: 0 },
+    alma: { dx: 0, dy: 3, scale: 0.79, rotation: 0 },
+    elmo: { dx: 0, dy: 3, scale: 0.79, rotation: 0 },
+    laku: { dx: 0, dy: 3, scale: 0.79, rotation: 0 },
   },
   'bow-tie': {
     alma: { dx: -9.5, dy: 8.5, scale: 1, rotation: 27 },
@@ -64,14 +64,19 @@ export const PLACEMENTS: Placements = {
     laku: { dx: 0, dy: 1.5, scale: 1, rotation: 0 },
   },
   'reflector-collar': {
-    alma: { dx: -5.5, dy: 3.5, scale: 0.84, rotation: 39 },
-    elmo: { dx: -5.5, dy: 3.5, scale: 0.84, rotation: 39 },
-    laku: { dx: -5.5, dy: 3.5, scale: 0.84, rotation: 39 },
+    alma: { dx: -7, dy: 2, scale: 0.84, rotation: 39 },
+    elmo: { dx: -4, dy: 4.5, scale: 0.84, rotation: 39 },
+    laku: { dx: -4, dy: 4.5, scale: 0.84, rotation: 39 },
   },
   'santa-beard': {
-    alma: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
-    elmo: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
-    laku: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
+    alma: { dx: 3.5, dy: 0, scale: 0.95, rotation: -30 },
+    elmo: { dx: 3.5, dy: 0, scale: 0.95, rotation: -30 },
+    laku: { dx: 3.5, dy: 0, scale: 0.95, rotation: -30 },
+  },
+  'santa-boots': {
+    alma: { dx: -1.5, dy: 0, scale: 1.02, rotation: 0 },
+    elmo: { dx: -1.5, dy: 0, scale: 1.02, rotation: 0 },
+    laku: { dx: -1.5, dy: 0, scale: 1.02, rotation: 0 },
   },
   'santa-hat': {
     alma: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
@@ -104,7 +109,7 @@ export const PLACEMENTS: Placements = {
     laku: { dx: 0.5, dy: 5, scale: 1, rotation: 0 },
   },
   'striped-scarf': {
-    alma: { dx: -6.5, dy: 2, scale: 0.97, rotation: 31 },
+    alma: { dx: -4.5, dy: 3.5, scale: 0.97, rotation: 31 },
     elmo: { dx: -6.5, dy: 2, scale: 0.97, rotation: 31 },
     laku: { dx: -6.5, dy: 2, scale: 0.97, rotation: 31 },
   },
@@ -112,5 +117,10 @@ export const PLACEMENTS: Placements = {
     alma: { dx: 0.5, dy: 5, scale: 1, rotation: 0 },
     elmo: { dx: -0.5, dy: 6, scale: 1, rotation: 0 },
     laku: { dx: -0.5, dy: 6, scale: 1, rotation: 0 },
+  },
+  'wool-socks': {
+    alma: { dx: -1, dy: 0, scale: 1.06, rotation: 0 },
+    elmo: { dx: -1, dy: 0, scale: 1.06, rotation: 0 },
+    laku: { dx: -1, dy: 0, scale: 1.06, rotation: 0 },
   },
 };
