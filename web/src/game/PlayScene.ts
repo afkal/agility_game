@@ -29,9 +29,9 @@ export interface PlaySceneOptions {
 /** Course pictures are drawn in slices this wide, so only nearby ones render. */
 const CHUNK = 1280;
 /** How strongly the dog shows through a tunnel it crawls in. */
-const DOG_IN_TUNNEL_ALPHA = 0.6;
+const DOG_IN_TUNNEL_ALPHA = 0.5;
 /** Cookies are small, so they show through a tunnel more strongly than the dog. */
-const COOKIE_IN_TUNNEL_ALPHA = 0.8;
+const COOKIE_IN_TUNNEL_ALPHA = 0.6;
 /** The dog picture is square; its feet sit about a quarter of the way up. */
 const DOG_PICTURE_SIZE = 150;
 /** How quickly the picture turns towards the slope angle, per second. */
