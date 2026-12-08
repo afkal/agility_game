@@ -1,0 +1,508 @@
+// The third week's doors. Each brings in one new thing, mixed with the first
+// two weeks' obstacles:
+//
+//   15  Puomi: dog walks with snowdrifts to jump and low branches to stay
+//       under; a bump knocks the dog off the plank, costing cookies, not hearts
+//   16  Pujottelu: weave poles the dog winds through by itself
+//   17  Liukas jää: ice the dog slides on, and snow piles with an icy slide
+//   18  Tonttujen lumipallot: elves behind the course throw snowballs that
+//       land ahead as lumps to jump
+//   19  Porot: big reindeer to run under, calves to jump over
+//   20  Lumimyrsky: thick snow and fog, and gusts that shorten jumps
+//   21  Talvipäivänseisaus: the longest night, by headlamp, with the week's
+//       obstacles mixed
+
+import { Builder, type CourseLayout } from '../course.ts';
+import { doorSpeed } from './speed.ts';
+
+export function door15(): CourseLayout {
+  const b = new Builder(15, doorSpeed(15));
+  b.flat(900, true);
+  b.dogWalk(['drift']);
+  b.hurdle();
+  b.flat(300, true);
+  b.ring();
+  b.snowman();
+  b.flat(300, true);
+  b.dogWalk(['branch']);
+  b.snowballs([220]);
+  b.flat(300, true);
+  b.checkpoint();
+  b.dogWalk(['drift', 'branch']);
+  b.gap(120);
+  b.flat(400, true);
+  b.seesaw();
+  b.flat(300, true);
+  b.ring();
+  b.hurdle();
+  b.flat(300, true);
+  b.tunnel();
+  b.dogWalk(['branch', 'drift']);
+  b.checkpoint();
+  b.wideGap();
+  b.flat(400, true);
+  b.table(350, 90);
+  b.flat(300, false);
+  b.dogWalk(['drift', 'branch', 'drift'], 1400);
+  b.snowman();
+  b.flat(300, true);
+  b.ring();
+  b.snowballs([200, 460]);
+  b.flat(300, true);
+  b.checkpoint();
+  b.aframe();
+  b.flat(300, true);
+  b.dogWalk(['branch', 'drift', 'branch'], 1400);
+  b.hurdle();
+  b.ring();
+  b.flat(300, true);
+  b.branches();
+  b.snowman();
+  b.flat(300, true);
+  b.dogWalk(['drift', 'drift', 'branch', 'drift'], 1800);
+  b.flat(500, true);
+  b.finish();
+  return b.build();
+}
+
+export function door16(): CourseLayout {
+  const b = new Builder(16, doorSpeed(16));
+  b.flat(900, true);
+  b.weave();
+  b.hurdle();
+  b.flat(300, true);
+  b.ring();
+  b.snowman();
+  b.flat(300, true);
+  b.weave(10);
+  b.gap(120);
+  b.flat(400, true);
+  b.checkpoint();
+  b.dogWalk(['drift', 'branch']);
+  b.weave();
+  b.snowballs([220, 480]);
+  b.ring();
+  b.flat(300, true);
+  b.seesaw('branch');
+  b.flat(300, true);
+  b.weave(14);
+  b.wideGap();
+  b.flat(400, true);
+  b.checkpoint();
+  b.tunnelThenHurdle();
+  b.weave();
+  b.snowman();
+  b.flat(300, true);
+  b.icicleRow([false, true, false]);
+  b.flat(300, true);
+  b.weave(10);
+  b.ring();
+  b.hurdle();
+  b.flat(300, true);
+  b.giftMountain();
+  b.flat(300, true);
+  b.checkpoint();
+  b.weave(16);
+  b.dogWalk(['branch', 'drift']);
+  b.snowman();
+  b.flat(300, true);
+  b.ring();
+  b.gap(130);
+  b.flat(400, true);
+  b.aframe();
+  b.weave();
+  b.snowballs([220]);
+  b.hurdle();
+  b.flat(500, true);
+  b.finish();
+  return b.build();
+}
+
+export function door17(): CourseLayout {
+  const b = new Builder(17, doorSpeed(17));
+  b.flat(900, true);
+  b.icePatch(300, 'none');
+  b.hurdle();
+  b.flat(300, true);
+  b.ring();
+  b.flat(300, true);
+  b.icePatch(350);
+  b.flat(300, true);
+  b.snowPile();
+  b.snowman();
+  b.flat(300, true);
+  b.checkpoint();
+  b.icePatch(400, 'snowman');
+  b.flat(300, true);
+  b.gap(120);
+  b.flat(400, true);
+  b.dogWalk(['drift', 'branch']);
+  b.icePatch(350);
+  b.flat(300, true);
+  b.snowPile();
+  b.ring();
+  b.flat(300, true);
+  b.checkpoint();
+  b.weave();
+  b.icePatch(450);
+  b.flat(300, true);
+  b.snowballs([220]);
+  b.seesaw();
+  b.flat(300, true);
+  b.snowPile();
+  b.hurdle();
+  b.flat(300, true);
+  b.icePatch(400, 'snowman');
+  b.flat(300, true);
+  b.checkpoint();
+  b.wideGap();
+  b.flat(400, true);
+  b.snowPile();
+  b.icePatch(350);
+  b.ring();
+  b.flat(300, true);
+  b.icePatch(450, 'snowman');
+  b.flat(300, true);
+  b.snowPile();
+  b.flat(300, true);
+  b.icePatch(300);
+  b.flat(300, true);
+  b.ring();
+  b.calf();
+  b.flat(300, true);
+  b.flat(500, true);
+  b.finish();
+  return b.build();
+}
+
+export function door18(): CourseLayout {
+  const b = new Builder(18, doorSpeed(18));
+  b.flat(900, true);
+  b.elfThrow();
+  b.hurdle();
+  b.flat(300, true);
+  b.ring();
+  b.elfThrow();
+  b.snowman();
+  b.flat(300, true);
+  b.elfThrow(550);
+  b.elfThrow(750);
+  b.flat(300, true);
+  b.checkpoint();
+  b.dogWalk(['drift', 'branch']);
+  b.elfThrow();
+  b.icePatch(350);
+  b.flat(300, true);
+  b.elfThrow(600);
+  b.flat(300, true);
+  b.gap(120);
+  b.flat(400, true);
+  b.snowballs([220]);
+  b.elfThrow();
+  b.ring();
+  b.flat(300, true);
+  b.checkpoint();
+  b.weave();
+  b.elfThrow(550);
+  b.elfThrow(700);
+  b.elfThrow(600);
+  b.snowman();
+  b.flat(300, true);
+  b.snowPile();
+  b.elfThrow();
+  b.hurdle();
+  b.flat(300, true);
+  b.seesaw();
+  b.flat(300, true);
+  b.elfThrow(750);
+  b.flat(300, true);
+  b.wideGap();
+  b.flat(400, true);
+  b.checkpoint();
+  b.elfThrow();
+  b.ring();
+  b.elfThrow(550);
+  b.flat(300, true);
+  b.tunnel();
+  b.elfThrow();
+  b.elfThrow(700);
+  b.snowballs([200, 460]);
+  b.hurdle();
+  b.flat(300, true);
+  b.elfThrow();
+  b.flat(300, true);
+  b.elfThrow(600);
+  b.ring();
+  b.flat(300, true);
+  b.elfThrow();
+  b.icePatch(300);
+  b.flat(300, true);
+  b.elfThrow(700);
+  b.snowman();
+  b.flat(500, true);
+  b.finish();
+  return b.build();
+}
+
+export function door19(): CourseLayout {
+  const b = new Builder(19, doorSpeed(19));
+  b.flat(900, true);
+  b.reindeer();
+  b.hurdle();
+  b.flat(300, true);
+  b.calf();
+  b.ring();
+  b.flat(300, true);
+  b.reindeer();
+  b.calf();
+  b.snowman();
+  b.flat(300, true);
+  b.checkpoint();
+  b.dogWalk(['branch', 'drift']);
+  b.reindeer();
+  b.reindeer();
+  b.flat(300, true);
+  b.calf();
+  b.flat(300, true);
+  b.gap(120);
+  b.flat(400, true);
+  b.elfThrow();
+  b.reindeer();
+  b.calf();
+  b.calf();
+  b.flat(300, true);
+  b.checkpoint();
+  b.icePatch(350);
+  b.reindeer();
+  b.ring();
+  b.flat(300, true);
+  b.weave();
+  b.calf();
+  b.reindeer();
+  b.snowballs([220]);
+  b.flat(300, true);
+  b.wideGap();
+  b.flat(400, true);
+  b.reindeer();
+  b.calf();
+  b.reindeer();
+  b.flat(300, true);
+  b.checkpoint();
+  b.snowPile();
+  b.calf();
+  b.reindeer();
+  b.hurdle();
+  b.flat(300, true);
+  b.reindeer();
+  b.reindeer();
+  b.calf();
+  b.flat(300, true);
+  b.ring();
+  b.calf();
+  b.flat(300, true);
+  b.reindeer();
+  b.elfThrow();
+  b.hurdle();
+  b.flat(300, true);
+  b.dogWalk(['drift', 'branch']);
+  b.calf();
+  b.reindeer();
+  b.flat(300, true);
+  b.seesaw();
+  b.flat(300, true);
+  b.calf();
+  b.reindeer();
+  b.ring();
+  b.flat(500, true);
+  b.finish();
+  return b.build();
+}
+
+export function door20(): CourseLayout {
+  const b = new Builder(20, doorSpeed(20));
+  b.flat(900, true);
+  b.gust(() => {
+    b.hurdle();
+    b.flat(300, true);
+    b.ring();
+    b.flat(300, true);
+  });
+  b.snowman();
+  b.flat(300, true);
+  b.gust(() => {
+    b.gap(110);
+    b.flat(400, true);
+    b.hurdle();
+  });
+  b.flat(300, true);
+  b.checkpoint();
+  b.dogWalk(['drift', 'branch']);
+  b.gust(() => {
+    b.ring();
+    b.flat(300, true);
+    b.hurdle();
+    b.flat(300, true);
+  });
+  b.reindeer();
+  b.calf();
+  b.flat(300, true);
+  b.gust(() => {
+    b.gap(120);
+    b.flat(400, true);
+    b.ring();
+    b.flat(300, true);
+  });
+  b.checkpoint();
+  b.elfThrow();
+  b.icePatch(350);
+  b.flat(300, true);
+  b.gust(() => {
+    b.hurdle();
+    b.ring();
+    b.flat(300, true);
+    b.gap(110);
+    b.flat(400, true);
+  });
+  b.weave();
+  b.snowman();
+  b.flat(300, true);
+  b.wideGap();
+  b.flat(400, true);
+  b.gust(() => {
+    b.ring();
+    b.hurdle();
+    b.flat(300, true);
+  });
+  b.checkpoint();
+  b.snowPile();
+  b.snowballs([220]);
+  b.flat(300, true);
+  b.gust(() => {
+    b.gap(120);
+    b.flat(400, true);
+    b.hurdle();
+    b.flat(300, true);
+    b.ring();
+    b.flat(300, true);
+  });
+  b.calf();
+  b.flat(300, true);
+  b.dogWalk(['branch', 'drift']);
+  b.gust(() => {
+    b.hurdle();
+    b.flat(300, true);
+    b.ring();
+    b.flat(300, true);
+  });
+  b.elfThrow();
+  b.snowman();
+  b.flat(300, true);
+  b.gust(() => {
+    b.gap(110);
+    b.flat(400, true);
+    b.ring();
+    b.flat(300, true);
+  });
+  b.reindeer();
+  b.icePatch(300);
+  b.flat(300, true);
+  b.gust(() => {
+    b.hurdle();
+    b.flat(300, true);
+    b.gap(120);
+    b.flat(400, true);
+  });
+  b.seesaw();
+  b.flat(300, true);
+  b.weave();
+  b.gust(() => {
+    b.ring();
+    b.flat(300, true);
+    b.hurdle();
+    b.flat(300, true);
+  });
+  b.snowPile();
+  b.calf();
+  b.flat(300, true);
+  b.tunnel();
+  b.gust(() => {
+    b.hurdle();
+    b.ring();
+    b.flat(300, true);
+  });
+  b.flat(500, true);
+  b.finish();
+  return b.build();
+}
+
+export function door21(): CourseLayout {
+  const b = new Builder(21, doorSpeed(21));
+  b.flat(900, true);
+  b.hurdle();
+  b.flat(300, true);
+  b.dogWalk(['drift', 'branch']);
+  b.reindeer();
+  b.calf();
+  b.flat(300, true);
+  b.icePatch(350);
+  b.flat(300, true);
+  b.checkpoint();
+  b.elfThrow();
+  b.ring();
+  b.flat(300, true);
+  b.weave();
+  b.snowman();
+  b.flat(300, true);
+  b.gust(() => {
+    b.gap(110);
+    b.flat(400, true);
+    b.hurdle();
+    b.flat(300, true);
+  });
+  b.snowPile();
+  b.calf();
+  b.flat(300, true);
+  b.checkpoint();
+  b.dogWalk(['branch', 'drift', 'branch'], 1400);
+  b.elfThrow(600);
+  b.reindeer();
+  b.snowballs([220]);
+  b.flat(300, true);
+  b.wideGap();
+  b.flat(400, true);
+  b.icePatch(400, 'snowman');
+  b.flat(300, true);
+  b.seesaw();
+  b.flat(300, true);
+  b.checkpoint();
+  b.reindeer();
+  b.elfThrow();
+  b.calf();
+  b.flat(300, true);
+  b.dogWalk(['drift', 'drift', 'branch'], 1400);
+  b.ring();
+  b.flat(300, true);
+  b.snowPile();
+  b.hurdle();
+  b.flat(300, true);
+  b.weave(10);
+  b.elfThrow(600);
+  b.calf();
+  b.flat(300, true);
+  b.icePatch(350);
+  b.flat(300, true);
+  b.reindeer();
+  b.ring();
+  b.flat(300, true);
+  b.gust(() => {
+    b.hurdle();
+    b.flat(300, true);
+    b.gap(110);
+    b.flat(400, true);
+  });
+  b.elfThrow();
+  b.snowman();
+  b.flat(500, true);
+  b.finish();
+  return b.build();
+}

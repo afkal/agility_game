@@ -19,6 +19,21 @@ import {
   HURDLE_HEIGHT,
   HURDLE_WIDTH,
   WORLD_WIDTH,
+  DOG_WALK_HEIGHT,
+  DOG_WALK_RAMP,
+  BEAM_DRIFT_HEIGHT,
+  BEAM_DRIFT_WIDTH,
+  BEAM_BRANCH_BOTTOM,
+  BEAM_BRANCH_LENGTH,
+  BEAM_BRANCH_TOP,
+  WEAVE_POLE_SPACING,
+  SNOW_LUMP_HEIGHT,
+  SNOW_LUMP_WIDTH,
+  REINDEER_BELLY,
+  REINDEER_LENGTH,
+  REINDEER_TOP,
+  CALF_HEIGHT,
+  CALF_WIDTH,
 } from './constants.ts';
 import { type Aabb, type Ramp, type Solid, type Vec2, rampHeightAt } from './physics.ts';
 
@@ -41,6 +56,35 @@ export interface Branch {
   x0: number;
   x1: number;
   top: number;
+}
+
+/** A dog walk: a ramp up from x0, a plank from plankX0 to plankX1, a ramp down to x1. */
+export interface DogWalk {
+  x0: number;
+  plankX0: number;
+  plankX1: number;
+  x1: number;
+}
+
+/**
+ * A snow pile: a gentle slope up to a low shelf, a wall to jump up to the
+ * high top, and an icy slide down the far side.
+ */
+export interface SnowPile {
+  x0: number;
+}
+
+/** An elf's snowball, landing at `x` once the dog passes `from`. */
+export interface ElfThrow {
+  x: number;
+  from: number;
+}
+
+export interface Reindeer {
+  /** Left x of the reindeer's body. */
+  x: number;
+  /** A calf to jump over, rather than a full-grown reindeer to run under. */
+  calf: boolean;
 }
 
 export interface AFrame {
@@ -74,6 +118,20 @@ export interface CourseLayout {
   checkpoints: number[];
   /** Where each rolling snowball appears, as an x on the ground. */
   snowballs: number[];
+  dogWalks: DogWalk[];
+  /** X of each snowdrift on a dog walk's plank: hitting one knocks the dog off. */
+  beamDrifts: number[];
+  /** Left x of each low branch over a dog walk's plank: jumping into one knocks the dog off. */
+  beamBranches: number[];
+  /** Rows of weave poles, from x0 to x1, that the dog weaves through by itself. */
+  weaves: { x0: number; x1: number }[];
+  /** Icy stretches as [from x, to x], where the dog slides. */
+  ice: [number, number][];
+  snowPiles: SnowPile[];
+  elfThrows: ElfThrow[];
+  reindeer: Reindeer[];
+  /** Gusts of headwind as [from x, to x], where jumps carry less far. */
+  gusts: [number, number][];
   startX: number;
   finishX: number;
 }
@@ -132,6 +190,62 @@ export function tableBox(table: Table): Aabb {
   return { min: { x: table.x0, y: GROUND_TOP }, max: { x: table.x1, y: table.top } };
 }
 
+/** The dog walk's two ramps and its plank. */
+export function dogWalkParts(w: DogWalk): { up: Ramp; plank: { x0: number; x1: number; top: number }; down: Ramp } {
+  const top = GROUND_TOP + DOG_WALK_HEIGHT;
+  return {
+    up: { start: { x: w.x0, y: GROUND_TOP }, end: { x: w.plankX0, y: top } },
+    plank: { x0: w.plankX0, x1: w.plankX1, top },
+    down: { start: { x: w.plankX1, y: top }, end: { x: w.x1, y: GROUND_TOP } },
+  };
+}
+
+/** A snowdrift on a dog walk's plank. */
+export function beamDriftBox(x: number): Aabb {
+  const top = GROUND_TOP + DOG_WALK_HEIGHT;
+  return { min: { x: x - BEAM_DRIFT_WIDTH / 2, y: top }, max: { x: x + BEAM_DRIFT_WIDTH / 2, y: top + BEAM_DRIFT_HEIGHT } };
+}
+
+/** A low branch over a dog walk's plank. */
+export function beamBranchBox(x0: number): Aabb {
+  const top = GROUND_TOP + DOG_WALK_HEIGHT;
+  return { min: { x: x0, y: top + BEAM_BRANCH_BOTTOM }, max: { x: x0 + BEAM_BRANCH_LENGTH, y: top + BEAM_BRANCH_TOP } };
+}
+
+/** Heights and lengths of a snow pile's parts. */
+export const SNOW_PILE = { slopeLength: 160, shelf: 80, shelfLength: 140, top: 175, topLength: 220, slideLength: 420 } as const;
+
+/** The pile's slope up, its two flat-topped parts, and its icy slide down. */
+export function snowPileParts(p: SnowPile): { up: Ramp; shelf: Aabb; top: Aabb; slide: Ramp; x1: number } {
+  const shelfX0 = p.x0 + SNOW_PILE.slopeLength;
+  const topX0 = shelfX0 + SNOW_PILE.shelfLength;
+  const slideX0 = topX0 + SNOW_PILE.topLength;
+  const x1 = slideX0 + SNOW_PILE.slideLength;
+  return {
+    up: { start: { x: p.x0, y: GROUND_TOP }, end: { x: shelfX0, y: GROUND_TOP + SNOW_PILE.shelf } },
+    shelf: { min: { x: shelfX0, y: GROUND_TOP }, max: { x: topX0, y: GROUND_TOP + SNOW_PILE.shelf } },
+    top: { min: { x: topX0, y: GROUND_TOP }, max: { x: slideX0, y: GROUND_TOP + SNOW_PILE.top } },
+    slide: { start: { x: slideX0, y: GROUND_TOP + SNOW_PILE.top }, end: { x: x1, y: GROUND_TOP } },
+    x1,
+  };
+}
+
+/** The lump of snow a thrown snowball leaves where it lands. */
+export function snowLumpBox(x: number): Aabb {
+  return { min: { x: x - SNOW_LUMP_WIDTH / 2, y: GROUND_TOP }, max: { x: x + SNOW_LUMP_WIDTH / 2, y: GROUND_TOP + SNOW_LUMP_HEIGHT } };
+}
+
+/** What of a reindeer the dog must not touch: a big one's body, head and antlers above its belly, or a whole calf. */
+export function reindeerBox(r: Reindeer): Aabb {
+  if (r.calf) return { min: { x: r.x, y: GROUND_TOP }, max: { x: r.x + CALF_WIDTH, y: GROUND_TOP + CALF_HEIGHT } };
+  return { min: { x: r.x, y: GROUND_TOP + REINDEER_BELLY }, max: { x: r.x + REINDEER_LENGTH, y: GROUND_TOP + REINDEER_TOP } };
+}
+
+/** Whether `x` is on one of the given stretches. */
+export function within(stretches: readonly [number, number][], x: number): boolean {
+  return stretches.some(([a, b]) => x >= a && x <= b);
+}
+
 export function solidsOf(layout: CourseLayout): Solid[] {
   const solids: Solid[] = [];
   for (const [x0, x1] of layout.ground) solids.push({ kind: 'box', box: groundBox(x0, x1) });
@@ -144,6 +258,21 @@ export function solidsOf(layout: CourseLayout): Solid[] {
   for (const tunnel of layout.tunnels) {
     solids.push({ kind: 'box', box: tunnelRoof(tunnel) });
     if (tunnel.base) solids.push({ kind: 'box', box: tunnelFloor(tunnel) });
+  }
+  for (const walk of layout.dogWalks) {
+    const parts = dogWalkParts(walk);
+    // The plank is a level ramp, so the dog walks smoothly onto it from the ramp up.
+    const plank: Ramp = { start: { x: parts.plank.x0, y: parts.plank.top }, end: { x: parts.plank.x1, y: parts.plank.top } };
+    solids.push({ kind: 'ramp', ramp: parts.up }, { kind: 'ramp', ramp: plank }, { kind: 'ramp', ramp: parts.down });
+  }
+  for (const pile of layout.snowPiles) {
+    const parts = snowPileParts(pile);
+    solids.push(
+      { kind: 'ramp', ramp: parts.up },
+      { kind: 'box', box: parts.shelf },
+      { kind: 'box', box: parts.top },
+      { kind: 'ramp', ramp: parts.slide },
+    );
   }
   return solids;
 }
@@ -177,6 +306,16 @@ export function surfaceAt(layout: CourseLayout, x: number): number | null {
     for (const ramp of aframeRamps(a)) {
       const h = rampHeightAt(ramp, x);
       if (h !== null) consider(h);
+    }
+  }
+  for (const pile of layout.snowPiles) {
+    const parts = snowPileParts(pile);
+    for (const ramp of [parts.up, parts.slide]) {
+      const h = rampHeightAt(ramp, x);
+      if (h !== null) consider(h);
+    }
+    for (const box of [parts.shelf, parts.top]) {
+      if (x >= box.min.x && x <= box.max.x) consider(box.max.y);
     }
   }
   return best;
@@ -246,6 +385,15 @@ export class Builder {
     cookies: [],
     checkpoints: [],
     snowballs: [],
+    dogWalks: [],
+    beamDrifts: [],
+    beamBranches: [],
+    weaves: [],
+    ice: [],
+    snowPiles: [],
+    elfThrows: [],
+    reindeer: [],
+    gusts: [],
     startX: 0,
     finishX: 0,
   };
@@ -625,6 +773,113 @@ export class Builder {
     this.cookie(aframe.x0 + 150, GROUND_TOP + 75 + DOUBLE - 20);
     this.cookie(apex.x + 150, GROUND_TOP + 75 + DOUBLE - 20);
     this.ground(2 * aframe.halfWidth + 400);
+  }
+
+  /**
+   * A dog walk with things on its plank that knock the dog off: snowdrifts to
+   * jump over and low branches to stay down under. Cookies line the plank, so
+   * falling off loses the rest of them, but no heart. The cookies at a branch
+   * sit low under it, and the one at a drift above it, so they show what to do.
+   */
+  dogWalk(obstacles: ('drift' | 'branch')[], plankLength = 1000): void {
+    const x0 = this.x + 150;
+    const plankX0 = x0 + DOG_WALK_RAMP;
+    const plankX1 = plankX0 + plankLength;
+    const x1 = plankX1 + DOG_WALK_RAMP;
+    this.layout.dogWalks.push({ x0, plankX0, plankX1, x1 });
+    const top = GROUND_TOP + DOG_WALK_HEIGHT;
+    const spacing = (plankLength - 200) / Math.max(obstacles.length, 1);
+    obstacles.forEach((kind, i) => {
+      const x = plankX0 + 150 + spacing * (i + 0.5);
+      if (kind === 'drift') {
+        this.layout.beamDrifts.push(x);
+        this.cookie(x, top + JUMP - 20);
+      } else {
+        this.layout.beamBranches.push(x - BEAM_BRANCH_LENGTH / 2);
+        this.cookie(x, top + WALK);
+      }
+    });
+    // Cookies between the obstacles, which only a dog still up on the plank collects.
+    const busy = [...obstacles.map((_, i) => plankX0 + 150 + spacing * (i + 0.5))];
+    for (let x = plankX0 + 60; x < plankX1 - 40; x += 110) {
+      if (busy.every((b) => Math.abs(b - x) > 110)) this.cookie(x, top + WALK);
+    }
+    this.ground(x1 - this.x + 300);
+  }
+
+  /** Weave poles the dog runs through by itself, with a cookie in every other gap. */
+  weave(poles = 12): void {
+    const x0 = this.x + 200;
+    const x1 = x0 + (poles - 1) * WEAVE_POLE_SPACING;
+    this.layout.weaves.push({ x0, x1 });
+    for (let x = x0 + WEAVE_POLE_SPACING / 2; x < x1; x += WEAVE_POLE_SPACING * 2) this.cookie(x, GROUND_TOP + WALK);
+    this.ground(x1 - this.x + 300);
+  }
+
+  /**
+   * A stretch of ice. The dog slides along it, slowing down, and a jump from
+   * the ice stays low. Low cookies on the ice slide into reach; what comes
+   * after it needs a full jump, taken from the snow just past the ice.
+   */
+  icePatch(length: number, then: 'hurdle' | 'snowman' | 'none' = 'hurdle'): void {
+    const x0 = this.x + 100;
+    const x1 = x0 + length;
+    this.layout.ice.push([x0, x1]);
+    for (let x = x0 + 120; x < x1 - 60; x += 160) this.cookie(x, GROUND_TOP + WALK);
+    this.ground(x1 - this.x);
+    if (then === 'hurdle') this.hurdle();
+    else if (then === 'snowman') this.snowman();
+    else this.ground(300);
+  }
+
+  /**
+   * A snow pile: up a gentle slope to a shelf, a jump up the wall to the top
+   * where the cookies are, and an icy slide down the far side onto a short
+   * stretch of ice.
+   */
+  snowPile(): void {
+    const pile = { x0: this.x + 150 };
+    this.layout.snowPiles.push(pile);
+    const parts = snowPileParts(pile);
+    for (let x = parts.top.min.x + 50; x < parts.top.max.x - 20; x += 70) this.cookie(x, parts.top.max.y + WALK);
+    this.cookie(parts.shelf.min.x + 70, parts.shelf.max.y + JUMP);
+    this.layout.ice.push([parts.slide.start.x, parts.x1 + 220]);
+    this.ground(parts.x1 + 420 - this.x);
+  }
+
+  /**
+   * An elf behind the course throws a snowball that lands ahead of the dog,
+   * where it stays as a lump of snow to jump over. Its cookie floats above.
+   */
+  elfThrow(lead = 650): void {
+    const x = this.x + 350;
+    this.layout.elfThrows.push({ x, from: x - lead });
+    this.cookie(x, GROUND_TOP + HIGH);
+    this.ground(550);
+  }
+
+  /** A full-grown reindeer to run under, with cookies under its belly. */
+  reindeer(): void {
+    const x = this.x + 250;
+    this.layout.reindeer.push({ x, calf: false });
+    this.cookie(x + 40, GROUND_TOP + WALK);
+    this.cookie(x + REINDEER_LENGTH - 30, GROUND_TOP + WALK);
+    this.ground(REINDEER_LENGTH + 550);
+  }
+
+  /** A reindeer calf to jump over. */
+  calf(): void {
+    const x = this.x + 200;
+    this.layout.reindeer.push({ x, calf: true });
+    this.cookie(x + CALF_WIDTH / 2 + 30, GROUND_TOP + HIGH);
+    this.ground(450);
+  }
+
+  /** Whatever `build` lays out, in a gust of headwind. */
+  gust(build: () => void): void {
+    const from = this.x;
+    build();
+    this.layout.gusts.push([from, this.x]);
   }
 
   /** A long clear run where a snowball comes rolling towards the dog. */

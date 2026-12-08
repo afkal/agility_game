@@ -6,10 +6,11 @@ import { doorSpeed } from './speed.ts';
 import type { CourseLayout } from '../course.ts';
 import { door1, door2, door3, door4, door5, door6, door7 } from './week1.ts';
 import { door8, door9, door10, door11, door12, door13, door14 } from './week2.ts';
+import { door15, door16, door17, door18, door19, door20, door21 } from './week3.ts';
 import { warmupCourse } from './warmup.ts';
 
 /** A level's look beyond the course itself. */
-export type Mood = 'christmas' | 'finnish' | 'lucia';
+export type Mood = 'christmas' | 'finnish' | 'lucia' | 'blizzard' | 'solstice';
 
 export interface Level {
   day: number;
@@ -46,6 +47,13 @@ export const LEVELS: readonly Level[] = [
   door(12, 'Lahjavuori', door12),
   door(13, 'Lucian päivä', door13, 'lucia'),
   door(14, 'Tonttujen paja', door14),
+  door(15, 'Puomi', door15),
+  door(16, 'Pujottelu', door16),
+  door(17, 'Liukas jää', door17),
+  door(18, 'Lumisota', door18),
+  door(19, 'Porot', door19),
+  door(20, 'Lumimyrsky', door20, 'blizzard'),
+  door(21, 'Talvipäivänseisaus', door21, 'solstice'),
 ];
 
 /**

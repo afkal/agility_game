@@ -114,3 +114,55 @@ export const AIR_JUMP_LATEST_FALL = 450;
 
 /** Fixed course speed of door 1, the original level's normal pace. */
 export const DOOR_ONE_SPEED = 200;
+
+/**
+ * The dog walk: a long plank high over the snow with a ramp up at each end.
+ * Snowdrifts on the plank and low branches above it knock the dog off if it
+ * hits them; it drops to the snow below without losing a heart.
+ */
+export const DOG_WALK_HEIGHT = 150;
+export const DOG_WALK_RAMP = 260;
+/** A snowdrift on the plank, to jump over. */
+export const BEAM_DRIFT_WIDTH = 44;
+export const BEAM_DRIFT_HEIGHT = 26;
+/** A low branch over the plank: a standing dog fits under, a jumping one hits it. */
+export const BEAM_BRANCH_BOTTOM = 100;
+export const BEAM_BRANCH_TOP = 135;
+export const BEAM_BRANCH_LENGTH = 110;
+
+/** Weave poles stand this far apart; the dog weaves through them by itself. */
+export const WEAVE_POLE_SPACING = 56;
+
+/**
+ * On ice the dog stops running and slides: it keeps the speed it had and
+ * slows down, but never below this share of the course speed. A jump from
+ * the ice gets no grip and stays low.
+ */
+export const ICE_FRICTION = 90;
+export const ICE_SLOWEST = 0.7;
+export const ICE_JUMP_SHARE = 0.7;
+
+/**
+ * Elves on the snowbanks behind the course throw snowballs that land on it.
+ * A ball flies this long, is dangerous only as it comes down, and stays as a
+ * lump of snow to jump over.
+ */
+export const ELF_FLIGHT_TIME = 1.3;
+/** The last part of the flight, as a share, when the ball can hit the dog. */
+export const ELF_HIT_SHARE = 0.2;
+export const ELF_BALL_RADIUS = 20;
+export const SNOW_LUMP_WIDTH = 44;
+export const SNOW_LUMP_HEIGHT = 34;
+
+/**
+ * Reindeer. A big one is too tall to jump over: the dog runs under its belly,
+ * and a jump there hits it. A calf is small enough to jump over.
+ */
+export const REINDEER_LENGTH = 150;
+export const REINDEER_BELLY = 100;
+export const REINDEER_TOP = 330;
+export const CALF_WIDTH = 60;
+export const CALF_HEIGHT = 52;
+
+/** In a gust of headwind the dog moves forward only this share as fast in the air. */
+export const GUST_SHARE = 0.7;

@@ -19,7 +19,28 @@ import {
   TUNNEL_HEIGHT,
   WORLD_HEIGHT,
 } from '../../shared/constants.ts';
-import { type AFrame, type Branch, type Table, aframeApex } from '../../shared/course.ts';
+import {
+  type AFrame,
+  type Branch,
+  type DogWalk,
+  type Reindeer,
+  type SnowPile,
+  type Table,
+  aframeApex,
+  beamBranchBox,
+  dogWalkParts,
+  snowPileParts,
+} from '../../shared/course.ts';
+import {
+  BEAM_DRIFT_HEIGHT,
+  BEAM_DRIFT_WIDTH,
+  CALF_HEIGHT,
+  CALF_WIDTH,
+  REINDEER_BELLY,
+  REINDEER_LENGTH,
+  SNOW_LUMP_HEIGHT,
+  SNOW_LUMP_WIDTH,
+} from '../../shared/constants.ts';
 import type { Mood } from '../../shared/levels/registry.ts';
 import type { Aabb } from '../../shared/physics.ts';
 
@@ -41,6 +62,10 @@ const FINNISH_BLUE = 0x0d3d8c;
 export const FINNISH_SKY = 0x9cc9f2;
 /** A dusky evening blue for Lucia's day. */
 export const DUSK_SKY = 0x3d4a7d;
+/** A grey, snow-filled sky for the blizzard. */
+export const BLIZZARD_SKY = 0xaab8c8;
+/** The deep blue of the longest night. */
+export const NIGHT_SKY = 0x101a3a;
 /** Pale, frosty green for the trees on the hills behind the course. */
 const FROSTED_PINE = 0x5f9c83;
 
@@ -429,4 +454,216 @@ export function drawHill(g: G, near: boolean): void {
     g.fillStyle(0xd6e8fa, 1);
     g.fillEllipse(0, sy(-260), 640, 340);
   }
+}
+
+const WOOD = 0x9a6a3a;
+const DARK_WOOD = 0x6e4a26;
+const REINDEER_BROWN = 0x8a6040;
+const REINDEER_DARK = 0x5a3c26;
+const ANTLER = 0xd9c7a3;
+
+/** The dog walk: striped ramps and a wooden plank with snow along the top, on candy-cane legs. */
+export function drawDogWalk(g: G, w: DogWalk): void {
+  const { up, plank, down } = dogWalkParts(w);
+  // Legs under the plank.
+  for (let x = plank.x0 + 40; x < plank.x1 - 20; x += 240) {
+    for (let i = 0; i < 6; i++) rect(g, candyStripe(i), x - 5, GROUND_TOP + (i * (plank.top - GROUND_TOP)) / 6, x + 5, GROUND_TOP + ((i + 1) * (plank.top - GROUND_TOP)) / 6);
+  }
+  const thick = 14;
+  for (const ramp of [up, down]) {
+    g.fillStyle(WOOD, 1);
+    g.fillPoints(
+      [
+        { x: ramp.start.x, y: sy(ramp.start.y) },
+        { x: ramp.end.x, y: sy(ramp.end.y) },
+        { x: ramp.end.x, y: sy(ramp.end.y - thick) },
+        { x: ramp.start.x, y: sy(ramp.start.y - thick) },
+      ] as Phaser.Math.Vector2[],
+      true,
+    );
+    g.lineStyle(4, SNOW_WHITE, 1);
+    g.lineBetween(ramp.start.x, sy(ramp.start.y + 1), ramp.end.x, sy(ramp.end.y + 1));
+    g.lineStyle(0, 0, 0);
+  }
+  rect(g, WOOD, plank.x0, plank.top - thick, plank.x1, plank.top);
+  rect(g, DARK_WOOD, plank.x0, plank.top - thick, plank.x1, plank.top - thick + 3);
+  rect(g, SNOW_WHITE, plank.x0, plank.top - 1, plank.x1, plank.top + 3);
+}
+
+/** A rounded heap of snow standing on `baseY`, `width` across and `height` tall. */
+function drawDome(g: G, x: number, baseY: number, width: number, height: number): void {
+  const points = (dx: number, dy: number) =>
+    Array.from({ length: 17 }, (_, i) => {
+      const a = (i / 16) * Math.PI;
+      return { x: x + dx - (Math.cos(a) * width) / 2, y: sy(baseY + dy + Math.sin(a) ** 0.8 * height) };
+    }) as Phaser.Math.Vector2[];
+  g.fillStyle(SNOW_SHADE, 1);
+  g.fillPoints(points(4, -2), true);
+  g.fillStyle(SNOW_WHITE, 1);
+  g.fillPoints(points(0, 0), true);
+}
+
+/** A little snowdrift on the dog walk's plank. */
+export function drawBeamDrift(g: G, x: number, plankTop: number): void {
+  drawDome(g, x, plankTop, BEAM_DRIFT_WIDTH + 6, BEAM_DRIFT_HEIGHT);
+}
+
+/** A spruce beside the dog walk with a low branch reaching out over the plank. */
+export function drawBeamBranch(g: G, x0: number): void {
+  const box = beamBranchBox(x0);
+  const trunkX = box.max.x + 40;
+  drawPine(g, trunkX, GROUND_TOP, box.max.y - GROUND_TOP + 140);
+  drawBranch(g, { x0: box.min.x, x1: trunkX, top: box.max.y });
+}
+
+/** Weave poles, every other one drawn in front of the dog; `front` picks which set this is. */
+export function drawWeavePoles(g: G, x0: number, x1: number, spacing: number, front: boolean): void {
+  let i = 0;
+  for (let x = x0; x <= x1 + 0.5; x += spacing, i++) {
+    if ((i % 2 === 1) !== front) continue;
+    for (let k = 0; k < 6; k++) rect(g, candyStripe(k), x - 4, GROUND_TOP + k * 20, x + 4, GROUND_TOP + (k + 1) * 20);
+    circle(g, GOLD, x, GROUND_TOP + 124, 5);
+  }
+}
+
+/** Glassy ice over the snow from x0 to x1. */
+export function drawIce(g: G, x0: number, x1: number): void {
+  rect(g, 0xbfe6f7, x0, GROUND_TOP - 10, x1, GROUND_TOP + 1);
+  rect(g, 0x8fcbe8, x0, GROUND_TOP - 10, x1, GROUND_TOP - 7);
+  g.fillStyle(0xffffff, 0.8);
+  for (let x = x0 + 30; x < x1 - 30; x += 90) g.fillRect(x, sy(GROUND_TOP - 2), 34, 2);
+}
+
+/** A snow pile, with its icy slide down the far side. */
+export function drawSnowPile(g: G, pile: SnowPile): void {
+  const { up, shelf, top, slide } = snowPileParts(pile);
+  const base = GROUND_TOP - 12;
+  const outline = [
+    { x: up.start.x - 20, y: base },
+    { x: up.start.x, y: GROUND_TOP + 4 },
+    { x: up.end.x, y: up.end.y },
+    { x: shelf.max.x - 6, y: shelf.max.y },
+    { x: top.min.x, y: shelf.max.y + 10 },
+    { x: top.min.x + 4, y: top.max.y - 8 },
+    { x: top.min.x + 20, y: top.max.y },
+    { x: slide.start.x, y: slide.start.y },
+    { x: slide.end.x, y: slide.end.y },
+    { x: slide.end.x + 30, y: base },
+  ];
+  const toScreen = (dx: number, dy: number) => outline.map((p) => ({ x: p.x + dx, y: sy(p.y + dy) })) as Phaser.Math.Vector2[];
+  g.fillStyle(SNOW_SHADE, 1);
+  g.fillPoints(toScreen(6, -6), true);
+  g.fillStyle(SNOW_WHITE, 1);
+  g.fillPoints(toScreen(0, 0), true);
+  // Shade low on the heap and on the wall up to the top, so it stands out from the snow behind.
+  g.fillStyle(0xdde8f5, 1);
+  g.fillPoints(
+    [
+      { x: up.start.x + 40, y: sy(base) },
+      { x: top.min.x - 10, y: sy(shelf.max.y - 40) },
+      { x: top.min.x + 4, y: sy(top.max.y - 60) },
+      { x: slide.start.x + 120, y: sy(slide.start.y - 140) },
+      { x: slide.end.x - 40, y: sy(base) },
+    ] as Phaser.Math.Vector2[],
+    true,
+  );
+  g.lineStyle(3, 0xb3c7de, 1);
+  g.strokePoints(toScreen(0, 0).slice(0, -1), false);
+  g.lineStyle(0, 0, 0);
+  g.fillStyle(SNOW_WHITE, 1);
+  g.fillEllipse(top.min.x + 70, sy(top.max.y - 5), 100, 18);
+  g.fillEllipse(shelf.min.x + 40, sy(shelf.max.y - 5), 70, 14);
+  // The icy slide.
+  g.lineStyle(8, 0x9fd7f0, 1);
+  g.lineBetween(slide.start.x, sy(slide.start.y - 3), slide.end.x, sy(slide.end.y - 3));
+  g.lineStyle(2, 0xffffff, 0.9);
+  g.lineBetween(slide.start.x + 20, sy(slide.start.y - 5), slide.end.x - 40, sy(slide.end.y + 4));
+  g.lineStyle(0, 0, 0);
+}
+
+/** A snowbank behind the course with an elf on top, ready to throw. */
+export function drawElf(g: G, x: number, feetY: number): void {
+  const bank = feetY - GROUND_TOP + 4;
+  g.fillStyle(0xd5e3f3, 1);
+  g.fillEllipse(x + 10, sy(GROUND_TOP), 300, bank * 2);
+  g.fillStyle(0xe8f0fa, 1);
+  g.fillEllipse(x, sy(GROUND_TOP), 240, (bank - 4) * 2);
+  // Boots, body, belt, face and a red cap with a bobble.
+  rect(g, 0x3a2a22, x - 11, feetY, x - 3, feetY + 6);
+  rect(g, 0x3a2a22, x + 3, feetY, x + 11, feetY + 6);
+  rect(g, PINE_GREEN, x - 12, feetY + 6, x + 12, feetY + 38);
+  rect(g, 0x2b2b33, x - 12, feetY + 18, x + 12, feetY + 22);
+  circle(g, 0xf2c9a0, x, feetY + 47, 10);
+  circle(g, 0x2b2b33, x - 4, feetY + 48, 1.4);
+  triangle(g, CANDY_RED, x - 12, feetY + 52, x + 12, feetY + 52, x - 16, feetY + 78);
+  circle(g, SNOW_WHITE, x - 16, feetY + 78, 4);
+  rect(g, SNOW_WHITE, x - 12, feetY + 50, x + 12, feetY + 55);
+  // An arm raised to throw.
+  g.lineStyle(6, PINE_GREEN, 1);
+  g.lineBetween(x - 10, sy(feetY + 32), x - 22, sy(feetY + 52));
+  g.lineStyle(0, 0, 0);
+}
+
+/** The lump of snow a thrown ball leaves on the course. */
+export function drawSnowLump(g: G, x: number): void {
+  drawDome(g, x, GROUND_TOP - 4, SNOW_LUMP_WIDTH + 8, SNOW_LUMP_HEIGHT + 4);
+  circle(g, SNOW_SHADE, x + 8, GROUND_TOP + SNOW_LUMP_HEIGHT - 12, 4);
+}
+
+/** A reindeer standing across the course, facing the dog: a full-grown one, or a calf. */
+export function drawReindeer(g: G, r: Reindeer): void {
+  const length = r.calf ? CALF_WIDTH : REINDEER_LENGTH;
+  const belly = r.calf ? 22 : REINDEER_BELLY;
+  const back = r.calf ? CALF_HEIGHT - 10 : REINDEER_BELLY + 85;
+  const x0 = r.x;
+  const x1 = r.x + length;
+  const legW = r.calf ? 5 : 9;
+  // Legs, the far pair darker.
+  for (const [dx, color] of [
+    [0.18, REINDEER_DARK],
+    [0.78, REINDEER_DARK],
+    [0.1, REINDEER_BROWN],
+    [0.86, REINDEER_BROWN],
+  ] as const) {
+    const lx = x0 + length * dx;
+    rect(g, color, lx - legW / 2, GROUND_TOP, lx + legW / 2, GROUND_TOP + belly + 10);
+    rect(g, 0x2b2016, lx - legW / 2 - 1, GROUND_TOP, lx + legW / 2 + 1, GROUND_TOP + 6);
+  }
+  // Body with a pale belly and a white tail.
+  g.fillStyle(REINDEER_BROWN, 1);
+  g.fillEllipse((x0 + x1) / 2, sy((belly + back) / 2 + GROUND_TOP), length, back - belly);
+  g.fillStyle(0xe8dccb, 1);
+  g.fillEllipse((x0 + x1) / 2, sy(GROUND_TOP + belly + (back - belly) * 0.22), length * 0.7, (back - belly) * 0.3);
+  circle(g, SNOW_WHITE, x1 - 2, GROUND_TOP + back - (back - belly) * 0.25, r.calf ? 4 : 7);
+  // Neck and head at the front, facing the oncoming dog.
+  const s = r.calf ? 0.45 : 1;
+  const neckX = x0 + 18 * s;
+  const headY = GROUND_TOP + back + 45 * s;
+  g.fillStyle(REINDEER_BROWN, 1);
+  g.fillPoints(
+    [
+      { x: neckX - 4 * s, y: sy(GROUND_TOP + back - 25 * s) },
+      { x: neckX + 30 * s, y: sy(GROUND_TOP + back - 10 * s) },
+      { x: neckX + 6 * s, y: sy(headY) },
+      { x: neckX - 18 * s, y: sy(headY - 4 * s) },
+    ] as Phaser.Math.Vector2[],
+    true,
+  );
+  g.fillEllipse(neckX - 16 * s, sy(headY), 46 * s, 26 * s);
+  // A pale mane under the neck, an ear and an eye.
+  g.fillStyle(0xe8dccb, 1);
+  g.fillEllipse(neckX - 2 * s, sy(GROUND_TOP + back - 2 * s), 26 * s, 34 * s);
+  circle(g, 0x2b2016, neckX - 32 * s, headY - 2 * s, 3 * s);
+  circle(g, 0x2b2016, neckX - 14 * s, headY + 5 * s, 2.5 * s);
+  if (r.calf) return;
+  // Antlers reaching up and back.
+  g.lineStyle(5, ANTLER, 1);
+  for (const side of [-1, 1]) {
+    const bx = neckX - 12 + side * 6;
+    const by = headY + 10;
+    g.lineBetween(bx, sy(by), bx + side * 14 + 10, sy(by + 70));
+    g.lineBetween(bx + side * 4 + 3, sy(by + 22), bx + side * 26, sy(by + 40));
+    g.lineBetween(bx + side * 10 + 7, sy(by + 48), bx + side * 30 + 12, sy(by + 66));
+  }
+  g.lineStyle(0, 0, 0);
 }

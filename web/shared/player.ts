@@ -14,7 +14,12 @@ import {
   JUMP_VELOCITY,
   MAX_CATCH_UP_SPEED,
   WORLD_WIDTH,
+  GUST_SHARE,
+  ICE_FRICTION,
+  ICE_JUMP_SHARE,
+  ICE_SLOWEST,
 } from './constants.ts';
+import { within } from './course.ts';
 import { type Body, type Solid, type Vec2, step } from './physics.ts';
 
 export interface Dog {
@@ -31,6 +36,20 @@ export interface Dog {
   airJumped: boolean;
   /** Low down, crawling through a tunnel; jumps wait until it is out. */
   crawling: boolean;
+  /** Sliding on ice at `slideSpeed`, not running. */
+  sliding: boolean;
+  slideSpeed: number;
+  /** Knocked off a dog walk: falling through the plank to the snow below. */
+  knockedOff: boolean;
+}
+
+/** The parts of the course that change how the dog moves. */
+export interface Terrain {
+  tunnels?: readonly CrawlZone[];
+  /** Icy stretches as [from x, to x]. */
+  ice?: readonly [number, number][];
+  /** Gusts of headwind as [from x, to x]. */
+  gusts?: readonly [number, number][];
 }
 
 /** How far below and above a floating tunnel's floor the paws may be to slip into its mouth. */
@@ -59,6 +78,9 @@ export function dogStandingAt(feet: Vec2): Dog {
     groundAngle: 0,
     airJumped: false,
     crawling: false,
+    sliding: false,
+    slideSpeed: 0,
+    knockedOff: false,
   };
 }
 
@@ -91,22 +113,29 @@ export function moveDog(
   speed: number,
   solids: readonly Solid[],
   dt: number,
-  tunnels: readonly CrawlZone[] = [],
+  terrain: Terrain = {},
 ): void {
   // The view has already moved this frame, so `behind` includes this frame's
   // scroll distance. Never run past home: at home the dog keeps pace.
   const behind = homeX(scroll) - dog.body.center.x;
   const catchUp = Math.min(Math.max(behind * CATCH_UP_GAIN, 0), MAX_CATCH_UP_SPEED);
   const toHome = Math.max(behind / dt, 0);
-  dog.body.velocity.x = Math.min(speed + catchUp, toHome);
+  const running = Math.min(speed + catchUp, toHome);
+  dog.body.velocity.x = running;
 
-  crawl(dog, tunnels);
+  crawl(dog, terrain.tunnels ?? []);
+  slide(dog, terrain.ice ?? [], speed, running, dt);
+  if (dog.sliding) dog.body.velocity.x = Math.min(dog.slideSpeed, toHome);
+  if (!dog.body.grounded && within(terrain.gusts ?? [], dog.body.center.x)) {
+    dog.body.velocity.x = Math.min(dog.body.velocity.x, speed * GUST_SHARE);
+  }
 
   if (dog.crawling) {
     // No room to jump inside a tunnel.
     dog.jumpBuffer = 0;
   } else if (dog.jumpBuffer > 0 && (dog.body.grounded || dog.coyote > 0)) {
-    dog.body.velocity.y = JUMP_VELOCITY;
+    // Ice gives no grip, so a jump from it stays low.
+    dog.body.velocity.y = dog.sliding ? JUMP_VELOCITY * ICE_JUMP_SHARE : JUMP_VELOCITY;
     dog.body.grounded = false;
     dog.jumpBuffer = 0;
     dog.coyote = 0;
@@ -117,13 +146,36 @@ export function moveDog(
     dog.jumpBuffer = 0;
   }
 
-  const outcome = step(dog.body, solids, GRAVITY, dt);
+  // A dog knocked off a dog walk falls through its plank, the only level ramp.
+  const outcome = step(dog.body, dog.knockedOff ? solids.filter((s) => !isPlank(s)) : solids, GRAVITY, dt);
+  if (dog.knockedOff && dog.body.grounded) dog.knockedOff = false;
   dog.blocked = outcome.blocked;
   dog.groundAngle = outcome.groundAngle;
 
   dog.coyote = dog.body.grounded ? COYOTE_TIME : Math.max(dog.coyote - dt, 0);
   if (dog.body.grounded) dog.airJumped = false;
   dog.jumpBuffer = Math.max(dog.jumpBuffer - dt, 0);
+}
+
+function isPlank(solid: Solid): boolean {
+  return solid.kind === 'ramp' && solid.ramp.start.y === solid.ramp.end.y;
+}
+
+/**
+ * Slide while on the ice: the dog keeps the speed it came with and slows
+ * down, but never below a share of the course speed. Down a slope it keeps
+ * full speed. In the air it keeps sliding speed until it lands.
+ */
+function slide(dog: Dog, ice: readonly [number, number][], speed: number, running: number, dt: number): void {
+  const onIce = dog.body.grounded && within(ice, dog.body.center.x);
+  if (onIce) {
+    if (!dog.sliding) dog.slideSpeed = running;
+    dog.sliding = true;
+    const downhill = (dog.groundAngle ?? 0) < -0.05;
+    dog.slideSpeed = downhill ? Math.max(dog.slideSpeed, speed) : Math.max(dog.slideSpeed - ICE_FRICTION * dt, speed * ICE_SLOWEST);
+  } else if (dog.body.grounded) {
+    dog.sliding = false;
+  }
 }
 
 /**

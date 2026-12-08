@@ -2,9 +2,9 @@
 // no game rules of its own.
 
 import Phaser from 'phaser';
-import { DOG_HALF_SIZE, GROUND_TOP, SEESAW_LENGTH, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
-import { gapsOf, hurdleBox, seesawRamp } from '../../shared/course.ts';
-import { type GameState, advance, fallingIcicleBox, newGame, seesawTip } from '../../shared/game.ts';
+import { DOG_HALF_SIZE, ELF_BALL_RADIUS, ELF_FLIGHT_TIME, GROUND_TOP, WEAVE_POLE_SPACING, SEESAW_LENGTH, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
+import { dogWalkParts, gapsOf, hurdleBox, seesawRamp } from '../../shared/course.ts';
+import { ELF_OFFSET, type GameState, advance, elfBallAt, fallingIcicleBox, newGame, seesawTip } from '../../shared/game.ts';
 import type { Level } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { leftEdge } from '../../shared/player.ts';
@@ -50,6 +50,13 @@ const STRIDE = 75;
 const STEP_BOUNCE = 6;
 /** How long a puff of kicked-up snow lasts, in seconds. */
 const PUFF_LIFE = 0.45;
+/** How far ahead of the dog the headlamp reaches on the longest night. */
+const HEADLAMP_REACH = 600;
+/** The darkness picture is this many times the view, so it covers the view wherever the dog is. */
+const DARKNESS_SCALE = 2;
+/** Gust streaks: how many per stretch of gust, and how fast they blow towards the dog. */
+const GUST_STREAK_SPACING = 70;
+const GUST_STREAK_SPEED = 900;
 
 interface Puff {
   image: Phaser.GameObjects.Image;
@@ -89,6 +96,9 @@ export class PlayScene extends Phaser.Scene {
   private snow!: Snow;
   private confetti: { piece: Phaser.GameObjects.Rectangle; vx: number; vy: number; spin: number }[] = [];
   private elapsed = 0;
+  private elfBalls!: Phaser.GameObjects.Graphics;
+  private gustStreaks!: Phaser.GameObjects.Graphics;
+  private darkness: Phaser.GameObjects.Image | null = null;
 
   constructor(options: PlaySceneOptions) {
     super({ key: 'play' });
@@ -103,7 +113,8 @@ export class PlayScene extends Phaser.Scene {
     addWhiteDogTexture(this);
     this.makeTextures();
     const mood = this.options.level.mood;
-    this.cameras.main.setBackgroundColor(mood === 'finnish' ? art.FINNISH_SKY : mood === 'lucia' ? art.DUSK_SKY : art.SKY);
+    const skies = { finnish: art.FINNISH_SKY, lucia: art.DUSK_SKY, blizzard: art.BLIZZARD_SKY, solstice: art.NIGHT_SKY, christmas: art.SKY };
+    this.cameras.main.setBackgroundColor(skies[mood ?? 'christmas']);
     this.scale.on('resize', (size: Phaser.Structs.Size) => {
       this.cameras.main.setSize(size.width, size.height);
       // A new view size jumps straight to the right height instead of easing there.
@@ -114,7 +125,9 @@ export class PlayScene extends Phaser.Scene {
     this.createBackdrop();
     this.createCourse();
     this.createDog();
-    this.snow = new Snow(this);
+    this.snow = new Snow(this, mood === 'blizzard' ? { density: 3, wind: -140 } : {});
+    if (mood === 'blizzard') this.createFog();
+    if (mood === 'solstice') this.createDarkness();
     // The finish counts as the last flag.
     this.hud = new Hud(
       this,
@@ -245,6 +258,28 @@ export class PlayScene extends Phaser.Scene {
     for (const t of layout.tunnels) art.drawTunnel(tunnels, t.x0, t.x1, t.base);
     for (const t of layout.tables) art.drawTable(chunkAt(t.x0), t);
     for (const a of layout.aframes) art.drawAFrame(chunkAt(a.x0), a);
+    for (const [x0, x1] of layout.ice) art.drawIce(chunkAt(x0), x0, x1);
+    for (const pile of layout.snowPiles) art.drawSnowPile(chunkAt(pile.x0), pile);
+    // The spruces with low branches stand behind the dog walks.
+    for (const x of layout.beamBranches) art.drawBeamBranch(chunkAt(x), x);
+    for (const w of layout.dogWalks) art.drawDogWalk(chunkAt(w.x0), w);
+    const plankTop = (x: number) => {
+      const walk = layout.dogWalks.find((w) => x >= w.plankX0 && x <= w.plankX1);
+      return walk ? dogWalkParts(walk).plank.top : GROUND_TOP;
+    };
+    for (const x of layout.beamDrifts) art.drawBeamDrift(chunkAt(x), x, plankTop(x));
+    // Every other weave pole stands in front of the dog, so it seems to wind between them.
+    const frontPoles = this.add.graphics().setDepth(11);
+    for (const w of layout.weaves) {
+      art.drawWeavePoles(chunkAt(w.x0), w.x0, w.x1, WEAVE_POLE_SPACING, false);
+      art.drawWeavePoles(frontPoles, w.x0, w.x1, WEAVE_POLE_SPACING, true);
+    }
+    for (const r of layout.reindeer) art.drawReindeer(chunkAt(r.x), r);
+    // Elves stand on snowbanks behind the course.
+    const elves = this.add.graphics().setDepth(0);
+    for (const t of layout.elfThrows) art.drawElf(elves, t.x + ELF_OFFSET.x, GROUND_TOP + ELF_OFFSET.y - 45);
+    this.elfBalls = this.add.graphics().setDepth(6);
+    this.gustStreaks = this.add.graphics().setDepth(29);
     art.drawFinish(chunkAt(layout.finishX), layout.finishX);
 
     this.checkpointFlags = layout.checkpoints.map((x) => {
@@ -258,7 +293,8 @@ export class PlayScene extends Phaser.Scene {
     this.cookieImages = layout.cookies.map((c) =>
       inTunnel(c)
         ? this.add.image(c.x, art.sy(c.y), 'cookie').setDepth(12).setAlpha(COOKIE_IN_TUNNEL_ALPHA)
-        : this.add.image(c.x, art.sy(c.y), 'cookie').setDepth(5),
+        : // On the longest night the cookies glow through the dark.
+          this.add.image(c.x, art.sy(c.y), 'cookie').setDepth(this.options.level.mood === 'solstice' ? 26 : 5),
     );
   }
 
@@ -330,6 +366,9 @@ export class PlayScene extends Phaser.Scene {
       if (ball) image.setPosition(ball.x, art.sy(ball.y)).setRotation(-ball.rotation);
     });
 
+    this.drawElfBalls();
+    this.drawGusts();
+
     const body = state.dog.body;
     // Place the picture by the paws, so it stays put when the dog crawls and
     // its body box gets lower.
@@ -346,6 +385,11 @@ export class PlayScene extends Phaser.Scene {
     const blink = state.grace > 0 && Math.floor(this.elapsed * 8) % 2 === 0 ? 0.35 : 1;
     this.dog.setAlpha((crawling ? DOG_IN_TUNNEL_ALPHA : 1) * blink);
 
+    if (state.events.includes('knockedOff')) this.puff(body.center.x, art.sy(body.center.y), 10);
+    if (this.darkness) {
+      this.darkness.setPosition(body.center.x - camera.scrollX, art.sy(body.center.y) - camera.scrollY);
+    }
+
     const flagsReached = state.checkpointsReached.filter(Boolean).length + (state.phase === 'finished' ? 1 : 0);
     this.hud.update(state.hearts, state.gingerbread, flagsReached, state.events.includes('heartLost'));
   }
@@ -358,21 +402,23 @@ export class PlayScene extends Phaser.Scene {
   private animateRun(dt: number): { wobble: number } {
     const body = this.state.dog.body;
     const grounded = body.grounded;
+    // Sliding on ice the dog stands still on its feet: no steps, no puffs.
+    const stepping = grounded && !this.state.dog.sliding;
     const moved = this.lastDogX === null ? 0 : Math.max(body.center.x - this.lastDogX, 0);
     this.lastDogX = body.center.x;
     const feetY = art.sy(body.center.y - body.half.y);
 
     const before = Math.floor(this.stride);
-    if (grounded) this.stride += moved / STRIDE;
-    if (grounded && Math.floor(this.stride) !== before) {
+    if (stepping) this.stride += moved / STRIDE;
+    if (stepping && Math.floor(this.stride) !== before) {
       this.puff(body.center.x - 22, feetY, 3);
     }
     if (grounded && !this.wasGrounded) this.puff(body.center.x, feetY, 6);
     this.wasGrounded = grounded;
 
     const phase = this.stride * Math.PI;
-    const lift = grounded ? Math.abs(Math.sin(phase)) : 0;
-    const squash = grounded ? Math.cos(2 * phase) * 0.025 : 0;
+    const lift = stepping ? Math.abs(Math.sin(phase)) : 0;
+    const squash = stepping ? Math.cos(2 * phase) * 0.025 : 0;
     this.dogPicture.y = -2 - lift * STEP_BOUNCE;
     this.dogPicture.setScale(1 + squash, 1 - squash);
 
@@ -389,7 +435,114 @@ export class PlayScene extends Phaser.Scene {
       p.vy += 160 * dt;
       p.image.setAlpha(0.9 * (1 - t)).setScale(1.6 + t * 2.4);
     }
-    return { wobble: grounded ? Math.sin(2 * phase) * 0.03 : 0 };
+    return { wobble: stepping ? Math.sin(2 * phase) * 0.03 : 0 };
+  }
+
+  /** Snowballs in flight from the elves, with their shadows where they will land, and the lumps they leave. */
+  private drawElfBalls(): void {
+    const g = this.elfBalls;
+    g.clear();
+    const { layout, elfTimes } = this.state;
+    layout.elfThrows.forEach((t, i) => {
+      const time = elfTimes[i];
+      if (time === null || time === undefined) return;
+      const progress = time / ELF_FLIGHT_TIME;
+      if (progress >= 1) {
+        art.drawSnowLump(g, t.x);
+        return;
+      }
+      // The shadow darkens and grows as the ball comes down.
+      g.fillStyle(0x51648a, 0.15 + 0.35 * progress);
+      g.fillEllipse(t.x, art.sy(GROUND_TOP - 2), 30 + 40 * progress, 10 + 6 * progress);
+      const ball = elfBallAt(t, progress);
+      const r = ELF_BALL_RADIUS * (0.55 + 0.45 * progress);
+      g.fillStyle(art.SNOW_SHADE, 1);
+      g.fillCircle(ball.x + 2, art.sy(ball.y) + 2, r);
+      g.fillStyle(art.SNOW_WHITE, 1);
+      g.fillCircle(ball.x, art.sy(ball.y), r - 1);
+      g.lineStyle(2, 0x9fb3cc, 1);
+      g.strokeCircle(ball.x, art.sy(ball.y), r);
+      g.lineStyle(0, 0, 0);
+    });
+  }
+
+  /** Streaks of wind blowing across the gust stretches. */
+  private drawGusts(): void {
+    const g = this.gustStreaks;
+    g.clear();
+    const left = this.cameras.main.scrollX;
+    for (const [x0, x1] of this.state.layout.gusts) {
+      if (x1 < left || x0 > left + WORLD_WIDTH) continue;
+      const count = Math.floor((x1 - x0) / GUST_STREAK_SPACING);
+      for (let i = 0; i < count; i++) {
+        // Each streak loops along the stretch at its own height, right to left.
+        const travel = (this.elapsed * GUST_STREAK_SPEED + i * 397) % (x1 - x0);
+        const x = x1 - travel;
+        const y = GROUND_TOP + 30 + ((i * 53) % 360);
+        const length = 70 + ((i * 37) % 90);
+        g.lineStyle(4, 0xffffff, 0.75);
+        g.lineBetween(x, art.sy(y), Math.min(x + length, x1), art.sy(y));
+      }
+    }
+  }
+
+  /** Fog over the blizzard: thin near the dog, thick further ahead. */
+  private createFog(): void {
+    const key = 'fog';
+    if (!this.textures.exists(key)) {
+      const texture = this.textures.createCanvas(key, WORLD_WIDTH, 8)!;
+      const ctx = texture.getContext();
+      const gradient = ctx.createLinearGradient(0, 0, WORLD_WIDTH, 0);
+      gradient.addColorStop(0, 'rgba(235,242,250,0.2)');
+      gradient.addColorStop(0.3, 'rgba(235,242,250,0.05)');
+      gradient.addColorStop(0.55, 'rgba(235,242,250,0.35)');
+      gradient.addColorStop(1, 'rgba(235,242,250,0.75)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, WORLD_WIDTH, 8);
+      texture.refresh();
+    }
+    this.add.image(0, 0, key).setOrigin(0, 0).setDisplaySize(WORLD_WIDTH, WORLD_HEIGHT).setScrollFactor(0).setDepth(25);
+  }
+
+  /** The dark of the longest night, with the dog's headlamp shining ahead. */
+  private createDarkness(): void {
+    const key = 'darkness';
+    const w = WORLD_WIDTH * DARKNESS_SCALE;
+    const h = WORLD_HEIGHT * DARKNESS_SCALE;
+    if (!this.textures.exists(key)) {
+      const texture = this.textures.createCanvas(key, w, h)!;
+      const ctx = texture.getContext();
+      ctx.fillStyle = 'rgba(5,8,24,0.9)';
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'destination-out';
+      const cx = w / 2;
+      const cy = h / 2;
+      // A soft glow round the dog...
+      const glow = ctx.createRadialGradient(cx, cy, 20, cx, cy, 170);
+      glow.addColorStop(0, 'rgba(0,0,0,1)');
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(cx - 170, cy - 170, 340, 340);
+      // ...and a cone of light ahead, fading with distance. Cones of narrowing
+      // width on top of each other soften its edges.
+      const layers = 6;
+      for (let i = 0; i < layers; i++) {
+        const spread = 0.55 - i * 0.06;
+        const cone = ctx.createRadialGradient(cx, cy, 40, cx, cy, HEADLAMP_REACH);
+        cone.addColorStop(0, 'rgba(0,0,0,0.3)');
+        cone.addColorStop(0.55, 'rgba(0,0,0,0.25)');
+        cone.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = cone;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 10);
+        ctx.lineTo(cx + HEADLAMP_REACH * 1.1, cy - 10 - HEADLAMP_REACH * 1.1 * spread);
+        ctx.lineTo(cx + HEADLAMP_REACH * 1.1, cy - 10 + HEADLAMP_REACH * 1.1 * spread);
+        ctx.closePath();
+        ctx.fill();
+      }
+      texture.refresh();
+    }
+    this.darkness = this.add.image(0, 0, key).setScrollFactor(0).setDepth(25);
   }
 
   /** Kick up `count` little clouds of snow at a point on the ground. */
