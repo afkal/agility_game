@@ -20,6 +20,7 @@ import {
   WORLD_HEIGHT,
 } from '../../shared/constants.ts';
 import { type AFrame, type Branch, type Table, aframeApex } from '../../shared/course.ts';
+import type { Mood } from '../../shared/levels/registry.ts';
 import type { Aabb } from '../../shared/physics.ts';
 
 export const SKY = 0x73adeb;
@@ -210,18 +211,6 @@ export function drawSeesawPlank(g: G, from: { x: number; y: number }, to: { x: n
   g.lineStyle(0, 0, 0);
 }
 
-/** A warm candle lantern on a post, for the Lucia evening. */
-export function drawLantern(g: G, x: number): void {
-  rect(g, 0x3a2a22, x - 3, GROUND_TOP, x + 3, GROUND_TOP + 110);
-  g.fillStyle(0xffd27a, 0.25);
-  g.fillCircle(x, sy(GROUND_TOP + 122), 34);
-  g.fillStyle(0xffd27a, 0.45);
-  g.fillCircle(x, sy(GROUND_TOP + 122), 18);
-  rect(g, 0x3a2a22, x - 11, GROUND_TOP + 108, x + 11, GROUND_TOP + 136);
-  rect(g, 0xfff2c4, x - 7, GROUND_TOP + 112, x + 7, GROUND_TOP + 132);
-  circle(g, 0xffb347, x, GROUND_TOP + 124, 4);
-}
-
 /** A small flag for the progress count in the corner of the view. */
 export function drawFlagIcon(g: G, x: number, y: number): void {
   g.fillStyle(TRUNK, 1);
@@ -309,13 +298,18 @@ function starPoints(cx: number, cy: number, r: number): { x: number; y: number }
 }
 
 /**
- * A checkpoint flag on a little pole; gold once the dog has passed it. On
- * Independence Day it is a Finnish flag, with a gold knob once passed.
+ * A checkpoint on a little pole; it changes once the dog has passed it. Most
+ * doors fly a flag that turns gold. On Independence Day it is a Finnish flag
+ * with a gold knob once passed; on Lucia's day a candle lantern that lights up.
  */
-export function drawCheckpoint(g: G, x: number, reached: boolean, finnish = false): void {
+export function drawCheckpoint(g: G, x: number, reached: boolean, mood: Mood = 'christmas'): void {
   g.clear();
+  if (mood === 'lucia') {
+    drawLantern(g, x, reached);
+    return;
+  }
   rect(g, TRUNK, x - 3, GROUND_TOP, x + 3, GROUND_TOP + 96);
-  if (finnish) {
+  if (mood === 'finnish') {
     const top = GROUND_TOP + 92;
     rect(g, SNOW_WHITE, x + 3, top - 30, x + 51, top);
     rect(g, FINNISH_BLUE, x + 3, top - 19, x + 51, top - 11);
@@ -324,6 +318,36 @@ export function drawCheckpoint(g: G, x: number, reached: boolean, finnish = fals
     return;
   }
   triangle(g, reached ? GOLD : PINE_GREEN, x + 3, GROUND_TOP + 88, x + 3, GROUND_TOP + 58, x + 45, GROUND_TOP + 73);
+}
+
+/** A candle lantern on a post, for Lucia's day: dark until the dog passes, then glowing warm. */
+function drawLantern(g: G, x: number, lit: boolean): void {
+  const FRAME = 0x2e2420;
+  const bottom = GROUND_TOP + 100;
+  const top = bottom + 44;
+  const middle = (bottom + top) / 2;
+  rect(g, FRAME, x - 3, GROUND_TOP, x + 3, bottom);
+  if (lit) {
+    g.fillStyle(0xffd27a, 0.2);
+    g.fillCircle(x, sy(middle), 52);
+    g.fillStyle(0xffd27a, 0.35);
+    g.fillCircle(x, sy(middle), 32);
+  }
+  // Frame, glass, a roof and a ring to hang it by.
+  rect(g, FRAME, x - 17, bottom, x + 17, top);
+  rect(g, lit ? 0xfff0bd : 0x4a5370, x - 12, bottom + 5, x + 12, top - 5);
+  rect(g, FRAME, x - 1.5, bottom + 5, x + 1.5, top - 5);
+  triangle(g, FRAME, x - 21, top, x + 21, top, x, top + 14);
+  g.lineStyle(3, FRAME, 1);
+  g.strokeCircle(x, sy(top + 18), 5);
+  g.lineStyle(0, 0, 0);
+  // The candle, burning once lit.
+  rect(g, lit ? SNOW_WHITE : 0xb9bfcc, x - 4, bottom + 6, x + 4, bottom + 20);
+  if (lit) {
+    triangle(g, 0xffb347, x - 4, bottom + 24, x + 4, bottom + 24, x, bottom + 35);
+    circle(g, 0xffb347, x, bottom + 24, 4);
+    circle(g, 0xfff6d5, x, bottom + 25, 2);
+  }
 }
 
 /**

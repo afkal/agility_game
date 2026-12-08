@@ -75,10 +75,6 @@ export class PlayScene extends Phaser.Scene {
   private tilt = 0;
   private seesawPlanks!: Phaser.GameObjects.Graphics;
   private icicleGraphics!: Phaser.GameObjects.Graphics;
-  /** Independence Day: Finnish flags and a paler sky. */
-  private get finnish(): boolean {
-    return this.options.level.mood === 'finnish';
-  }
   private stride = 0;
   private lastDogX: number | null = null;
   private wasGrounded = true;
@@ -240,9 +236,6 @@ export class PlayScene extends Phaser.Scene {
     for (const icicle of layout.fallingIcicles) art.drawEave(chunkAt(icicle.x), icicle.x);
     this.icicleGraphics = this.add.graphics().setDepth(3);
     this.seesawPlanks = this.add.graphics().setDepth(2);
-    if (this.options.level.mood === 'lucia') {
-      for (let x = layout.startX + 400; x < layout.finishX; x += 760) art.drawLantern(chunkAt(x), x);
-    }
     // Tunnels go in front of the dog, which crawls through out of sight.
     const tunnels = this.add.graphics().setDepth(11);
     for (const t of layout.tunnels) art.drawTunnel(tunnels, t.x0, t.x1, t.base);
@@ -252,7 +245,7 @@ export class PlayScene extends Phaser.Scene {
 
     this.checkpointFlags = layout.checkpoints.map((x) => {
       const flag = this.add.graphics().setDepth(2);
-      art.drawCheckpoint(flag, x, false, this.finnish);
+      art.drawCheckpoint(flag, x, false, this.options.level.mood);
       return flag;
     });
     // Cookies inside a tunnel show through it, so the player knows to crawl.
@@ -311,7 +304,7 @@ export class PlayScene extends Phaser.Scene {
       const flag = this.checkpointFlags[i]!;
       if (flag.getData('reached') !== reached) {
         flag.setData('reached', reached);
-        art.drawCheckpoint(flag, state.layout.checkpoints[i]!, reached, this.finnish);
+        art.drawCheckpoint(flag, state.layout.checkpoints[i]!, reached, this.options.level.mood);
       }
     });
     state.cookies.forEach((c, i) => {
