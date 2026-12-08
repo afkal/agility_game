@@ -3,11 +3,9 @@ import { DOG_IDS } from './profiles.ts';
 import { DEFAULT_OUTFIT, ITEMS, NO_PLACEMENT, itemForDay, outfitParts, resolveOutfit, shapesCentre, unlockedItems } from './wardrobe.ts';
 
 describe('wardrobe', () => {
-  it('has one item for each of doors 1 to 23, with a look for every dog', () => {
+  it('has one item for each of doors 1 to 24, with a look for every dog', () => {
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
-    for (let day = 1; day <= 23; day++) expect(itemForDay(day), `door ${day}`).toBeDefined();
-    // Door 24 wins the golden star instead of an item.
-    expect(itemForDay(24)).toBeUndefined();
+    for (let day = 1; day <= 24; day++) expect(itemForDay(day), `door ${day}`).toBeDefined();
     for (const item of ITEMS) {
       for (const dog of DOG_IDS) {
         const look = item.look(dog);

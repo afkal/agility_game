@@ -514,6 +514,27 @@ export class Builder {
     this.ground(end - this.x + 300);
   }
 
+  /**
+   * A high arc of cookies under the northern lights, reached only by jumping
+   * from something raised and taking the second jump at the top: from a
+   * spruce branch, or from the raised end of a seesaw.
+   */
+  auroraArc(from: 'branch' | 'seesaw'): void {
+    const heights = [70, 120, 145, 120, 70];
+    if (from === 'branch') {
+      const branch = { x0: this.x + 150, x1: this.x + 450, top: GROUND_TOP + 150 };
+      this.layout.branches.push(branch);
+      this.cookie(branch.x0 + 60, branch.top + WALK);
+      heights.forEach((h, i) => this.cookie(branch.x0 + 140 + i * 60, branch.top + DOUBLE + h - 160));
+      this.ground(branch.x1 - this.x + 350);
+      return;
+    }
+    const x0 = this.x + 150;
+    this.layout.seesaws.push(x0);
+    heights.forEach((h, i) => this.cookie(x0 + 300 + i * 60, GROUND_TOP + SEESAW_COOKIE_HEIGHT + h - 135));
+    this.ground(x0 + SEESAW_LENGTH - this.x + 450);
+  }
+
   /** Flat ground with two cookies so high in the air that only a second jump reaches them. */
   skyCookies(length: number): void {
     const middle = this.x + length / 2;

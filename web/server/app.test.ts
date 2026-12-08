@@ -95,17 +95,6 @@ describe('calendar', () => {
     expect(body.doors[1].state).toBe('closed');
   });
 
-  it('shows a door whose level is not released yet as coming soon', async () => {
-    const { call } = setup(december(23));
-    const { body } = await call('GET', '/api/calendar');
-    expect(body.doors.slice(20, 24).map((d: { state: string }) => d.state)).toEqual([
-      'open',
-      'coming-soon',
-      'coming-soon',
-      'closed',
-    ]);
-  });
-
   it('keeps every door closed before December', async () => {
     const { call } = setup('2026-11-30T10:00:00Z');
     const { body } = await call('GET', '/api/calendar');

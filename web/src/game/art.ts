@@ -66,6 +66,10 @@ export const DUSK_SKY = 0x3d4a7d;
 export const BLIZZARD_SKY = 0xaab8c8;
 /** The deep blue of the longest night. */
 export const NIGHT_SKY = 0x101a3a;
+/** A clear night sky for the northern lights. */
+export const AURORA_SKY = 0x14244a;
+/** Colours of the northern lights' ribbons. */
+export const AURORA_COLORS = [0x5cf0a8, 0x3fd2d9, 0xb48ce0] as const;
 /** Pale, frosty green for the trees on the hills behind the course. */
 const FROSTED_PINE = 0x5f9c83;
 
@@ -666,4 +670,66 @@ export function drawReindeer(g: G, r: Reindeer): void {
     g.lineBetween(bx + side * 10 + 7, sy(by + 48), bx + side * 30 + 12, sy(by + 66));
   }
   g.lineStyle(0, 0, 0);
+}
+
+const WINDOW_LIGHT = 0xffd36b;
+
+/** A little cottage with a snowy roof and warm lit windows, standing on `baseY`. */
+function drawCottage(g: G, x: number, baseY: number, w: number, h: number, wall: number): void {
+  rect(g, wall, x - w / 2, baseY, x + w / 2, baseY + h);
+  // Roof with snow on top.
+  triangle(g, 0x6b3a2a, x - w / 2 - 14, baseY + h, x + w / 2 + 14, baseY + h, x, baseY + h + h * 0.7);
+  triangle(g, SNOW_WHITE, x - w / 2 - 8, baseY + h + 8, x + w / 2 + 8, baseY + h + 8, x, baseY + h + h * 0.7 + 4);
+  rect(g, 0x6b3a2a, x + w * 0.2, baseY + h + h * 0.25, x + w * 0.32, baseY + h + h * 0.65);
+  rect(g, SNOW_WHITE, x + w * 0.19, baseY + h + h * 0.62, x + w * 0.33, baseY + h + h * 0.68);
+  // Windows and a door.
+  for (const dx of [-0.3, 0.3]) {
+    rect(g, WINDOW_LIGHT, x + w * dx - 11, baseY + h * 0.45, x + w * dx + 11, baseY + h * 0.75);
+    rect(g, wall, x + w * dx - 1.5, baseY + h * 0.45, x + w * dx + 1.5, baseY + h * 0.75);
+  }
+  rect(g, 0x5a3420, x - 10, baseY, x + 10, baseY + h * 0.55);
+}
+
+/** A stretch of village behind the course: cottages with lit windows among snowy spruces. */
+export function drawVillage(g: G): void {
+  g.fillStyle(0xe8f2ff, 1);
+  g.fillEllipse(0, sy(-290), 560, 220);
+  drawCottage(g, -120, -230, 110, 70, 0xc0392b);
+  drawPine(g, -20, -225, 110, true);
+  drawCottage(g, 90, -235, 120, 80, 0xd9a441);
+  drawPine(g, 190, -228, 90, true);
+}
+
+/** Santa's house past the finish: a big red cottage with a wreath on the door and smoke from the chimney. */
+export function drawSantaHouse(g: G, x: number): void {
+  const base = GROUND_TOP;
+  const w = 300;
+  const h = 190;
+  rect(g, 0xb3261e, x - w / 2, base, x + w / 2, base + h);
+  // Log lines.
+  for (let y = base + 24; y < base + h; y += 24) rect(g, 0x8f1d17, x - w / 2, y, x + w / 2, y + 3);
+  triangle(g, 0x5a2f22, x - w / 2 - 30, base + h, x + w / 2 + 30, base + h, x, base + h + 150);
+  triangle(g, SNOW_WHITE, x - w / 2 - 20, base + h + 14, x + w / 2 + 20, base + h + 14, x, base + h + 158);
+  // Chimney and a puff of smoke.
+  rect(g, 0x7a3b2e, x + 70, base + h + 60, x + 105, base + h + 150);
+  rect(g, SNOW_WHITE, x + 66, base + h + 146, x + 109, base + h + 156);
+  g.fillStyle(0xf2f5fa, 0.8);
+  g.fillCircle(x + 92, sy(base + h + 180), 14);
+  g.fillCircle(x + 110, sy(base + h + 205), 18);
+  g.fillCircle(x + 135, sy(base + h + 235), 22);
+  // Door with a wreath, and lit windows.
+  rect(g, 0x5a3420, x - 28, base, x + 28, base + 110);
+  g.lineStyle(7, PINE_GREEN, 1);
+  g.strokeCircle(x, sy(base + 80), 13);
+  g.lineStyle(0, 0, 0);
+  circle(g, CANDY_RED, x, base + 66, 4);
+  for (const dx of [-95, 95]) {
+    rect(g, SNOW_WHITE, x + dx - 34, base + 70, x + dx + 34, base + 138);
+    rect(g, WINDOW_LIGHT, x + dx - 29, base + 75, x + dx + 29, base + 133);
+    rect(g, 0xb3261e, x + dx - 2, base + 75, x + dx + 2, base + 133);
+    rect(g, 0xb3261e, x + dx - 29, base + 102, x + dx + 29, base + 106);
+  }
+  // A string of lights under the eaves.
+  const colors = [CANDY_RED, GOLD, PINE_GREEN, 0x3b6fd8];
+  for (let i = 0; i <= 12; i++) circle(g, colors[i % 4]!, x - w / 2 + (i * w) / 12, base + h - 6, 5);
 }

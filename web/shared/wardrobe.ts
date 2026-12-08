@@ -618,6 +618,22 @@ export const ITEMS: readonly Item[] = [
       };
     },
   },
+  {
+    id: 'golden-star',
+    slot: 'head',
+    day: 24,
+    look: (dog) => ({
+      name: dog === 'alma' ? 'Kimalletähti' : 'Kultainen tähti',
+      shapes: [
+        // A big star on a springy wire above the head, like the one on top of the tree.
+        { t: 'line', p: [27, -38, 23, -50, 31, -60, 27, -70], w: 2.5, c: GOLD },
+        { t: 'circle', x: 27, y: -90, r: 26, c: GOLD, a: 0.25 },
+        star(27, -90, 21, GOLD),
+        star(27, -90, 8, dog === 'alma' ? PINK : WHITE),
+        ...(dog === 'alma' ? [star(2, -100, 4, PINK), star(52, -78, 3.5, WHITE)] : []),
+      ],
+    }),
+  },
 ];
 
 export type Outfit = Partial<Record<Slot, string>>;

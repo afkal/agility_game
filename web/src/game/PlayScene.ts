@@ -99,6 +99,7 @@ export class PlayScene extends Phaser.Scene {
   private elfBalls!: Phaser.GameObjects.Graphics;
   private gustStreaks!: Phaser.GameObjects.Graphics;
   private darkness: Phaser.GameObjects.Image | null = null;
+  private aurora: Phaser.GameObjects.Graphics | null = null;
 
   constructor(options: PlaySceneOptions) {
     super({ key: 'play' });
@@ -113,7 +114,15 @@ export class PlayScene extends Phaser.Scene {
     addWhiteDogTexture(this);
     this.makeTextures();
     const mood = this.options.level.mood;
-    const skies = { finnish: art.FINNISH_SKY, lucia: art.DUSK_SKY, blizzard: art.BLIZZARD_SKY, solstice: art.NIGHT_SKY, christmas: art.SKY };
+    const skies = {
+      finnish: art.FINNISH_SKY,
+      lucia: art.DUSK_SKY,
+      blizzard: art.BLIZZARD_SKY,
+      solstice: art.NIGHT_SKY,
+      aurora: art.AURORA_SKY,
+      village: art.DUSK_SKY,
+      christmas: art.SKY,
+    };
     this.cameras.main.setBackgroundColor(skies[mood ?? 'christmas']);
     this.scale.on('resize', (size: Phaser.Structs.Size) => {
       this.cameras.main.setSize(size.width, size.height);
@@ -210,7 +219,9 @@ export class PlayScene extends Phaser.Scene {
     const layer = (count: number, depth: number, offset: number, near: boolean) => {
       for (let i = 0; i < count; i++) {
         const g = this.add.graphics();
-        art.drawHill(g, near);
+        // On Christmas Eve the near hills are the village the course runs through.
+        if (near && this.options.level.mood === 'village') art.drawVillage(g);
+        else art.drawHill(g, near);
         // Follows the camera up and down, so the hills stay on the ground when the view shows less sky.
         const container = this.add.container(0, 0, [g]).setScrollFactor(0, 1).setDepth(-100 + depth);
         this.backdrops.push({ container, baseX: (i * span) / count + offset, depth, span });
@@ -218,6 +229,27 @@ export class PlayScene extends Phaser.Scene {
     };
     layer(6, 0.15, 0, false);
     layer(5, 0.35, 120, true);
+    if (this.options.level.mood === 'aurora') this.aurora = this.add.graphics().setScrollFactor(0).setDepth(-150);
+  }
+
+  /** Ribbons of northern lights slowly waving across the sky. */
+  private drawAurora(): void {
+    const g = this.aurora;
+    if (!g) return;
+    g.clear();
+    const t = this.elapsed;
+    art.AURORA_COLORS.forEach((color, k) => {
+      for (let x = 0; x < WORLD_WIDTH; x += 12) {
+        const wave = Math.sin(x * 0.004 + t * 0.4 + k * 1.7) * 45 + Math.sin(x * 0.011 - t * 0.7 + k) * 15;
+        const top = 90 + k * 55 + wave;
+        const height = 110 + Math.sin(x * 0.007 + t * 0.5 + k * 2.3) * 50;
+        const glow = 0.12 + 0.08 * Math.sin(x * 0.02 + t * 1.3 + k);
+        g.fillStyle(color, glow);
+        g.fillRect(x, top, 12, height);
+        g.fillStyle(color, glow * 0.6);
+        g.fillRect(x, top + height, 12, height * 0.5);
+      }
+    });
   }
 
   private createCourse(): void {
@@ -281,6 +313,7 @@ export class PlayScene extends Phaser.Scene {
     this.elfBalls = this.add.graphics().setDepth(6);
     this.gustStreaks = this.add.graphics().setDepth(29);
     art.drawFinish(chunkAt(layout.finishX), layout.finishX);
+    if (this.options.level.mood === 'village') art.drawSantaHouse(chunkAt(layout.finishX), layout.finishX + 720);
 
     this.checkpointFlags = layout.checkpoints.map((x) => {
       const flag = this.add.graphics().setDepth(2);
@@ -367,6 +400,7 @@ export class PlayScene extends Phaser.Scene {
     });
 
     this.drawElfBalls();
+    this.drawAurora();
     this.drawGusts();
 
     const body = state.dog.body;

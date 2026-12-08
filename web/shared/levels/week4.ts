@@ -1,0 +1,214 @@
+// The last doors before Christmas:
+//
+//   22  Revontulet: under the northern lights, high arcs of cookies reached
+//       by the second jump from spruce branches and seesaws
+//   23  Aatonaatto: the hardest course, everything so far close together
+//   24  Jouluaatto: a festive run through the village with every obstacle
+//       once, to Santa's house at the finish
+
+import { Builder, type CourseLayout } from '../course.ts';
+import { doorSpeed } from './speed.ts';
+
+export function door22(): CourseLayout {
+  const b = new Builder(22, doorSpeed(22));
+  b.flat(900, true);
+  b.auroraArc('branch');
+  b.hurdle();
+  b.flat(300, true);
+  b.ring();
+  b.flat(300, true);
+  b.auroraArc('seesaw');
+  b.snowman();
+  b.flat(300, true);
+  b.dogWalk(['drift', 'branch']);
+  b.auroraArc('branch');
+  b.gap(120);
+  b.flat(400, true);
+  b.elfThrow();
+  b.flat(300, true);
+  b.branches('ladder');
+  b.calf();
+  b.flat(300, true);
+  b.checkpoint();
+  b.auroraArc('seesaw');
+  b.icePatch(350);
+  b.flat(300, true);
+  b.auroraArc('branch');
+  b.reindeer();
+  b.ring();
+  b.flat(300, true);
+  b.snowballs([220, 480]);
+  b.wideGap();
+  b.flat(400, true);
+  b.auroraArc('branch');
+  b.snowPile();
+  b.hurdle();
+  b.flat(300, true);
+  b.auroraArc('seesaw');
+  b.weave();
+  b.snowman();
+  b.flat(300, true);
+  b.checkpoint();
+  b.branches('climb');
+  b.auroraArc('branch');
+  b.tunnelThenHurdle();
+  b.flat(300, true);
+  b.auroraArc('seesaw');
+  b.calf();
+  b.flat(300, true);
+  b.dogWalk(['branch', 'drift', 'branch'], 1400);
+  b.auroraArc('branch');
+  b.ring();
+  b.flat(300, true);
+  b.skyCookies(600);
+  b.auroraArc('seesaw');
+  b.flat(300, true);
+  b.auroraArc('branch');
+  b.hurdle();
+  b.flat(500, true);
+  b.finish();
+  return b.build();
+}
+
+export function door23(): CourseLayout {
+  const b = new Builder(23, doorSpeed(23));
+  b.flat(900, true);
+  b.hurdle();
+  b.snowman();
+  b.flat(300, true);
+  b.elfThrow(550);
+  b.calf();
+  b.ring();
+  b.flat(300, true);
+  b.dogWalk(['drift', 'branch', 'drift'], 1400);
+  b.icePatch(400, 'snowman');
+  b.flat(300, true);
+  b.snowballs([200, 420, 640]);
+  b.wideGap();
+  b.flat(400, true);
+  b.reindeer();
+  b.calf();
+  b.elfThrow(600);
+  b.hurdle();
+  b.flat(300, true);
+  b.gust(() => {
+    b.gap(110);
+    b.flat(400, true);
+    b.ring();
+    b.hurdle();
+    b.flat(300, true);
+  });
+  b.icicleRow([true, false, true, false]);
+  b.flat(300, true);
+  b.checkpoint();
+  b.seesaw('branch');
+  b.snowPile();
+  b.calf();
+  b.flat(300, true);
+  b.tunnelThenHurdle();
+  b.snowman();
+  b.flat(300, true);
+  b.weave();
+  b.elfThrow(550);
+  b.elfThrow(700);
+  b.ring();
+  b.flat(300, true);
+  b.dogWalk(['branch', 'drift', 'branch', 'drift'], 1800);
+  b.reindeer();
+  b.reindeer();
+  b.calf();
+  b.flat(300, true);
+  b.icePatch(450, 'snowman');
+  b.flat(300, true);
+  b.checkpoint();
+  b.giftMountain();
+  b.elfThrow();
+  b.hurdle();
+  b.flat(300, true);
+  b.gust(() => {
+    b.ring();
+    b.flat(300, true);
+    b.gap(120);
+    b.flat(400, true);
+    b.hurdle();
+    b.flat(300, true);
+  });
+  b.flat(300, true);
+  b.wideGap();
+  b.flat(400, true);
+  b.aframe();
+  b.calf();
+  b.reindeer();
+  b.snowman();
+  b.flat(300, true);
+  b.elfThrow(600);
+  b.ring();
+  b.flat(300, true);
+  b.snowballs([200, 420]);
+  b.hurdle();
+  b.flat(300, true);
+  b.dogWalk(['drift', 'drift', 'branch'], 1400);
+  b.snowman();
+  b.flat(500, true);
+  b.finish();
+  return b.build();
+}
+
+export function door24(): CourseLayout {
+  const b = new Builder(24, doorSpeed(24));
+  b.flat(1200, true);
+  b.hurdle();
+  b.flat(600, true);
+  b.snowman();
+  b.flat(600, true);
+  b.gap(110);
+  b.flat(600, true);
+  b.ring();
+  b.flat(600, true);
+  b.tunnel();
+  b.flat(600, true);
+  b.branches('long');
+  b.flat(300, true);
+  b.table(350, 90);
+  b.flat(600, false);
+  b.snowballs([240]);
+  b.flat(600, true);
+  b.checkpoint();
+  b.seesaw();
+  b.flat(300, true);
+  b.icicleRow([false, true, false]);
+  b.flat(600, true);
+  b.giftMountain();
+  b.flat(600, true);
+  b.aframe();
+  b.flat(600, true);
+  b.wideGap();
+  b.flat(600, true);
+  b.dogWalk(['drift', 'branch']);
+  b.flat(300, true);
+  b.weave();
+  b.flat(300, true);
+  b.icePatch(350);
+  b.flat(600, true);
+  b.checkpoint();
+  b.snowPile();
+  b.flat(300, true);
+  b.elfThrow();
+  b.flat(300, true);
+  b.reindeer();
+  b.flat(300, true);
+  b.calf();
+  b.flat(300, true);
+  b.gust(() => {
+    b.hurdle();
+    b.flat(300, true);
+    b.ring();
+    b.flat(300, true);
+  });
+  b.auroraArc('branch');
+  b.flat(300, true);
+  b.skyCookies(600);
+  b.flat(900, true);
+  b.finish();
+  return b.build();
+}
