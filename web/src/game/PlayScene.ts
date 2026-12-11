@@ -12,6 +12,7 @@ import * as art from './art.ts';
 import { addWhiteDogTexture, dogLook, drawOutfit } from './dogs.ts';
 import { type Outfit, outfitParts } from '../../shared/wardrobe.ts';
 import { Hud } from './hud.ts';
+import { MoodEffects } from './moods.ts';
 import { Snow } from './snow.ts';
 
 export interface PlaySceneOptions {
@@ -52,10 +53,6 @@ const STEP_BOUNCE = 6;
 const PUFF_LIFE = 0.45;
 /** How big an elf far back in the landscape is drawn. */
 const FAR_ELF_SCALE = 0.55;
-/** How far ahead of the dog the headlamp reaches on the longest night. */
-const HEADLAMP_REACH = 600;
-/** The darkness picture is this many times the view, so it covers the view wherever the dog is. */
-const DARKNESS_SCALE = 2;
 /** Gust streaks: how many per stretch of gust, and how fast they blow towards the dog. */
 const GUST_STREAK_SPACING = 70;
 const GUST_STREAK_SPEED = 900;
@@ -101,8 +98,7 @@ export class PlayScene extends Phaser.Scene {
   private elfBalls!: Phaser.GameObjects.Graphics;
   private reindeerGraphics!: Phaser.GameObjects.Graphics;
   private gustStreaks!: Phaser.GameObjects.Graphics;
-  private darkness: Phaser.GameObjects.Image | null = null;
-  private aurora: Phaser.GameObjects.Graphics | null = null;
+  private mood!: MoodEffects;
 
   constructor(options: PlaySceneOptions) {
     super({ key: 'play' });
@@ -138,8 +134,7 @@ export class PlayScene extends Phaser.Scene {
     this.createCourse();
     this.createDog();
     this.snow = new Snow(this, mood === 'blizzard' ? { density: 3, wind: -140 } : {});
-    if (mood === 'blizzard') this.createFog();
-    if (mood === 'solstice') this.createDarkness();
+    this.mood = new MoodEffects(this, mood);
     // The finish counts as the last flag.
     this.hud = new Hud(
       this,
@@ -232,27 +227,6 @@ export class PlayScene extends Phaser.Scene {
     };
     layer(6, 0.15, 0, false);
     layer(5, 0.35, 120, true);
-    if (this.options.level.mood === 'aurora') this.aurora = this.add.graphics().setScrollFactor(0).setDepth(-150);
-  }
-
-  /** Ribbons of northern lights slowly waving across the sky. */
-  private drawAurora(): void {
-    const g = this.aurora;
-    if (!g) return;
-    g.clear();
-    const t = this.elapsed;
-    art.AURORA_COLORS.forEach((color, k) => {
-      for (let x = 0; x < WORLD_WIDTH; x += 12) {
-        const wave = Math.sin(x * 0.004 + t * 0.4 + k * 1.7) * 45 + Math.sin(x * 0.011 - t * 0.7 + k) * 15;
-        const top = 90 + k * 55 + wave;
-        const height = 110 + Math.sin(x * 0.007 + t * 0.5 + k * 2.3) * 50;
-        const glow = 0.12 + 0.08 * Math.sin(x * 0.02 + t * 1.3 + k);
-        g.fillStyle(color, glow);
-        g.fillRect(x, top, 12, height);
-        g.fillStyle(color, glow * 0.6);
-        g.fillRect(x, top + height, 12, height * 0.5);
-      }
-    });
   }
 
   private createCourse(): void {
@@ -420,7 +394,7 @@ export class PlayScene extends Phaser.Scene {
 
     this.drawElfBalls();
     this.drawReindeer();
-    this.drawAurora();
+    this.mood.update(this.elapsed);
     this.drawGusts();
 
     const body = state.dog.body;
@@ -440,9 +414,7 @@ export class PlayScene extends Phaser.Scene {
     this.dog.setAlpha((crawling ? DOG_IN_TUNNEL_ALPHA : 1) * blink);
 
     if (state.events.includes('knockedOff')) this.puff(body.center.x, art.sy(body.center.y), 10);
-    if (this.darkness) {
-      this.darkness.setPosition(body.center.x - camera.scrollX, art.sy(body.center.y) - camera.scrollY);
-    }
+    this.mood.followDog(body.center.x - camera.scrollX, art.sy(body.center.y) - camera.scrollY);
 
     const flagsReached = state.checkpointsReached.filter(Boolean).length + (state.phase === 'finished' ? 1 : 0);
     this.hud.update(state.hearts, state.gingerbread, flagsReached, state.events.includes('heartLost'));
@@ -553,65 +525,6 @@ export class PlayScene extends Phaser.Scene {
         g.lineBetween(x, art.sy(y), Math.min(x + length, x1), art.sy(y));
       }
     }
-  }
-
-  /** Fog over the blizzard: thin near the dog, thick further ahead. */
-  private createFog(): void {
-    const key = 'fog';
-    if (!this.textures.exists(key)) {
-      const texture = this.textures.createCanvas(key, WORLD_WIDTH, 8)!;
-      const ctx = texture.getContext();
-      const gradient = ctx.createLinearGradient(0, 0, WORLD_WIDTH, 0);
-      gradient.addColorStop(0, 'rgba(235,242,250,0.2)');
-      gradient.addColorStop(0.3, 'rgba(235,242,250,0.05)');
-      gradient.addColorStop(0.55, 'rgba(235,242,250,0.35)');
-      gradient.addColorStop(1, 'rgba(235,242,250,0.75)');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, WORLD_WIDTH, 8);
-      texture.refresh();
-    }
-    this.add.image(0, 0, key).setOrigin(0, 0).setDisplaySize(WORLD_WIDTH, WORLD_HEIGHT).setScrollFactor(0).setDepth(25);
-  }
-
-  /** The dark of the longest night, with the dog's headlamp shining ahead. */
-  private createDarkness(): void {
-    const key = 'darkness';
-    const w = WORLD_WIDTH * DARKNESS_SCALE;
-    const h = WORLD_HEIGHT * DARKNESS_SCALE;
-    if (!this.textures.exists(key)) {
-      const texture = this.textures.createCanvas(key, w, h)!;
-      const ctx = texture.getContext();
-      ctx.fillStyle = 'rgba(5,8,24,0.9)';
-      ctx.fillRect(0, 0, w, h);
-      ctx.globalCompositeOperation = 'destination-out';
-      const cx = w / 2;
-      const cy = h / 2;
-      // A soft glow round the dog...
-      const glow = ctx.createRadialGradient(cx, cy, 20, cx, cy, 170);
-      glow.addColorStop(0, 'rgba(0,0,0,1)');
-      glow.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(cx - 170, cy - 170, 340, 340);
-      // ...and a cone of light ahead, fading with distance. Cones of narrowing
-      // width on top of each other soften its edges.
-      const layers = 6;
-      for (let i = 0; i < layers; i++) {
-        const spread = 0.55 - i * 0.06;
-        const cone = ctx.createRadialGradient(cx, cy, 40, cx, cy, HEADLAMP_REACH);
-        cone.addColorStop(0, 'rgba(0,0,0,0.3)');
-        cone.addColorStop(0.55, 'rgba(0,0,0,0.25)');
-        cone.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = cone;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - 10);
-        ctx.lineTo(cx + HEADLAMP_REACH * 1.1, cy - 10 - HEADLAMP_REACH * 1.1 * spread);
-        ctx.lineTo(cx + HEADLAMP_REACH * 1.1, cy - 10 + HEADLAMP_REACH * 1.1 * spread);
-        ctx.closePath();
-        ctx.fill();
-      }
-      texture.refresh();
-    }
-    this.darkness = this.add.image(0, 0, key).setScrollFactor(0).setDepth(25);
   }
 
   /** Kick up `count` little clouds of snow at a point on the ground. */

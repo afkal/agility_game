@@ -24,6 +24,9 @@ function timeAbove(height: number): number {
 describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('level %i', (_day, level) => {
   const layout = level.build();
   const snowmen = layout.snowmen.map((s) => s.x);
+  const gapEdges = gapsOf(layout).flatMap(([a, b]) => [a, b]);
+  /** Where the dog has to jump on plain snow: hurdles, snowmen, rings and the edges of gaps. */
+  const groundJumps = [...layout.hurdles, ...snowmen, ...layout.rings, ...gapEdges];
 
   it('has gaps the dog can fall into and jump over, the wide ones with the second jump', () => {
     const dogWidth = 2 * DOG_HALF_SIZE.x;
@@ -117,10 +120,7 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
 
   it('never asks for a jump under icicles: nothing to jump over there, and no snowball meets the dog there', () => {
     const jumps = [
-      ...layout.hurdles,
-      ...snowmen,
-      ...layout.rings,
-      ...gapsOf(layout).flatMap(([a, b]) => [a, b]),
+      ...groundJumps,
       ...layout.tables.flatMap((t) => [t.x0, t.x1]),
       ...layout.seesaws,
       // Roughly where each snowball meets the dog.
@@ -220,7 +220,7 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
   });
 
   it('leaves room to land between an elf lump and the next thing to jump', () => {
-    const jumps = [...layout.hurdles, ...snowmen, ...layout.rings, ...reindeerMeets, ...gapsOf(layout).flatMap(([a, b]) => [a, b])];
+    const jumps = [...groundJumps, ...reindeerMeets];
     for (const x of lumps) {
       for (const other of [...jumps, ...lumps.filter((l) => l !== x)]) {
         expect(Math.abs(other - x), `lump at ${x} near ${other}`).toBeGreaterThanOrEqual(250);
@@ -229,7 +229,7 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
   });
 
   it('lets the dog jump each running reindeer, on clear snow all the way it runs', () => {
-    const jumps = [...layout.hurdles, ...snowmen, ...layout.rings, ...lumps, ...gapsOf(layout).flatMap(([a, b]) => [a, b])];
+    const jumps = [...groundJumps, ...lumps];
     layout.reindeer.forEach((r, i) => {
       const meet = reindeerMeets[i]!;
       // The reindeer comes towards the dog, so a jump clears it sooner than a still obstacle.
