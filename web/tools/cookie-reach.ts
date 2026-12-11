@@ -8,8 +8,13 @@
  * snapshots a little before the cookie) until one collects it without losing
  * a heart first. Cookies no plan reaches are reported.
  *
+ * Running along a tunnel's roof is a fair way only past a tunnel with no
+ * cookies inside: the player cannot take both the roof and the tunnel, so
+ * there the bot stays off the roof.
+ *
  * Usage: npm run check:cookies [-- day ...]. It takes a few minutes for all doors.
  */
+import { type CourseLayout, tunnelRoof } from '../shared/course.ts';
 import { type GameState, newGame, update } from '../shared/game.ts';
 import { LEVELS } from '../shared/levels/registry.ts';
 
@@ -20,9 +25,29 @@ function clone(state: GameState): GameState {
   return { ...structuredClone(rest), layout } as GameState;
 }
 
+/** Roofs of the tunnels with cookies inside, which the bot may not run along. */
+const closedRoofs = new WeakMap<CourseLayout, ReturnType<typeof tunnelRoof>[]>();
+
+function roofsOff(layout: CourseLayout) {
+  let roofs = closedRoofs.get(layout);
+  if (!roofs) {
+    roofs = layout.tunnels
+      .map(tunnelRoof)
+      .filter((roof) => layout.cookies.some((c) => c.x >= roof.min.x && c.x <= roof.max.x && c.y < roof.min.y));
+    closedRoofs.set(layout, roofs);
+  }
+  return roofs;
+}
+
 /** Whether something went wrong for the bot in the latest update. */
 function failed(state: GameState): boolean {
-  return state.events.includes('heartLost') || state.events.includes('knockedOff') || state.phase === 'over';
+  if (state.events.includes('heartLost') || state.events.includes('knockedOff') || state.phase === 'over') return true;
+  const { body } = state.dog;
+  const feet = body.center.y - body.half.y;
+  return (
+    body.grounded &&
+    roofsOff(state.layout).some((r) => body.center.x >= r.min.x && body.center.x <= r.max.x && Math.abs(feet - r.max.y) < 2)
+  );
 }
 
 /**

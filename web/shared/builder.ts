@@ -546,7 +546,7 @@ export class Builder {
   /** A tunnel with a hurdle right after it: the jump has to come the moment the dog is out. */
   tunnelThenHurdle(length = 360): void {
     this.tunnel(length, 0);
-    this.hurdle();
+    this.hurdle(true);
   }
 
   /**
@@ -572,11 +572,13 @@ export class Builder {
    * early jump stretched over the bar, past it for a late jump, or one just
    * after the landing for a quick new jump.
    */
-  hurdle(): void {
+  hurdle(afterTunnel = false): void {
     const x = this.x + 200;
     this.layout.hurdles.push(x);
     const mid = x + HURDLE_WIDTH / 2;
-    const spot = this.vary(this.pick(['above', 'before', 'after', 'landing'] as const), ['arc', 'stack', 'vee', 'rowLow'] as const);
+    // Right after a tunnel the dog comes out crawling, so nothing high waits just past the mouth.
+    const extra = afterTunnel ? (['arc', 'rowLow'] as const) : (['arc', 'stack', 'vee', 'rowLow'] as const);
+    const spot = this.vary(this.pick(['above', 'before', 'after', 'landing'] as const), extra);
     if (spot === 'above') this.cookie(mid, GROUND_TOP + DOUBLE);
     else if (spot === 'before') this.cookie(mid - 120, GROUND_TOP + JUMP);
     else if (spot === 'after') this.cookie(mid + 110, GROUND_TOP + HIGH);
