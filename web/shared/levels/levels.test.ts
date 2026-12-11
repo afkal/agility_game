@@ -54,9 +54,20 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
 
   it('has every step up lower than a jump', () => {
     for (const table of layout.tables) {
-      // The surface just before the table is what the dog jumps from.
-      const before = surfaceAt(layout, table.x0 - 1) ?? GROUND_TOP;
+      // The surface just before the table is what the dog jumps from; across
+      // an alley, the roof on the other side of it.
+      let from = table.x0 - 1;
+      while (surfaceAt(layout, from) === null && from > table.x0 - 300) from -= 5;
+      const before = surfaceAt(layout, from) ?? GROUND_TOP;
       expect(table.top - before, `table at ${table.x0}`).toBeLessThanOrEqual(jumpHeight - 2 * MARGIN);
+    }
+  });
+
+  it('has snowmen on roofs with room to run up and land around them', () => {
+    for (const { x, base } of layout.raisedSnowmen) {
+      for (let probe = x - 130; probe <= x + SNOWMAN_WIDTH + 130; probe += 10) {
+        expect(surfaceAt(layout, probe), `snowman on a roof at ${x}`).toBe(base);
+      }
     }
   });
 

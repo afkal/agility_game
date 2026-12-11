@@ -15,6 +15,7 @@ export function flatCourse(length: number, extra: Partial<CourseLayout> = {}): C
     ground: [[-1_000, length]],
     hurdles: [],
     snowmen: [],
+    raisedSnowmen: [],
     branches: [],
     tunnels: [],
     rings: [],

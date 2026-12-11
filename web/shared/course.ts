@@ -38,6 +38,17 @@ export interface Table {
   x0: number;
   x1: number;
   top: number;
+  /** How it looks: a gift box (the default), a house to run along the roof of, or a chimney on a roof. */
+  look?: 'house' | 'chimney';
+}
+
+/** One house of a rooftop run: its size, the alley before it and what stands on its roof. */
+export interface RoofHouse {
+  width: number;
+  height: number;
+  /** Width of the alley before it, a gap to fall into; none for the first house. */
+  alley?: number;
+  on?: 'chimney' | 'snowman';
 }
 
 export interface Tunnel {
@@ -104,6 +115,8 @@ export interface CourseLayout {
   hurdles: number[];
   /** Left x of each snowman: no collision, but touching one costs a heart. */
   snowmen: number[];
+  /** Snowmen standing up on a roof, `base` being the roof top. */
+  raisedSnowmen: { x: number; base: number }[];
   /** Snowy spruce branches in the air: land on them from above, pass under or jump up through them. */
   branches: Branch[];
   /** Tunnels the dog crawls through by itself, as long as it reaches the mouth on the ground. */
@@ -157,8 +170,8 @@ export function hurdleBox(x: number): Aabb {
   return { min: { x, y: GROUND_TOP }, max: { x: x + HURDLE_WIDTH, y: GROUND_TOP + HURDLE_HEIGHT } };
 }
 
-export function snowmanBox(x: number): Aabb {
-  return { min: { x, y: GROUND_TOP }, max: { x: x + SNOWMAN_WIDTH, y: GROUND_TOP + SNOWMAN_HEIGHT } };
+export function snowmanBox(x: number, base = GROUND_TOP): Aabb {
+  return { min: { x, y: base }, max: { x: x + SNOWMAN_WIDTH, y: base + SNOWMAN_HEIGHT } };
 }
 
 /** The tunnel's solid roof: low enough that only a crawling dog fits under it. */
@@ -368,6 +381,9 @@ const SHAPES = {
 } as const satisfies Record<string, readonly (readonly [number, number])[]>;
 type ShapeName = keyof typeof SHAPES;
 
+/** How far a chimney stands up from its roof. */
+const CHIMNEY_HEIGHT = 55;
+
 /** No cookie is closer than this to the start. */
 const EMPTY_START = 300;
 
@@ -411,6 +427,7 @@ export class Builder {
     ground: [],
     hurdles: [],
     snowmen: [],
+    raisedSnowmen: [],
     branches: [],
     tunnels: [],
     rings: [],
@@ -799,6 +816,50 @@ export class Builder {
       this.shape('pairHigh', summit.x0 + 150, summit.top - 30);
     }
     this.ground(from - this.x + 450);
+  }
+
+  /**
+   * A run along the roofs of houses of different heights, with alleys
+   * between them to jump across: falling into one costs a heart. Chimneys
+   * stand on some roofs to jump over or onto, and snowmen on others. The
+   * cookies sit along a roof, in an arc over an alley, or high above a
+   * chimney or a snowman for the second jump.
+   */
+  roofs(houses: RoofHouse[]): void {
+    let x = this.x + 150;
+    let previousTop = GROUND_TOP;
+    for (const house of houses) {
+      if (house.alley) {
+        this.ground(x - this.x);
+        // An arc over the alley, following the jump across, now and then.
+        if (this.pick([true, false, false])) {
+          this.shape('arc', x + Math.min(house.alley / 2, 70), previousTop);
+        }
+        this.x += house.alley;
+        x += house.alley;
+      }
+      const top = GROUND_TOP + house.height;
+      this.layout.tables.push({ x0: x, x1: x + house.width, top, look: 'house' });
+      const mid = x + house.width / 2;
+      if (house.on === 'chimney') {
+        this.layout.tables.push({ x0: mid - 20, x1: mid + 20, top: top + CHIMNEY_HEIGHT, look: 'chimney' });
+      } else if (house.on === 'snowman') {
+        this.layout.raisedSnowmen.push({ x: mid - SNOWMAN_WIDTH / 2, base: top });
+      }
+      const spot = this.pick(['row', 'high', 'none'] as const);
+      if (spot === 'row') {
+        for (let cx = x + 50; cx < x + house.width - 30; cx += 70) {
+          if (!house.on || Math.abs(cx - mid) > 90) this.cookie(cx, top + WALK);
+        }
+      } else if (spot === 'high') {
+        // Over the thing on the roof, or high over a bare one for the second jump.
+        const lift = house.on === 'chimney' ? CHIMNEY_HEIGHT + JUMP : house.on === 'snowman' ? SNOWMAN_HEIGHT + 150 : DOUBLE - 20;
+        this.cookie(mid + 30, top + lift);
+      }
+      previousTop = top;
+      x += house.width;
+    }
+    this.ground(x - this.x + 300);
   }
 
   /** A tunnel with a hurdle right after it: the jump has to come the moment the dog is out. */

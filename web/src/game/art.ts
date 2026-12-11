@@ -120,9 +120,8 @@ export function drawHurdle(g: G, b: Aabb): void {
 }
 
 /** A snowman with a carrot nose, a red scarf and a top hat, standing on the course. */
-export function drawSnowman(g: G, x: number, width: number, height: number): void {
+export function drawSnowman(g: G, x: number, width: number, height: number, base = GROUND_TOP): void {
   const cx = x + width / 2;
-  const base = GROUND_TOP;
   const bottom = width * 0.48;
   const middle = width * 0.36;
   const head = width * 0.27;
@@ -244,6 +243,8 @@ export function drawFlagIcon(g: G, x: number, y: number): void {
 
 /** Agility tables are giant Christmas presents with snow on top. */
 export function drawTable(g: G, t: Table): void {
+  if (t.look === 'house') return drawHouse(g, t);
+  if (t.look === 'chimney') return drawChimney(g, t);
   const cx = (t.x0 + t.x1) / 2;
   rect(g, CANDY_RED, t.x0, GROUND_TOP, t.x1, t.top);
   rect(g, GOLD, cx - 9, GROUND_TOP, cx + 9, t.top);
@@ -251,6 +252,54 @@ export function drawTable(g: G, t: Table): void {
   rect(g, SNOW_WHITE, t.x0 - 4, t.top - 8, t.x1 + 4, t.top + 2);
   g.fillStyle(GOLD, 1);
   for (const dx of [-16, 16]) g.fillEllipse(cx + dx, sy(t.top + 7), 32, 18);
+}
+
+const HOUSE_RED = 0xa8322d;
+const HOUSE_TRIM = 0xf3ead8;
+const BRICK = 0x9c4a36;
+
+/** A red wooden house with lit windows and a thick layer of snow on its flat roof, to run along. */
+function drawHouse(g: G, t: Table): void {
+  const width = t.x1 - t.x0;
+  rect(g, HOUSE_RED, t.x0, GROUND_TOP, t.x1, t.top - 14);
+  // Board lines.
+  g.lineStyle(1, 0x7d2420, 0.6);
+  for (let x = t.x0 + 14; x < t.x1 - 4; x += 14) g.lineBetween(x, sy(GROUND_TOP), x, sy(t.top - 14));
+  g.lineStyle(0, 0, 0);
+  // White corner boards and eaves.
+  rect(g, HOUSE_TRIM, t.x0, GROUND_TOP, t.x0 + 6, t.top - 14);
+  rect(g, HOUSE_TRIM, t.x1 - 6, GROUND_TOP, t.x1, t.top - 14);
+  rect(g, HOUSE_TRIM, t.x0 - 6, t.top - 22, t.x1 + 6, t.top - 12);
+  // Windows, a row for each floor.
+  const floors = Math.max(1, Math.floor((t.top - GROUND_TOP - 40) / 90));
+  const across = Math.max(1, Math.floor(width / 90));
+  for (let f = 0; f < floors; f++) {
+    const y = GROUND_TOP + 40 + f * 90;
+    for (let i = 0; i < across; i++) {
+      const wx = t.x0 + (width / across) * (i + 0.5);
+      rect(g, HOUSE_TRIM, wx - 17, y - 3, wx + 17, y + 45);
+      rect(g, WINDOW_LIGHT, wx - 13, y + 1, wx + 13, y + 41);
+      rect(g, HOUSE_TRIM, wx - 1.5, y + 1, wx + 1.5, y + 41);
+      rect(g, HOUSE_TRIM, wx - 13, y + 19, wx + 13, y + 22);
+    }
+  }
+  // Snow on the roof, a little rounded and hanging over the edges.
+  rect(g, SNOW_WHITE, t.x0 - 8, t.top - 12, t.x1 + 8, t.top + 4);
+  g.fillStyle(SNOW_WHITE, 1);
+  g.fillEllipse(t.x0 - 6, sy(t.top - 10), 16, 12);
+  g.fillEllipse(t.x1 + 6, sy(t.top - 10), 16, 12);
+}
+
+/** A brick chimney with a snow cap and a wisp of smoke. */
+function drawChimney(g: G, t: Table): void {
+  rect(g, BRICK, t.x0, t.top - 60, t.x1, t.top - 6);
+  g.lineStyle(1, 0x6e3122, 0.7);
+  for (let y = t.top - 50; y < t.top - 6; y += 10) g.lineBetween(t.x0, sy(y), t.x1, sy(y));
+  g.lineStyle(0, 0, 0);
+  rect(g, 0x5a2a1d, t.x0 - 3, t.top - 10, t.x1 + 3, t.top - 4);
+  rect(g, SNOW_WHITE, t.x0 - 5, t.top - 6, t.x1 + 5, t.top + 3);
+  g.fillStyle(0xe6ecf3, 0.55);
+  for (const [dx, dy, r] of [[6, 18, 8], [14, 32, 10], [24, 48, 12]] as const) g.fillCircle(t.x0 + 20 + dx, sy(t.top + dy), r);
 }
 
 /** Candy-striped chevrons. */

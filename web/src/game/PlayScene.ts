@@ -292,6 +292,10 @@ export class PlayScene extends Phaser.Scene {
     const tunnels = this.add.graphics().setDepth(11);
     for (const t of layout.tunnels) art.drawTunnel(tunnels, t.x0, t.x1, t.base);
     for (const t of layout.tables) art.drawTable(chunkAt(t.x0), t);
+    for (const { x, base } of layout.raisedSnowmen) {
+      const w = SNOWMAN_WIDTH * SNOWMAN_LOOK_SCALE;
+      art.drawSnowman(chunkAt(x), x + SNOWMAN_WIDTH / 2 - w / 2, w, SNOWMAN_HEIGHT * SNOWMAN_LOOK_SCALE, base);
+    }
     for (const a of layout.aframes) art.drawAFrame(chunkAt(a.x0), a);
     for (const [x0, x1] of layout.ice) art.drawIce(chunkAt(x0), x0, x1);
     for (const pile of layout.snowPiles) art.drawSnowPile(chunkAt(pile.x0), pile);

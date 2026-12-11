@@ -2,7 +2,8 @@
 //
 //   22  Revontulet: under the northern lights, high arcs of cookies reached
 //       by the second jump from spruce branches and seesaws
-//   23  Aatonaatto: the hardest course, everything so far close together
+//   23  Aatonaatto: the hardest course, everything so far close together,
+//       with three rooftop runs across alleys, over chimneys and snowmen
 //   24  Jouluaatto: a festive run through the village with every obstacle
 //       once, to Santa's house at the finish
 
@@ -80,7 +81,13 @@ export function door23(): CourseLayout {
   b.reindeer(210);
   b.ring();
   b.flat(300, true);
-  b.dogWalk(['gift', 'pair', 'gift'], 1400);
+  b.roofs([
+    { width: 300, height: 110 },
+    { alley: 130, width: 260, height: 200, on: 'chimney' },
+    { alley: 140, width: 320, height: 150, on: 'snowman' },
+    { alley: 150, width: 280, height: 250 },
+    { alley: 120, width: 300, height: 180, on: 'chimney' },
+  ]);
   b.icePatch(400, 'snowman');
   b.flat(300, true);
   b.snowballs([200, 420, 640]);
@@ -101,11 +108,16 @@ export function door23(): CourseLayout {
   b.icicleRow([true, false, true, false]);
   b.flat(300, true);
   b.checkpoint();
-  b.seesaw('branch');
-  b.snowPile();
+  b.roofs([
+    { width: 280, height: 120 },
+    { alley: 120, width: 240, height: 230 },
+    { alley: 150, width: 300, height: 330, on: 'snowman' },
+    { alley: 170, width: 260, height: 230, on: 'chimney' },
+    { alley: 140, width: 300, height: 300 },
+    { alley: 200, width: 300, height: 160 },
+  ]);
   b.reindeer(190);
   b.flat(300, true);
-  b.tunnelThenHurdle();
   b.snowman();
   b.flat(300, true);
   b.weave();
@@ -120,9 +132,14 @@ export function door23(): CourseLayout {
   b.icePatch(450, 'snowman');
   b.flat(300, true);
   b.checkpoint();
-  b.giftMountain();
-  b.elfThrow();
-  b.hurdle();
+  b.roofs([
+    { width: 260, height: 130 },
+    { alley: 140, width: 300, height: 220, on: 'chimney' },
+    { alley: 120, width: 260, height: 300 },
+    { alley: 160, width: 340, height: 200, on: 'snowman' },
+    { alley: 150, width: 280, height: 280, on: 'chimney' },
+    { alley: 180, width: 300, height: 140 },
+  ]);
   b.flat(300, true);
   b.gust(() => {
     b.ring();
