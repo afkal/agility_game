@@ -437,6 +437,8 @@ export class Builder {
    */
   private readonly variety: () => number;
   private readonly varied: boolean;
+  /** How many gift mountains the course has had, from a random first shape. */
+  private mountains: number | undefined;
 
   /** The door's fixed speed, which decides how far a jump carries. */
   private readonly speed: number;
@@ -756,21 +758,44 @@ export class Builder {
   }
 
   /**
-   * A mountain of gift boxes stepping up to a treasure of cookies on top, and
-   * a step back down. Every step is within one jump of the one below.
+   * A mountain of gift boxes stepping up to a treasure of cookies, and back
+   * down. Each one on a course takes the next of a few shapes, and its
+   * cookies sit differently: along the top, over each step, in an arc or a
+   * high pair above the summit. Every step up is within one jump.
    */
   giftMountain(): void {
     const x0 = this.x + 150;
-    const steps = [
-      { from: 0, to: 220, height: 90 },
-      { from: 220, to: 440, height: 175 },
-      { from: 440, to: 720, height: 255 },
-      { from: 720, to: 920, height: 140 },
+    const shapes: [number, number][][] = [
+      // [width, height] of each step, left to right.
+      [[220, 90], [220, 175], [280, 255], [200, 140]],
+      [[180, 100], [160, 190], [200, 110], [180, 200], [160, 100]],
+      [[160, 70], [160, 140], [160, 210], [240, 280], [180, 150]],
+      [[300, 120], [320, 210], [220, 120]],
+      [[160, 85], [160, 170], [180, 255], [160, 170], [160, 85]],
     ];
-    for (const step of steps) this.layout.tables.push({ x0: x0 + step.from, x1: x0 + step.to, top: GROUND_TOP + step.height });
-    for (let x = x0 + 480; x < x0 + 700; x += 70) this.cookie(x, GROUND_TOP + 255 + WALK);
-    this.cookie(x0 + 300, GROUND_TOP + 175 + JUMP);
-    this.ground(920 + 150 + 300);
+    if (this.mountains === undefined) this.mountains = Math.floor(this.variety() * shapes.length);
+    const steps = shapes[this.mountains++ % shapes.length]!;
+    let from = x0;
+    const boxes = steps.map(([width, height]) => {
+      const box = { x0: from, x1: from + width, top: GROUND_TOP + height };
+      from += width;
+      return box;
+    });
+    this.layout.tables.push(...boxes);
+    const summit = boxes.reduce((a, b) => (b.top > a.top ? b : a));
+    const mid = (summit.x0 + summit.x1) / 2;
+    const spot = this.pick(['top', 'steps', 'arc', 'high'] as const);
+    if (spot === 'top') {
+      for (let x = summit.x0 + 40; x < summit.x1 - 20; x += 70) this.cookie(x, summit.top + WALK);
+    } else if (spot === 'steps') {
+      for (const box of boxes) if (box !== summit) this.cookie((box.x0 + box.x1) / 2, box.top + JUMP);
+    } else if (spot === 'arc') {
+      this.shape('arc', mid, summit.top);
+    } else {
+      this.cookie(summit.x0 + 50, summit.top + WALK);
+      this.shape('pairHigh', mid, summit.top);
+    }
+    this.ground(from - this.x + 450);
   }
 
   /** A tunnel with a hurdle right after it: the jump has to come the moment the dog is out. */
