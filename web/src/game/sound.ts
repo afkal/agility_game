@@ -1,5 +1,5 @@
 // Christmas Eve sounds, made on the fly with the Web Audio API: sleigh bells,
-// a chime for each cookie, fireworks, and the first line of Jingle Bells
+// a soft note for each cookie, fireworks, and the first line of Jingle Bells
 // (James Lord Pierpont, 1857, in the public domain) for the finale.
 //
 // Browsers only play sound after the player has touched the page, so the
@@ -23,6 +23,13 @@ const JINGLE_BELLS: [number, number][] = [
 ];
 const BEAT = 0.2;
 
+/**
+ * Notes for cookies collected in a row, on a pentatonic scale from the G
+ * below the treble clef's middle: low enough to stay soft, high enough for a
+ * phone's speaker.
+ */
+const PENTATONIC = [392, 440, 523.3, 587.3, 659.3, 784, 880, 1046.5];
+
 type AudioContextClass = typeof AudioContext;
 
 export class ChristmasSounds {
@@ -30,6 +37,9 @@ export class ChristmasSounds {
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   private on: boolean;
+  /** For the cookie notes: when the last one played and how far up the scale a row has climbed. */
+  private lastChime = -Infinity;
+  private chimeStep = 0;
 
   constructor() {
     this.on = readSetting();
@@ -106,10 +116,35 @@ export class ChristmasSounds {
     this.hiss(volume * 0.35, 0.06, 7000, delay);
   }
 
-  /** A little chime for a collected cookie. */
+  /**
+   * A soft, round note for a collected cookie, like a tap on a wooden bell.
+   * Cookies picked up close together climb a pentatonic scale, so a row of
+   * them plays a little tune.
+   */
   chime(): void {
-    this.bell(1318.5, 0.11, 0.5);
-    this.bell(1975.5, 0.07, 0.45, 0.06);
+    const a = this.ready();
+    if (!a) return;
+    if (a.now - this.lastChime > 0.9) this.chimeStep = 0;
+    this.lastChime = a.now;
+    const freq = PENTATONIC[Math.min(this.chimeStep++, PENTATONIC.length - 1)]!;
+    // A pure tone and a quiet octave, softened by a low-pass filter: no shrill partials.
+    const filter = a.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1800;
+    filter.connect(a.out);
+    for (const [ratio, level, length] of [[1, 0.14, 0.32], [2, 0.04, 0.18]] as const) {
+      const osc = a.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * ratio * 1.03, a.now);
+      osc.frequency.exponentialRampToValueAtTime(freq * ratio, a.now + 0.04);
+      const gain = a.ctx.createGain();
+      gain.gain.setValueAtTime(0, a.now);
+      gain.gain.linearRampToValueAtTime(level, a.now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, a.now + length);
+      osc.connect(gain).connect(filter);
+      osc.start(a.now);
+      osc.stop(a.now + length + 0.05);
+    }
   }
 
   /** A firework bursting: a soft thump and a crackling rush. */
