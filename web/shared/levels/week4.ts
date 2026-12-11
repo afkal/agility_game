@@ -7,7 +7,8 @@
 //   24  Jouluaatto: a festive run through the village with every obstacle
 //       once, to Santa's house at the finish
 
-import { Builder, type CourseLayout } from '../course.ts';
+import { Builder } from '../builder.ts';
+import type { CourseLayout } from '../course.ts';
 import { doorSpeed } from './speed.ts';
 
 export function door22(): CourseLayout {

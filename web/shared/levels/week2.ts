@@ -10,7 +10,8 @@
 //   13  Lucian päivä: the week's obstacles on a dusky evening, by lantern light
 //   14  Tonttujen paja: everything so far, densely, snowballs in fours
 
-import { Builder, type CourseLayout } from '../course.ts';
+import { Builder } from '../builder.ts';
+import type { CourseLayout } from '../course.ts';
 import { doorSpeed } from './speed.ts';
 
 export function door8(): CourseLayout {

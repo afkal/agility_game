@@ -1,4 +1,5 @@
-import { Builder, type CourseLayout } from '../course.ts';
+import { Builder } from '../builder.ts';
+import type { CourseLayout } from '../course.ts';
 
 /**
  * The warm-up course for free practice, open all the time: only the basic

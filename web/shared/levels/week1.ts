@@ -10,7 +10,8 @@
 //   7  Piparitalkoot: everything, closer together, snowballs in groups, and
 //      cookies everywhere for the skilled jumper
 
-import { Builder, type CourseLayout } from '../course.ts';
+import { Builder } from '../builder.ts';
+import type { CourseLayout } from '../course.ts';
 import { doorSpeed } from './speed.ts';
 
 export function door1(): CourseLayout {

@@ -14,7 +14,8 @@
 //   21  Talvipäivänseisaus: the longest night, by headlamp, with the week's
 //       obstacles mixed
 
-import { Builder, type CourseLayout } from '../course.ts';
+import { Builder } from '../builder.ts';
+import type { CourseLayout } from '../course.ts';
 import { doorSpeed } from './speed.ts';
 
 export function door15(): CourseLayout {

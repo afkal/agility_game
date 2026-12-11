@@ -252,8 +252,8 @@ function checkHazards(state: GameState, dt: number, previousX: number): boolean 
     });
   const hitSnowman =
     !protectedNow &&
-    [...state.layout.snowmen.map((x) => ({ x, base: GROUND_TOP })), ...state.layout.raisedSnowmen].some(({ x, base }) => {
-      const box = snowmanBox(x, base);
+    state.layout.snowmen.some((snowman) => {
+      const box = snowmanBox(snowman);
       box.min.x += SNOWMAN_HIT_SHRINK;
       box.max.x -= SNOWMAN_HIT_SHRINK;
       return overlaps(box, dogBox);

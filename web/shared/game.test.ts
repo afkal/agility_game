@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COOKIE_RADIUS, DOG_HALF_SIZE, EAVE_BOTTOM, GROUND_TOP, HURDLE_WIDTH, SEESAW_LENGTH, TUNNEL_HEIGHT } from './constants.ts';
-import { Builder, type CourseLayout } from './course.ts';
+import { Builder } from './builder.ts';
+import type { CourseLayout } from './course.ts';
 import { advance, fallingIcicleBox, seesawTip, update } from './game.ts';
 import { score } from './score.ts';
 import { FRAME, atDogHeight, flatCourse, runFor, runUntilHeartLost, startRun, tap } from './test-support.ts';
@@ -188,13 +189,13 @@ describe('hearts and checkpoints', () => {
   });
 
   it('costs a heart for knocking over a snowman', () => {
-    const state = startRun(flatCourse(50_000, { snowmen: [400] }));
+    const state = startRun(flatCourse(50_000, { snowmen: [{ x: 400, base: GROUND_TOP }] }));
     runUntilHeartLost(state, 4);
     expect(state.hearts).toBe(2);
   });
 
   it('costs nothing for jumping clear over a snowman', () => {
-    const state = startRun(flatCourse(50_000, { snowmen: [400] }));
+    const state = startRun(flatCourse(50_000, { snowmen: [{ x: 400, base: GROUND_TOP }] }));
     // Take off so the dog is at the top of its jump over the snowman.
     const takeOff = 400 - DOG_HALF_SIZE.x - 40;
     while (state.dog.body.center.x < takeOff) update(state, { jump: false }, FRAME);

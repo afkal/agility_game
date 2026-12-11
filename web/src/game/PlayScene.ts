@@ -276,12 +276,6 @@ export class PlayScene extends Phaser.Scene {
     }
     for (const [x0, x1] of gapsOf(layout)) art.drawPond(chunkAt(x0), x0, x1);
     for (const x of layout.hurdles) art.drawHurdle(chunkAt(x), hurdleBox(x));
-    // The snowman is drawn a size bigger than the box that costs a heart, so it
-    // shows well and a near miss stays a miss.
-    for (const x of layout.snowmen) {
-      const w = SNOWMAN_WIDTH * SNOWMAN_LOOK_SCALE;
-      art.drawSnowman(chunkAt(x), x + SNOWMAN_WIDTH / 2 - w / 2, w, SNOWMAN_HEIGHT * SNOWMAN_LOOK_SCALE);
-    }
     for (const branch of layout.branches) art.drawBranch(chunkAt(branch.x0), branch);
     for (const x of layout.rings) art.drawRing(chunkAt(x), x);
     for (const x of layout.seesaws) art.drawSeesawBase(chunkAt(x), x);
@@ -292,7 +286,9 @@ export class PlayScene extends Phaser.Scene {
     const tunnels = this.add.graphics().setDepth(11);
     for (const t of layout.tunnels) art.drawTunnel(tunnels, t.x0, t.x1, t.base);
     for (const t of layout.tables) art.drawTable(chunkAt(t.x0), t);
-    for (const { x, base } of layout.raisedSnowmen) {
+    // Snowmen go after the tables, as some stand on roofs. Each is drawn a size
+    // bigger than the box that costs a heart, so it shows well and a near miss stays a miss.
+    for (const { x, base } of layout.snowmen) {
       const w = SNOWMAN_WIDTH * SNOWMAN_LOOK_SCALE;
       art.drawSnowman(chunkAt(x), x + SNOWMAN_WIDTH / 2 - w / 2, w, SNOWMAN_HEIGHT * SNOWMAN_LOOK_SCALE, base);
     }

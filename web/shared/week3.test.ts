@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { DOG_WALK_HEIGHT, ELF_FLIGHT_TIME, GROUND_TOP, JUMP_VELOCITY, ICE_JUMP_SHARE } from './constants.ts';
-import { Builder, reindeerMeeting } from './course.ts';
+import { Builder } from './builder.ts';
+import { reindeerMeeting } from './course.ts';
 import { update } from './game.ts';
 import { homeX } from './player.ts';
 import { FRAME, flatCourse, runFor, startRun, tap } from './test-support.ts';

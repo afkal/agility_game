@@ -23,6 +23,7 @@ function timeAbove(height: number): number {
 
 describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('level %i', (_day, level) => {
   const layout = level.build();
+  const snowmen = layout.snowmen.map((s) => s.x);
 
   it('has gaps the dog can fall into and jump over, the wide ones with the second jump', () => {
     const dogWidth = 2 * DOG_HALF_SIZE.x;
@@ -44,7 +45,7 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
 
   it('has snowmen on flat ground that a jump clears', () => {
     const clearDistance = timeAbove(SNOWMAN_HEIGHT + MARGIN) * level.speed;
-    for (const x of layout.snowmen) {
+    for (const { x } of layout.snowmen.filter((s) => s.base === GROUND_TOP)) {
       expect(clearDistance, `snowman at ${x}`).toBeGreaterThan(2 * DOG_HALF_SIZE.x + SNOWMAN_WIDTH + MARGIN);
       for (const probe of [x - 150, x, x + SNOWMAN_WIDTH + 150]) {
         expect(surfaceAt(layout, probe), `snowman at ${x}`).toBe(GROUND_TOP);
@@ -64,7 +65,7 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
   });
 
   it('has snowmen on roofs with room to run up and land around them', () => {
-    for (const { x, base } of layout.raisedSnowmen) {
+    for (const { x, base } of layout.snowmen.filter((s) => s.base !== GROUND_TOP)) {
       for (let probe = x - 130; probe <= x + SNOWMAN_WIDTH + 130; probe += 10) {
         expect(surfaceAt(layout, probe), `snowman on a roof at ${x}`).toBe(base);
       }
@@ -117,7 +118,7 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
   it('never asks for a jump under icicles: nothing to jump over there, and no snowball meets the dog there', () => {
     const jumps = [
       ...layout.hurdles,
-      ...layout.snowmen,
+      ...snowmen,
       ...layout.rings,
       ...gapsOf(layout).flatMap(([a, b]) => [a, b]),
       ...layout.tables.flatMap((t) => [t.x0, t.x1]),
@@ -158,7 +159,7 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
       for (let probe = x - 300; probe <= x + 100; probe += 20) {
         expect(surfaceAt(layout, probe), `ring at ${x}`).toBe(GROUND_TOP);
       }
-      const others = [...layout.hurdles, ...layout.snowmen, ...layout.rings.filter((r) => r !== x)];
+      const others = [...layout.hurdles, ...snowmen, ...layout.rings.filter((r) => r !== x)];
       for (const o of others) expect(Math.abs(o - x), `ring at ${x}`).toBeGreaterThan(250);
     }
   });
@@ -185,7 +186,7 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
   it('ends after every obstacle and lasts as long as planned', () => {
     const lastObstacle = Math.max(
       ...layout.hurdles,
-      ...layout.snowmen,
+      ...snowmen,
       ...layout.tables.map((t) => t.x1),
       ...layout.aframes.map((a) => a.x0 + 2 * a.halfWidth),
       ...gapsOf(layout).map((g) => g[1]),
@@ -219,7 +220,7 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
   });
 
   it('leaves room to land between an elf lump and the next thing to jump', () => {
-    const jumps = [...layout.hurdles, ...layout.snowmen, ...layout.rings, ...reindeerMeets, ...gapsOf(layout).flatMap(([a, b]) => [a, b])];
+    const jumps = [...layout.hurdles, ...snowmen, ...layout.rings, ...reindeerMeets, ...gapsOf(layout).flatMap(([a, b]) => [a, b])];
     for (const x of lumps) {
       for (const other of [...jumps, ...lumps.filter((l) => l !== x)]) {
         expect(Math.abs(other - x), `lump at ${x} near ${other}`).toBeGreaterThanOrEqual(250);
@@ -228,7 +229,7 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
   });
 
   it('lets the dog jump each running reindeer, on clear snow all the way it runs', () => {
-    const jumps = [...layout.hurdles, ...layout.snowmen, ...layout.rings, ...lumps, ...gapsOf(layout).flatMap(([a, b]) => [a, b])];
+    const jumps = [...layout.hurdles, ...snowmen, ...layout.rings, ...lumps, ...gapsOf(layout).flatMap(([a, b]) => [a, b])];
     layout.reindeer.forEach((r, i) => {
       const meet = reindeerMeets[i]!;
       // The reindeer comes towards the dog, so a jump clears it sooner than a still obstacle.
@@ -271,7 +272,7 @@ describe.each([...LEVELS, WARMUP].map((level) => [level.day, level] as const))('
     const speed = level.speed * GUST_SHARE;
     for (const [a, b] of layout.gusts) {
       const inGust = (x: number) => x >= a - 100 && x <= b;
-      for (const x of [...layout.snowmen, ...lumps, ...reindeerMeets]) {
+      for (const x of [...snowmen, ...lumps, ...reindeerMeets]) {
         expect(inGust(x), `obstacle at ${x} in the gust at ${a}`).toBe(false);
       }
       for (const [g0, g1] of gapsOf(layout).filter(([g0]) => inGust(g0))) {
