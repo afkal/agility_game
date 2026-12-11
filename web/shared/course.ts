@@ -348,6 +348,30 @@ const JUMP = 190;
 const HIGH = 235;
 const DOUBLE = 300;
 
+/**
+ * Small groups of cookies, as offsets from a point on the surface: how far
+ * along and how high above it each cookie floats. Each asks for a different
+ * jump: a single one, a stack for the second jump, an arc to jump through,
+ * a line rising or falling with the jump, a row to run or hop along.
+ */
+const SHAPES = {
+  single: [[0, JUMP + 20]],
+  stack: [[0, JUMP], [0, DOUBLE + 10]],
+  tower: [[0, WALK], [0, JUMP - 10], [0, DOUBLE + 10]],
+  arc: [[-70, 170], [0, HIGH], [70, 170]],
+  wideArc: [[-120, 110], [-60, 190], [0, HIGH], [60, 190], [120, 110]],
+  rise: [[-90, WALK + 30], [0, JUMP - 30], [90, HIGH + 10]],
+  fall: [[-90, HIGH + 10], [0, JUMP - 30], [90, WALK + 30]],
+  vee: [[-70, HIGH], [0, JUMP - 60], [70, HIGH]],
+  rowLow: [[-90, WALK], [0, WALK], [90, WALK]],
+  rowHigh: [[-60, JUMP], [0, JUMP], [60, JUMP]],
+  pairHigh: [[-35, DOUBLE], [35, DOUBLE]],
+} as const satisfies Record<string, readonly (readonly [number, number])[]>;
+type ShapeName = keyof typeof SHAPES;
+
+/** The first door whose cookies are laid out in the varied shapes; earlier doors keep their layouts for fair leaderboards. */
+const FIRST_VARIED_DOOR = 12;
+
 /** A cookie past a raised obstacle floats this high above its top: out of reach from the ground. */
 const RAISED_COOKIE_LIFT = 285;
 
@@ -407,14 +431,37 @@ export class Builder {
     finishX: 0,
   };
   private readonly random: () => number;
+  /**
+   * A second random source for the varied cookie shapes, so the doors laid
+   * out before them draw the same numbers from `random` as they always have.
+   */
+  private readonly variety: () => number;
+  private readonly varied: boolean;
 
   /** The door's fixed speed, which decides how far a jump carries. */
   private readonly speed: number;
 
-  /** `seed` varies where the cookies on flat ground go; each door uses its own. */
+  /** `seed` varies where the cookies go; each door uses its own, its day. */
   constructor(seed = 1, speed = DOOR_ONE_SPEED) {
     this.random = seeded(seed);
+    this.variety = seeded(seed * 7_919 + 17);
+    this.varied = seed >= FIRST_VARIED_DOOR;
     this.speed = speed;
+  }
+
+  /** A group of cookies in `shape` around `x`, measured from the surface at `base`. */
+  private shape(name: ShapeName, x: number, base: number): void {
+    for (const [dx, lift] of SHAPES[name]) this.cookie(x + dx, base + lift);
+  }
+
+  /**
+   * On the varied doors, one of `base` and `extra` picked at random; on the
+   * earlier doors always `base`, so their layouts stay as they were.
+   */
+  private vary<T>(base: T, extra: readonly T[]): T {
+    if (!this.varied) return base;
+    const options = [base, ...extra];
+    return options[Math.floor(this.variety() * options.length)]!;
   }
 
   ground(length: number): void {
@@ -442,8 +489,13 @@ export class Builder {
     if (cookies) {
       for (let x = start + 180; x < start + length - 120; x += 380) {
         const roll = this.random();
-        if (roll < 0.3) {
-          this.cookie(x, GROUND_TOP + JUMP + this.random() * 40);
+        const lift = roll < 0.3 ? this.random() * 40 : 0;
+        if (this.varied && this.variety() < 0.6) {
+          // A shape of its own, or now and then nothing at all.
+          const name = this.vary<ShapeName | 'none'>('none', ['single', 'stack', 'tower', 'arc', 'wideArc', 'rise', 'fall', 'vee', 'rowLow', 'rowHigh', 'pairHigh']);
+          if (name !== 'none') this.shape(name, x, GROUND_TOP);
+        } else if (roll < 0.3) {
+          this.cookie(x, GROUND_TOP + JUMP + lift);
         } else if (roll < 0.5) {
           this.cookie(x, GROUND_TOP + JUMP);
           this.cookie(x, GROUND_TOP + DOUBLE + 10);
@@ -590,6 +642,10 @@ export class Builder {
     this.layout.tunnels.push({ x0, x1 });
     const lift = cookies === 'inside' ? TUNNEL_COOKIE_LIFT : TUNNEL_HEIGHT + WALK;
     for (let x = x0 + 80; x < x1 - 40; x += 110) this.cookie(x, GROUND_TOP + lift);
+    // Now and then one more just before the mouth or just after the far end.
+    const extra = cookies === 'inside' ? this.vary<'none' | 'mouth' | 'out'>('none', ['mouth', 'out']) : 'none';
+    if (extra === 'mouth') this.cookie(x0 - 110, GROUND_TOP + JUMP);
+    if (extra === 'out' && after >= 250) this.cookie(x1 + 140, GROUND_TOP + JUMP + 20);
     this.ground(x1 - this.x + after);
   }
 
@@ -616,6 +672,10 @@ export class Builder {
     const x = this.x + 260;
     this.layout.rings.push(x);
     this.cookie(x, GROUND_TOP + RING_CENTER_HEIGHT);
+    // Sometimes more cookies along the jump through it, before or after the ring.
+    const trail = this.vary<'none' | 'before' | 'after' | 'both'>('none', ['before', 'after', 'both']);
+    if (trail === 'before' || trail === 'both') this.cookie(x - 100, GROUND_TOP + RING_CENTER_HEIGHT - 45);
+    if (trail === 'after' || trail === 'both') this.cookie(x + 100, GROUND_TOP + RING_CENTER_HEIGHT - 45);
     this.ground(500);
   }
 
@@ -626,7 +686,10 @@ export class Builder {
   wideGap(): void {
     const singleJump = (this.speed * 2 * JUMP_VELOCITY) / GRAVITY + 2 * DOG_HALF_SIZE.x;
     const width = Math.ceil(singleJump + WIDE_GAP_EXTRA);
-    this.cookie(this.x + width / 2, GROUND_TOP + DOUBLE);
+    const spot = this.vary<'top' | 'pair' | 'climb'>('top', ['pair', 'climb']);
+    if (spot === 'top') this.cookie(this.x + width / 2, GROUND_TOP + DOUBLE);
+    else if (spot === 'pair') this.shape('pairHigh', this.x + width / 2, GROUND_TOP);
+    else this.shape('rise', this.x + width / 2, GROUND_TOP + 60);
     this.x += width;
   }
 
@@ -670,7 +733,18 @@ export class Builder {
   seesaw(then: 'cookie' | 'branch' | 'none' = 'cookie'): void {
     const x0 = this.x + 150;
     this.layout.seesaws.push(x0);
-    if (then === 'cookie') this.cookie(x0 + 380, GROUND_TOP + SEESAW_COOKIE_HEIGHT);
+    if (then === 'cookie') {
+      const spot = this.vary<'one' | 'pair' | 'arc'>('one', ['pair', 'arc']);
+      if (spot === 'one') this.cookie(x0 + 380, GROUND_TOP + SEESAW_COOKIE_HEIGHT);
+      else if (spot === 'pair') {
+        this.cookie(x0 + 340, GROUND_TOP + SEESAW_COOKIE_HEIGHT);
+        this.cookie(x0 + 420, GROUND_TOP + SEESAW_COOKIE_HEIGHT);
+      } else {
+        this.cookie(x0 + 320, GROUND_TOP + SEESAW_COOKIE_HEIGHT - 50);
+        this.cookie(x0 + 380, GROUND_TOP + SEESAW_COOKIE_HEIGHT);
+        this.cookie(x0 + 440, GROUND_TOP + SEESAW_COOKIE_HEIGHT - 50);
+      }
+    }
     if (then === 'branch') {
       const branch = { x0: x0 + 400, x1: x0 + 700, top: GROUND_TOP + 260 };
       this.layout.branches.push(branch);
@@ -714,10 +788,11 @@ export class Builder {
     const x = this.x + 200;
     const mid = x + SNOWMAN_WIDTH / 2;
     this.layout.snowmen.push(x);
-    const spot = this.pick(['above', 'before', 'after']);
+    const spot = this.vary(this.pick(['above', 'before', 'after'] as const), ['arc', 'rise', 'fall'] as const);
     if (spot === 'above') this.cookie(mid, GROUND_TOP + SNOWMAN_HEIGHT + 200);
     else if (spot === 'before') this.cookie(mid - 110, GROUND_TOP + HIGH);
-    else this.cookie(mid + 130, GROUND_TOP + HIGH);
+    else if (spot === 'after') this.cookie(mid + 130, GROUND_TOP + HIGH);
+    else this.shape(spot, mid, GROUND_TOP + 30);
     this.ground(400);
   }
 
@@ -731,11 +806,15 @@ export class Builder {
     const x = this.x + 200;
     this.layout.hurdles.push(x);
     const mid = x + HURDLE_WIDTH / 2;
-    const spot = this.pick(['above', 'before', 'after', 'landing']);
+    const spot = this.vary(this.pick(['above', 'before', 'after', 'landing'] as const), ['arc', 'stack', 'vee', 'rowLow'] as const);
     if (spot === 'above') this.cookie(mid, GROUND_TOP + DOUBLE);
     else if (spot === 'before') this.cookie(mid - 120, GROUND_TOP + JUMP);
     else if (spot === 'after') this.cookie(mid + 110, GROUND_TOP + HIGH);
-    else this.cookie(mid + 230, GROUND_TOP + JUMP);
+    else if (spot === 'landing') this.cookie(mid + 230, GROUND_TOP + JUMP);
+    else if (spot === 'stack') this.shape('stack', mid - 140, GROUND_TOP);
+    // A row to run along after the landing.
+    else if (spot === 'rowLow') this.shape('rowLow', mid + 250, GROUND_TOP);
+    else this.shape(spot, mid, GROUND_TOP);
     this.ground(400);
   }
 
@@ -758,8 +837,13 @@ export class Builder {
     const x1 = x0 + length;
     const top = GROUND_TOP + height;
     this.layout.tables.push({ x0, x1, top });
-    for (let x = x0 + 110; x < x1 - 60; x += 180) {
-      this.cookie(x, top + JUMP);
+    const spot = this.vary<'jumps' | 'walk' | 'arc' | 'tower'>('jumps', ['walk', 'arc', 'tower']);
+    if (spot === 'jumps') {
+      for (let x = x0 + 110; x < x1 - 60; x += 180) this.cookie(x, top + JUMP);
+    } else if (spot === 'walk') {
+      for (let x = x0 + 70; x < x1 - 40; x += 80) this.cookie(x, top + WALK);
+    } else {
+      this.shape(spot, (x0 + x1) / 2, top);
     }
     this.maybeRaisedCookie(x1, height);
     this.ground(x1 - this.x + 250);
@@ -784,10 +868,11 @@ export class Builder {
    * one, or over the far bank for a long, late jump.
    */
   gap(width: number): void {
-    const spot = this.pick(['middle', 'near', 'far']);
+    const spot = this.vary(this.pick(['middle', 'near', 'far'] as const), ['arc', 'fall'] as const);
     if (spot === 'middle') this.cookie(this.x + width / 2, GROUND_TOP + HIGH);
     else if (spot === 'near') this.cookie(this.x - 40, GROUND_TOP + DOUBLE - 30);
-    else this.cookie(this.x + width + 90, GROUND_TOP + JUMP);
+    else if (spot === 'far') this.cookie(this.x + width + 90, GROUND_TOP + JUMP);
+    else this.shape(spot, this.x + width / 2, GROUND_TOP);
     this.x += width;
   }
 
@@ -799,9 +884,26 @@ export class Builder {
     const aframe: AFrame = { x0: this.x + 150, halfWidth: 300, height: 150 };
     const apex = aframeApex(aframe);
     this.layout.aframes.push(aframe);
-    this.cookie(apex.x, apex.y + JUMP - 20);
-    this.cookie(aframe.x0 + 150, GROUND_TOP + 75 + DOUBLE - 20);
-    this.cookie(apex.x + 150, GROUND_TOP + 75 + DOUBLE - 20);
+    const slope = (dx: number) => GROUND_TOP + (aframe.height * (aframe.halfWidth - Math.abs(dx))) / aframe.halfWidth;
+    const spot = this.vary<'classic' | 'apexArc' | 'climb' | 'launch' | 'down'>('classic', ['apexArc', 'climb', 'launch', 'down']);
+    if (spot === 'classic') {
+      this.cookie(apex.x, apex.y + JUMP - 20);
+      this.cookie(aframe.x0 + 150, GROUND_TOP + 75 + DOUBLE - 20);
+      this.cookie(apex.x + 150, GROUND_TOP + 75 + DOUBLE - 20);
+    } else if (spot === 'apexArc') {
+      // An arc to jump through right at the top.
+      this.shape('arc', apex.x, apex.y);
+    } else if (spot === 'climb') {
+      // A trail to run up, and one to jump for at the top.
+      for (const dx of [-220, -150, -80]) this.cookie(apex.x + dx, slope(dx) + WALK);
+      this.cookie(apex.x + 20, apex.y + JUMP);
+    } else if (spot === 'launch') {
+      // A high pair past the top, for a jump off the top and the second jump.
+      this.shape('pairHigh', apex.x + 140, slope(140));
+    } else {
+      // Hops on the way down.
+      for (const dx of [80, 170, 260]) this.cookie(apex.x + dx, slope(dx) + JUMP - 40);
+    }
     this.ground(2 * aframe.halfWidth + 400);
   }
 
@@ -838,9 +940,14 @@ export class Builder {
       this.cookie(x - 30, top + DOUBLE + 20);
       this.cookie(x + 30, top + DOUBLE + 20);
     }
-    // Cookies between the gifts, which only a dog still up on the plank collects.
-    for (let x = plankX0 + 60; x < plankX1 - 40; x += 110) {
-      if (busy.every((b) => Math.abs(b - x) > 110)) this.cookie(x, top + WALK);
+    // Cookies between the gifts, which only a dog still up on the plank collects:
+    // in a row, bobbing up and down for little hops, or in bunches with gaps.
+    const row = this.vary<'row' | 'bob' | 'bunches'>('row', ['bob', 'bunches']);
+    let n = 0;
+    for (let x = plankX0 + 60; x < plankX1 - 40; x += 110, n++) {
+      if (busy.some((b) => Math.abs(b - x) <= 110)) continue;
+      if (row === 'bunches' && n % 4 === 3) continue;
+      this.cookie(x, top + (row === 'bob' && n % 2 === 1 ? JUMP - 70 : WALK));
     }
     this.ground(x1 - this.x + 300);
   }
@@ -850,7 +957,14 @@ export class Builder {
     const x0 = this.x + 200;
     const x1 = x0 + (poles - 1) * WEAVE_POLE_SPACING;
     this.layout.weaves.push({ x0, x1 });
-    for (let x = x0 + WEAVE_POLE_SPACING / 2; x < x1; x += WEAVE_POLE_SPACING * 2) this.cookie(x, GROUND_TOP + WALK);
+    const spot = this.vary<'every-other' | 'all' | 'wave'>('every-other', ['all', 'wave']);
+    const step = spot === 'every-other' ? WEAVE_POLE_SPACING * 2 : WEAVE_POLE_SPACING;
+    let n = 0;
+    for (let x = x0 + WEAVE_POLE_SPACING / 2; x < x1; x += step, n++) {
+      // A wave rises and sinks over the poles, for a hop now and then.
+      const lift = spot === 'wave' ? WALK + Math.round(Math.sin(n * 0.9) ** 2 * 70) : WALK;
+      this.cookie(x, GROUND_TOP + lift);
+    }
     this.ground(x1 - this.x + 300);
   }
 
@@ -863,7 +977,13 @@ export class Builder {
     const x0 = this.x + 100;
     const x1 = x0 + length;
     this.layout.ice.push([x0, x1]);
-    for (let x = x0 + 120; x < x1 - 60; x += 160) this.cookie(x, GROUND_TOP + WALK);
+    // Low cookies slide into reach; a higher one now and then takes a low hop from the ice.
+    const spot = this.vary<'row' | 'hops' | 'zigzag'>('row', ['hops', 'zigzag']);
+    let n = 0;
+    for (let x = x0 + 120; x < x1 - 60; x += 160, n++) {
+      const hop = spot === 'hops' || (spot === 'zigzag' && n % 2 === 1);
+      this.cookie(x, GROUND_TOP + (hop ? WALK + 45 : WALK));
+    }
     this.ground(x1 - this.x);
     if (then === 'hurdle') this.hurdle();
     else if (then === 'snowman') this.snowman();
@@ -879,7 +999,12 @@ export class Builder {
     const pile = { x0: this.x + 150 };
     this.layout.snowPiles.push(pile);
     const parts = snowPileParts(pile);
-    for (let x = parts.top.min.x + 50; x < parts.top.max.x - 20; x += 70) this.cookie(x, parts.top.max.y + WALK);
+    const spot = this.vary<'row' | 'arc' | 'stack'>('row', ['arc', 'stack']);
+    if (spot === 'row') {
+      for (let x = parts.top.min.x + 50; x < parts.top.max.x - 20; x += 70) this.cookie(x, parts.top.max.y + WALK);
+    } else {
+      this.shape(spot, (parts.top.min.x + parts.top.max.x) / 2, parts.top.max.y);
+    }
     this.cookie(parts.shelf.min.x + 70, parts.shelf.max.y + JUMP);
     this.layout.ice.push([parts.slide.start.x, parts.x1 + 220]);
     this.ground(parts.x1 + 420 - this.x);
@@ -892,8 +1017,16 @@ export class Builder {
   elfThrow(lead = 650): void {
     const x = this.x + 350;
     this.layout.elfThrows.push({ x, from: x - lead, elfX: x + 260, far: false });
-    this.cookie(x, GROUND_TOP + HIGH);
+    this.overLump(x);
     this.ground(550);
+  }
+
+  /** Cookies over a lump of snow an elf's ball leaves: one high, an arc, or one after it. */
+  private overLump(x: number): void {
+    const spot = this.vary<'one' | 'arc' | 'after'>('one', ['arc', 'after']);
+    if (spot === 'one') this.cookie(x, GROUND_TOP + HIGH);
+    else if (spot === 'arc') this.shape('arc', x, GROUND_TOP);
+    else this.cookie(x + 110, GROUND_TOP + JUMP);
   }
 
   /**
@@ -912,7 +1045,7 @@ export class Builder {
       // How far the dog runs while the ball is in the air, plus where it is when the ball lands.
       const lead = flight * this.speed + (late.includes(i) ? 170 : 380);
       this.layout.elfThrows.push({ x, from: x - lead, elfX: middle + (far ? 380 : 220), far });
-      this.cookie(x, GROUND_TOP + HIGH);
+      this.overLump(x);
     }
     this.ground(first + (count - 1) * spacing + 450 - this.x);
   }
@@ -926,7 +1059,9 @@ export class Builder {
     const meet = this.x + 400;
     const x = meet + (REINDEER_START_AHEAD * speed) / (this.speed + speed);
     this.layout.reindeer.push({ x, speed });
-    this.cookie(meet + 40, GROUND_TOP + HIGH);
+    const spot = this.vary<'one' | 'arc' | 'stack'>('one', ['arc', 'stack']);
+    if (spot === 'one') this.cookie(meet + 40, GROUND_TOP + HIGH);
+    else this.shape(spot, meet + 40, GROUND_TOP);
     this.ground(Math.max(x + REINDEER_WIDTH, meet + 450) - this.x);
   }
 
