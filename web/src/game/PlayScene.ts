@@ -14,6 +14,7 @@ import { type Outfit, outfitParts } from '../../shared/wardrobe.ts';
 import { Hud } from './hud.ts';
 import { ChristmasEve, Finale } from './christmasEve.ts';
 import { MoodEffects } from './moods.ts';
+import type { ChristmasSounds } from './sound.ts';
 import { Snow } from './snow.ts';
 
 export interface PlaySceneOptions {
@@ -26,6 +27,8 @@ export interface PlaySceneOptions {
   onFinish: (gingerbread: number, hearts: number) => void;
   /** The last heart is gone; the player decides whether to try again. */
   onGameOver: () => void;
+  /** Sounds, on the doors that have them. */
+  sounds?: ChristmasSounds;
 }
 
 /** Course pictures are drawn in slices this wide, so only nearby ones render. */
@@ -134,12 +137,12 @@ export class PlayScene extends Phaser.Scene {
     });
     this.state = newGame(this.options.level.build(), this.options.level.speed);
 
+    if (mood === 'village') this.christmasEve = new ChristmasEve(this, this.state.layout);
     this.createBackdrop();
     this.createCourse();
     this.createDog();
     this.snow = new Snow(this, mood === 'blizzard' ? { density: 3, wind: -140 } : {});
     this.mood = new MoodEffects(this, mood);
-    if (mood === 'village') this.christmasEve = new ChristmasEve(this, this.state.layout);
     // The finish counts as the last flag.
     this.hud = new Hud(
       this,
@@ -151,12 +154,14 @@ export class PlayScene extends Phaser.Scene {
 
     this.input.on('pointerdown', () => {
       this.jumpQueued = true;
+      this.options.sounds?.unlock();
     });
     const keyboard = this.input.keyboard;
     if (keyboard) {
       keyboard.addCapture('SPACE');
       keyboard.on('keydown-SPACE', () => {
         this.jumpQueued = true;
+        this.options.sounds?.unlock();
       });
     }
   }
@@ -202,11 +207,12 @@ export class PlayScene extends Phaser.Scene {
 
     if (this.state.phase === 'playing' && !this.options.isPaused()) {
       advance(this.state, { jump: this.jumpQueued }, dt);
+      if (this.state.events.includes('cookie')) this.options.sounds?.chime();
       if (this.state.events.includes('finish')) {
         this.celebrate();
         const { gingerbread, hearts } = this.state;
         // On Christmas Eve the result waits for the finale, which a tap skips.
-        if (this.christmasEve) this.finale = new Finale(this, () => this.options.onFinish(gingerbread, hearts));
+        if (this.christmasEve) this.finale = new Finale(this, () => this.options.onFinish(gingerbread, hearts), this.options.sounds);
         else this.options.onFinish(gingerbread, hearts);
       }
       if (this.state.events.includes('gameOver')) this.options.onGameOver();
@@ -237,6 +243,7 @@ export class PlayScene extends Phaser.Scene {
         else art.drawHill(g, near);
         // Follows the camera up and down, so the hills stay on the ground when the view shows less sky.
         const container = this.add.container(0, 0, [g]).setScrollFactor(0, 1).setDepth(-100 + depth);
+        if (near) this.christmasEve?.addVillageElves(this, container);
         this.backdrops.push({ container, baseX: (i * span) / count + offset, depth, span });
       }
     };
@@ -509,6 +516,20 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
+  /** When each reindeer's bells last jingled, in seconds into the run. */
+  private reindeerJingles = new Map<number, number>();
+
+  /** Sleigh bells on a galloping reindeer, `screenX` across the view: louder as it nears the dog. */
+  private jingleReindeer(i: number, screenX: number): void {
+    const sounds = this.options.sounds;
+    if (!sounds || screenX > WORLD_WIDTH || screenX < -100) return;
+    const last = this.reindeerJingles.get(i) ?? -Infinity;
+    if (this.elapsed - last < 0.26) return;
+    this.reindeerJingles.set(i, this.elapsed);
+    const near = 1 - Math.min(Math.abs(screenX - 320) / WORLD_WIDTH, 1);
+    sounds.jingle(0.05 + 0.2 * near);
+  }
+
   /** Reindeer galloping towards the dog. */
   private drawReindeer(): void {
     const g = this.reindeerGraphics;
@@ -519,7 +540,8 @@ export class PlayScene extends Phaser.Scene {
       if (time === null || time === undefined) return;
       const x = reindeerBox(r, time).min.x;
       if (x < left - 150 || x > left + WORLD_WIDTH + 50) return;
-      art.drawRunningReindeer(g, x, (r.speed * time + this.elapsed * 200) * 0.06);
+      art.drawRunningReindeer(g, x, (r.speed * time + this.elapsed * 200) * 0.06, this.christmasEve !== null);
+      this.jingleReindeer(i, x - left);
     });
   }
 

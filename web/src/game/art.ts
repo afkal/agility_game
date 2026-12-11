@@ -667,7 +667,7 @@ export function drawSnowLump(g: G, x: number): void {
  * A reindeer running towards the dog, its left edge at `x`. `phase` turns
  * with the distance it has run and swings its legs in a gallop.
  */
-export function drawRunningReindeer(g: G, x: number, phase: number): void {
+export function drawRunningReindeer(g: G, x: number, phase: number, bells = false): void {
   const base = GROUND_TOP;
   const hip = base + 26;
   // Legs: the far pair darker, each pair swinging opposite to the other.
@@ -722,6 +722,16 @@ export function drawRunningReindeer(g: G, x: number, phase: number): void {
     g.lineBetween(ax + 3, sy(ay + 16), ax + 11, sy(ay + 23));
   }
   g.lineStyle(0, 0, 0);
+  if (bells) {
+    // A red collar with gold sleigh bells round its neck.
+    g.lineStyle(4, CANDY_RED, 1);
+    g.lineBetween(x + 8, sy(base + 50 + bob), x + 28, sy(base + 42 + bob));
+    g.lineStyle(0, 0, 0);
+    for (const [bx, by] of [[x + 13, base + 44], [x + 21, base + 41]] as const) {
+      circle(g, GOLD, bx, by + bob, 4);
+      circle(g, 0x9c7a12, bx, by - 1.5 + bob, 1.2);
+    }
+  }
 }
 
 export const WINDOW_LIGHT = 0xffd36b;

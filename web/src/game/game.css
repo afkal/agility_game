@@ -31,6 +31,11 @@
   z-index: 6;
 }
 
+.game-sound {
+  left: calc(max(12px, env(safe-area-inset-left)) + 54px);
+  font-size: 20px;
+}
+
 .game-rotate {
   display: none;
   position: absolute;

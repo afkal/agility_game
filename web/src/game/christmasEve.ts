@@ -1,12 +1,13 @@
 // Christmas Eve, door 24: life in the village while the dog runs (twinkling
-// stars and the Christmas star, elves peeking from behind cottages, a fox
-// darting past, lamp posts with jingling bells) and the finale at the finish
-// (Santa's sleigh across the sky, fireworks and a Christmas greeting).
+// stars and the Christmas star, elves peeking from behind the village's
+// cottages, a fox darting past) and the finale at the finish (Santa's sleigh
+// across the sky, fireworks and a Christmas greeting).
 
 import Phaser from 'phaser';
 import { GROUND_TOP, WORLD_WIDTH } from '../../shared/constants.ts';
 import type { CourseLayout } from '../../shared/course.ts';
 import * as art from './art.ts';
+import type { ChristmasSounds } from './sound.ts';
 
 type G = Phaser.GameObjects.Graphics;
 
@@ -23,26 +24,33 @@ const SKIN = 0xf2c9a0;
 const FOX = 0xe0722a;
 const COAL = 0x2b2b33;
 
-/** Cottages to peek from: one this far apart along the course. */
-const COTTAGE_SPACING = 1600;
-/** Lamp posts with bells: one this far apart, between the cottages. */
-const LAMP_SPACING = 1600;
-/** Where along the course a fox darts past, as shares of its length. */
-const FOX_SPOTS = [0.17, 0.46, 0.74];
-/** How fast the fox runs, against the dog's direction. */
+/** Where along the course a fox darts past, as shares of its length, and which way it runs. */
+const FOX_RUNS: { share: number; way: -1 | 1 }[] = [
+  { share: 0.17, way: -1 },
+  { share: 0.46, way: 1 },
+  { share: 0.74, way: -1 },
+];
+/** How fast the fox runs over the snow. */
 const FOX_SPEED = 430;
+/** Running the dog's way, the fox has to be faster than the course to cross the view. */
+const FOX_CHASE_SPEED = 620;
 /** How long the finale plays before the result shows, unless the player taps on. */
 export const FINALE_TIME = 7;
+
+/**
+ * Where elves peek from behind the two cottages of a village backdrop
+ * (see `art.drawVillage`), in its own coordinates: up over the first one's
+ * roof, and out from the second one's far wall.
+ */
+const ROOF_PEEK = { x: -112, low: -128, high: -96 };
+const SIDE_PEEK = { y: -192, from: 140, to: 160 };
 
 export class ChristmasEve {
   private readonly sky: G;
   private readonly stars: { x: number; y: number; r: number; speed: number; phase: number }[] = [];
-  private readonly elves: G;
-  private readonly bells: G;
   private readonly fox: G;
-  private readonly cottages: { x: number; side: boolean }[] = [];
-  private readonly lamps: number[] = [];
-  private readonly foxes: { x: number; start: number | null }[];
+  private readonly villageElves: G[] = [];
+  private readonly foxes: { x: number; way: -1 | 1; start: number | null; from: number }[];
 
   constructor(scene: Phaser.Scene, layout: CourseLayout) {
     const random = seeded(24);
@@ -50,22 +58,18 @@ export class ChristmasEve {
       this.stars.push({ x: random() * WORLD_WIDTH, y: 80 + random() * 260, r: 1 + random() * 1.8, speed: 1.5 + random() * 3, phase: random() * 6 });
     }
     this.sky = scene.add.graphics().setScrollFactor(0).setDepth(-140);
-
-    // Behind the course: elves first, so the cottages hide all but their heads.
-    this.elves = scene.add.graphics().setDepth(0.3);
-    const houses = scene.add.graphics().setDepth(0.4);
-    this.bells = scene.add.graphics().setDepth(0.5);
     this.fox = scene.add.graphics().setDepth(0.2).setAlpha(0.95);
-    const walls = [0xc0392b, 0xd9a441, 0x2f6b4f, 0x3d5a9e];
-    for (let x = 900, k = 0; x < layout.finishX - 500; x += COTTAGE_SPACING, k++) {
-      this.cottages.push({ x, side: k % 2 === 1 });
-      art.drawCottage(houses, x, GROUND_TOP, 110, 70, walls[k % walls.length]!);
-    }
-    for (let x = 900 + LAMP_SPACING / 2; x < layout.finishX - 300; x += LAMP_SPACING) {
-      this.lamps.push(x);
-      drawLampPost(houses, x);
-    }
-    this.foxes = FOX_SPOTS.map((share) => ({ x: layout.finishX * share, start: null }));
+    this.foxes = FOX_RUNS.map(({ share, way }) => ({ x: layout.finishX * share, way, start: null, from: 0 }));
+  }
+
+  /**
+   * Elves for one stretch of village backdrop: drawn first in its container,
+   * so its cottages hide all but their heads.
+   */
+  addVillageElves(scene: Phaser.Scene, village: Phaser.GameObjects.Container): void {
+    const g = scene.add.graphics();
+    village.addAt(g, 0);
+    this.villageElves.push(g);
   }
 
   /** A new run: the foxes dart past again. */
@@ -76,8 +80,7 @@ export class ChristmasEve {
   /** Animate the village, `elapsed` seconds into the run, with the view's left edge at `left`. */
   update(elapsed: number, left: number): void {
     this.drawSky(elapsed);
-    this.drawElves(elapsed, left);
-    this.drawBells(elapsed, left);
+    this.drawElves(elapsed);
     this.drawFoxes(elapsed, left);
   }
 
@@ -111,89 +114,35 @@ export class ChristmasEve {
     g.fillCircle(cx, cy, 4);
   }
 
-  /** Elves peeking up over a cottage roof or out from its side now and then. */
-  private drawElves(t: number, left: number): void {
-    const g = this.elves;
-    g.clear();
-    this.cottages.forEach(({ x, side }, k) => {
-      if (x < left - 200 || x > left + WORLD_WIDTH + 200) return;
-      const peek = Math.min(Math.max(Math.sin(t * 1.1 + k * 1.9) * 2.2 - 0.8, 0), 1);
-      if (peek === 0) return;
-      if (side) drawElfHead(g, x + 50 + peek * 22, art.sy(GROUND_TOP + 42), -0.25);
-      else drawElfHead(g, x + 8, art.sy(GROUND_TOP + 108 + peek * 30), 0);
+  /** Elves peeking up over a village roof or out from behind a wall now and then, each in its own time. */
+  private drawElves(t: number): void {
+    this.villageElves.forEach((g, k) => {
+      g.clear();
+      const peek = (phase: number) => Math.min(Math.max(Math.sin(t * 1.1 + phase) * 2.2 - 1, 0), 1);
+      const roof = peek(k * 2.3);
+      if (roof > 0) drawElfHead(g, ROOF_PEEK.x, art.sy(ROOF_PEEK.low + (ROOF_PEEK.high - ROOF_PEEK.low) * roof), 0);
+      const side = peek(k * 1.7 + 3);
+      if (side > 0) drawElfHead(g, SIDE_PEEK.from + (SIDE_PEEK.to - SIDE_PEEK.from) * side, art.sy(SIDE_PEEK.y), -0.25);
     });
   }
 
-  /** Bells on the lamp posts, swinging and ringing. */
-  private drawBells(t: number, left: number): void {
-    const g = this.bells;
-    g.clear();
-    this.lamps.forEach((x, k) => {
-      if (x < left - 100 || x > left + WORLD_WIDTH + 100) return;
-      for (const [dx, offset] of [[-16, 0], [16, 1.3]] as const) {
-        const swing = Math.sin(t * 4 + k + offset) * 0.35;
-        drawBell(g, x + dx, art.sy(GROUND_TOP + 150), swing);
-      }
-    });
-  }
-
-  /** A fox darting along the slope behind the village, the other way from the dog. */
+  /** A fox darting along the slope behind the village: twice towards the dog, once its way, as if the same fox ran back. */
   private drawFoxes(t: number, left: number): void {
     const g = this.fox;
     g.clear();
     for (const fox of this.foxes) {
-      if (fox.start === null && left + WORLD_WIDTH > fox.x) fox.start = t;
+      if (fox.start === null && left + WORLD_WIDTH > fox.x) {
+        fox.start = t;
+        fox.from = fox.way === -1 ? left + WORLD_WIDTH + 150 : left - 150;
+      }
       if (fox.start === null) continue;
       const run = t - fox.start;
-      const x = fox.x + 150 - run * FOX_SPEED;
-      if (x < left - 150) continue;
-      // Up the snowy slope behind the cottages, so it never looks like something on the course.
-      drawFox(g, x, art.sy(GROUND_TOP + 62), run * 18);
+      const x = fox.from + fox.way * run * (fox.way === -1 ? FOX_SPEED : FOX_CHASE_SPEED);
+      if (x < left - 200 || x > left + WORLD_WIDTH + 200) continue;
+      // Up the snowy slope behind the course, so it never looks like something on it.
+      drawFox(g, x, art.sy(GROUND_TOP + 62), run * 18, fox.way);
     }
   }
-}
-
-/** A lamp post with a warm lantern, a red bow and a garland, ready for its bells. */
-function drawLampPost(g: G, x: number): void {
-  const foot = art.sy(GROUND_TOP);
-  g.fillStyle(0x1f2d2a, 1);
-  g.fillRect(x - 4, foot - 175, 8, 175);
-  g.fillRect(x - 12, foot - 8, 24, 8);
-  // Arm and lantern.
-  g.fillRect(x - 22, foot - 178, 44, 5);
-  g.fillStyle(art.WINDOW_LIGHT, 0.25);
-  g.fillCircle(x, foot - 196, 26);
-  g.fillStyle(0x1f2d2a, 1);
-  g.fillRect(x - 11, foot - 212, 22, 4);
-  g.fillStyle(art.WINDOW_LIGHT, 1);
-  g.fillRect(x - 8, foot - 208, 16, 26);
-  g.fillStyle(art.SNOW_WHITE, 1);
-  g.fillRect(x - 13, foot - 216, 26, 5);
-  // A spruce garland and a red bow where the bells hang.
-  g.fillStyle(art.PINE_GREEN, 1);
-  g.fillCircle(x - 8, foot - 168, 7);
-  g.fillCircle(x + 8, foot - 168, 7);
-  g.fillStyle(art.CANDY_RED, 1);
-  g.fillTriangle(x, foot - 166, x - 12, foot - 174, x - 12, foot - 158);
-  g.fillTriangle(x, foot - 166, x + 12, foot - 174, x + 12, foot - 158);
-  g.fillCircle(x, foot - 166, 4);
-}
-
-/** A golden bell hanging from (x, y) in view coordinates, swung by `angle`. */
-function drawBell(g: G, x: number, y: number, angle: number): void {
-  const at = (dx: number, dy: number) => ({ x: x + dx * Math.cos(angle) - dy * Math.sin(angle), y: y + dx * Math.sin(angle) + dy * Math.cos(angle) });
-  const top = at(0, 6);
-  g.lineStyle(2, art.CANDY_RED, 1);
-  g.lineBetween(x, y, top.x, top.y);
-  g.lineStyle(0, 0, 0);
-  g.fillStyle(art.GOLD, 1);
-  g.fillPoints([at(-4, 6), at(4, 6), at(9, 18), at(-9, 18)] as Phaser.Math.Vector2[], true);
-  g.fillStyle(0xd9a520, 1);
-  g.fillRect(at(-10, 18).x, at(-10, 18).y - 1, 20, 3);
-  const clapper = at(Math.sin(angle * 3) * 4, 22);
-  g.fillCircle(clapper.x, clapper.y, 2.5);
-  g.fillStyle(0xffffff, 0.8);
-  g.fillCircle(at(-3, 10).x, at(-3, 10).y, 1.4);
 }
 
 /** An elf's face and red cap, centred at (x, y) in view coordinates, tilted by `tilt`. */
@@ -215,31 +164,33 @@ function drawElfHead(g: G, x: number, y: number, tilt: number): void {
   g.fillCircle(tip.x, tip.y, 4);
 }
 
-/** A running fox facing left, its feet at (x, feet) in view coordinates. */
-function drawFox(g: G, x: number, feet: number, phase: number): void {
+/** A running fox facing `way` (-1 left, 1 right), its feet at (x, feet) in view coordinates. */
+function drawFox(g: G, x: number, feet: number, phase: number, way: -1 | 1): void {
+  // Drawn facing left; facing right mirrors it.
+  const X = (dx: number) => x - way * dx;
   for (const [dx, offset] of [[-14, 0], [-8, Math.PI], [14, Math.PI], [20, 0]] as const) {
     const swing = Math.sin(phase + offset) * 9;
     g.lineStyle(4, 0x3a2418, 1);
-    g.lineBetween(x + dx, feet - 14, x + dx + swing, feet);
+    g.lineBetween(X(dx), feet - 14, X(dx + swing), feet);
   }
   g.lineStyle(0, 0, 0);
   // Bushy tail with a white tip.
   g.fillStyle(FOX, 1);
-  g.fillEllipse(x + 44, feet - 26, 40, 16);
+  g.fillEllipse(X(44), feet - 26, 40, 16);
   g.fillStyle(art.SNOW_WHITE, 1);
-  g.fillCircle(x + 62, feet - 28, 6);
+  g.fillCircle(X(62), feet - 28, 6);
   // Body, white chest, head, ears and snout.
   g.fillStyle(FOX, 1);
-  g.fillEllipse(x + 4, feet - 22, 50, 20);
-  g.fillCircle(x - 22, feet - 32, 10);
-  g.fillTriangle(x - 26, feet - 38, x - 20, feet - 52, x - 15, feet - 38);
-  g.fillTriangle(x - 32, feet - 38, x - 30, feet - 51, x - 24, feet - 40);
-  g.fillTriangle(x - 28, feet - 36, x - 28, feet - 26, x - 44, feet - 29);
+  g.fillEllipse(X(4), feet - 22, 50, 20);
+  g.fillCircle(X(-22), feet - 32, 10);
+  g.fillTriangle(X(-26), feet - 38, X(-20), feet - 52, X(-15), feet - 38);
+  g.fillTriangle(X(-32), feet - 38, X(-30), feet - 51, X(-24), feet - 40);
+  g.fillTriangle(X(-28), feet - 36, X(-28), feet - 26, X(-44), feet - 29);
   g.fillStyle(art.SNOW_WHITE, 1);
-  g.fillEllipse(x - 14, feet - 20, 16, 10);
+  g.fillEllipse(X(-14), feet - 20, 16, 10);
   g.fillStyle(COAL, 1);
-  g.fillCircle(x - 44, feet - 29, 2.2);
-  g.fillCircle(x - 25, feet - 34, 1.6);
+  g.fillCircle(X(-44), feet - 29, 2.2);
+  g.fillCircle(X(-25), feet - 34, 1.6);
 }
 
 /**
@@ -257,8 +208,12 @@ export class Finale {
   private finished = false;
   private readonly done: () => void;
 
-  constructor(scene: Phaser.Scene, done: () => void) {
+  private readonly sounds: ChristmasSounds | undefined;
+
+  constructor(scene: Phaser.Scene, done: () => void, sounds?: ChristmasSounds) {
     this.done = done;
+    this.sounds = sounds;
+    sounds?.finale(FINALE_TIME - 1.5);
     this.g = scene.add.graphics().setScrollFactor(0).setDepth(45);
     this.team = scene.add.graphics().setScrollFactor(0).setDepth(46).setScale(0.6);
     this.greeting = scene.add
@@ -320,6 +275,7 @@ export class Finale {
   }
 
   private burst(): void {
+    this.sounds?.pop(0.25 + Math.random() * 0.25);
     const colors = [art.GOLD, art.CANDY_RED, 0x6fe08a, 0x8fc4ff, 0xffffff, 0xff8fd2];
     const color = colors[Math.floor(Math.random() * colors.length)]!;
     const x = 120 + Math.random() * (WORLD_WIDTH - 240);
@@ -368,7 +324,7 @@ export class Finale {
       g.fillCircle(tx, ty, 4 - i * 0.15);
     }
     // Three reindeer in a row, galloping through the air.
-    for (let i = 0; i < 3; i++) art.drawRunningReindeer(g, i * 105, t * 10 + i);
+    for (let i = 0; i < 3; i++) art.drawRunningReindeer(g, i * 105, t * 10 + i, true);
     // Reins to the sleigh.
     g.lineStyle(2, art.GOLD, 1);
     g.lineBetween(10, ground - 45, local(330) - 10, ground - 50);

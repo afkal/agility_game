@@ -13,6 +13,7 @@ import { dogLook } from './dogs.ts';
 import { PlayScene } from './PlayScene.ts';
 import { enterFullscreen, exitFullscreen, followVisibleViewport, viewHeight } from './viewport.ts';
 import './game.css';
+import { ChristmasSounds } from './sound.ts';
 
 export interface RunResult {
   day: number;
@@ -64,6 +65,23 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
   const countdown = el('div', 'game-countdown');
   countdown.hidden = true;
   root.append(canvasHost, pauseButton, rotate, finish, pauseScreen, countdown);
+  // Christmas Eve has sounds, with a button to turn them off.
+  const sounds = options.level.mood === 'village' ? new ChristmasSounds() : undefined;
+  if (sounds) {
+    const soundButton = el('button', 'game-back game-sound', '');
+    const show = () => {
+      soundButton.textContent = sounds.enabled ? '🔔' : '🔕';
+      soundButton.setAttribute('aria-label', sounds.enabled ? 'Äänet pois' : 'Äänet päälle');
+    };
+    show();
+    soundButton.addEventListener('click', () => {
+      sounds.setEnabled(!sounds.enabled);
+      show();
+    });
+    root.append(soundButton);
+    // Browsers play sound only after a touch, so the first one starts it.
+    root.addEventListener('pointerdown', () => sounds.unlock(), { capture: true });
+  }
   host.replaceChildren(root);
 
   let finishedAt = 0;
@@ -78,6 +96,7 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
       pauseButton.hidden = true;
       showFinish({ day: options.level.day, gingerbread, hearts, score: score(gingerbread, hearts) });
     },
+    sounds,
     onGameOver: () => {
       finishedAt = performance.now();
       pauseButton.hidden = true;
@@ -271,6 +290,7 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     stopFollowing();
     exitFullscreen();
     game.destroy(true);
+    sounds?.close();
     root.remove();
   }
 
