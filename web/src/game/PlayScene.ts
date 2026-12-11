@@ -2,7 +2,7 @@
 // no game rules of its own.
 
 import Phaser from 'phaser';
-import { DOG_HALF_SIZE, ELF_BALL_RADIUS, GROUND_TOP, WEAVE_POLE_SPACING, SEESAW_LENGTH, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
+import { REINDEER_WIDTH, DOG_HALF_SIZE, ELF_BALL_RADIUS, GROUND_TOP, WEAVE_POLE_SPACING, SEESAW_LENGTH, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
 import { dogWalkParts, gapsOf, hurdleBox, reindeerBox, seesawRamp } from '../../shared/course.ts';
 import { type GameState, advance, elfBallAt, elfFlightTime, elfHandHeight, fallingIcicleBox, newGame, seesawTip } from '../../shared/game.ts';
 import type { Level } from '../../shared/levels/registry.ts';
@@ -47,6 +47,8 @@ const MAX_AIR_TILT = 0.45;
 const HEADROOM = 90;
 /** How quickly the view follows the dog up and back down, per second. */
 const CAMERA_RATE = 6;
+/** How much bigger a reindeer is drawn than its hit box. */
+const REINDEER_LOOK_SCALE = 1.35;
 /** How much bigger the snowman is drawn than its hit box. */
 const SNOWMAN_LOOK_SCALE = 1.3;
 /** Distance the dog covers in one running step, for the bounce and snow puffs. */
@@ -539,8 +541,17 @@ export class PlayScene extends Phaser.Scene {
       const time = this.state.reindeerTimes[i];
       if (time === null || time === undefined) return;
       const x = reindeerBox(r, time).min.x;
-      if (x < left - 150 || x > left + WORLD_WIDTH + 50) return;
+      if (x < left - 200 || x > left + WORLD_WIDTH + 80) return;
+      // Drawn bigger than the box that costs a heart, from the middle of its feet,
+      // like the snowman: it shows well and a near miss stays a miss.
+      const feetX = x + REINDEER_WIDTH / 2;
+      const feetY = art.sy(GROUND_TOP);
+      g.save();
+      g.translateCanvas(feetX, feetY);
+      g.scaleCanvas(REINDEER_LOOK_SCALE, REINDEER_LOOK_SCALE);
+      g.translateCanvas(-feetX, -feetY);
       art.drawRunningReindeer(g, x, (r.speed * time + this.elapsed * 200) * 0.06, this.christmasEve !== null);
+      g.restore();
       this.jingleReindeer(i, x - left);
     });
   }
