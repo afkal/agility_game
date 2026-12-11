@@ -576,8 +576,9 @@ export class Builder {
     const x = this.x + 200;
     this.layout.hurdles.push(x);
     const mid = x + HURDLE_WIDTH / 2;
-    // Right after a tunnel the dog comes out crawling, so nothing high waits just past the mouth.
-    const extra = afterTunnel ? (['arc', 'rowLow'] as const) : (['arc', 'stack', 'vee', 'rowLow'] as const);
+    // Right after a tunnel the dog comes out crawling, so the stack, whose top
+    // cookie would wait just past the mouth, becomes an arc over the hurdle.
+    const extra = afterTunnel ? (['arc', 'arc', 'vee', 'rowLow'] as const) : (['arc', 'stack', 'vee', 'rowLow'] as const);
     const spot = this.vary(this.pick(['above', 'before', 'after', 'landing'] as const), extra);
     if (spot === 'above') this.cookie(mid, GROUND_TOP + DOUBLE);
     else if (spot === 'before') this.cookie(mid - 120, GROUND_TOP + JUMP);
