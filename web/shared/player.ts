@@ -18,6 +18,8 @@ import {
   ICE_FRICTION,
   ICE_JUMP_SHARE,
   ICE_SLOWEST,
+  WEAVE_RECOVERY,
+  WEAVE_SLOWEST,
 } from './constants.ts';
 import { within } from './course.ts';
 import { type Body, type Solid, type Vec2, step } from './physics.ts';
@@ -50,6 +52,29 @@ export interface Terrain {
   ice?: readonly [number, number][];
   /** Gusts of headwind as [from x, to x]. */
   gusts?: readonly [number, number][];
+  /** Rows of weave poles. */
+  weaves?: readonly { x0: number; x1: number }[];
+}
+
+/**
+ * How fast the dog moves forward on the terrain it is on: the course speed,
+ * or less while it slides on ice, is held back by a gust in the air, or
+ * winds through weave poles. The view slows down with it, so the dog keeps
+ * its place on the screen and runs on normally afterwards, without having
+ * to catch up.
+ */
+export function paceOf(dog: Dog, speed: number, terrain: Terrain = {}): number {
+  const x = dog.body.center.x;
+  let pace = speed;
+  if (dog.sliding) pace = Math.min(pace, dog.slideSpeed);
+  if (!dog.body.grounded && within(terrain.gusts ?? [], x)) pace = Math.min(pace, speed * GUST_SHARE);
+  for (const w of terrain.weaves ?? []) {
+    if (x < w.x0 || x > w.x1 + WEAVE_RECOVERY) continue;
+    // Slower pole by pole, then quickly back up to speed past the last one.
+    const share = x <= w.x1 ? (x - w.x0) / (w.x1 - w.x0) : 1 - (x - w.x1) / WEAVE_RECOVERY;
+    pace = Math.min(pace, speed * (1 - (1 - WEAVE_SLOWEST) * share));
+  }
+  return pace;
 }
 
 /** How far below and above a floating tunnel's floor the paws may be to slip into its mouth. */
@@ -120,15 +145,12 @@ export function moveDog(
   const behind = homeX(scroll) - dog.body.center.x;
   const catchUp = Math.min(Math.max(behind * CATCH_UP_GAIN, 0), MAX_CATCH_UP_SPEED);
   const toHome = Math.max(behind / dt, 0);
-  const running = Math.min(speed + catchUp, toHome);
+  const running = Math.min(paceOf(dog, speed, terrain) + catchUp, toHome);
   dog.body.velocity.x = running;
 
   crawl(dog, terrain.tunnels ?? []);
   slide(dog, terrain.ice ?? [], speed, running, dt);
-  if (dog.sliding) dog.body.velocity.x = Math.min(dog.slideSpeed, toHome);
-  if (!dog.body.grounded && within(terrain.gusts ?? [], dog.body.center.x)) {
-    dog.body.velocity.x = Math.min(dog.body.velocity.x, speed * GUST_SHARE);
-  }
+  dog.body.velocity.x = Math.min(dog.body.velocity.x, paceOf(dog, speed, terrain) + catchUp, toHome);
 
   if (dog.crawling) {
     // No room to jump inside a tunnel.

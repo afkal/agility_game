@@ -2,9 +2,9 @@
 // no game rules of its own.
 
 import Phaser from 'phaser';
-import { DOG_HALF_SIZE, ELF_BALL_RADIUS, ELF_FLIGHT_TIME, GROUND_TOP, WEAVE_POLE_SPACING, SEESAW_LENGTH, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
-import { dogWalkParts, gapsOf, hurdleBox, seesawRamp } from '../../shared/course.ts';
-import { ELF_OFFSET, type GameState, advance, elfBallAt, fallingIcicleBox, newGame, seesawTip } from '../../shared/game.ts';
+import { DOG_HALF_SIZE, ELF_BALL_RADIUS, GROUND_TOP, WEAVE_POLE_SPACING, SEESAW_LENGTH, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
+import { dogWalkParts, gapsOf, hurdleBox, reindeerBox, seesawRamp } from '../../shared/course.ts';
+import { type GameState, advance, elfBallAt, elfFlightTime, elfHandHeight, fallingIcicleBox, newGame, seesawTip } from '../../shared/game.ts';
 import type { Level } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { leftEdge } from '../../shared/player.ts';
@@ -50,6 +50,8 @@ const STRIDE = 75;
 const STEP_BOUNCE = 6;
 /** How long a puff of kicked-up snow lasts, in seconds. */
 const PUFF_LIFE = 0.45;
+/** How big an elf far back in the landscape is drawn. */
+const FAR_ELF_SCALE = 0.55;
 /** How far ahead of the dog the headlamp reaches on the longest night. */
 const HEADLAMP_REACH = 600;
 /** The darkness picture is this many times the view, so it covers the view wherever the dog is. */
@@ -97,6 +99,7 @@ export class PlayScene extends Phaser.Scene {
   private confetti: { piece: Phaser.GameObjects.Rectangle; vx: number; vy: number; spin: number }[] = [];
   private elapsed = 0;
   private elfBalls!: Phaser.GameObjects.Graphics;
+  private reindeerGraphics!: Phaser.GameObjects.Graphics;
   private gustStreaks!: Phaser.GameObjects.Graphics;
   private darkness: Phaser.GameObjects.Image | null = null;
   private aurora: Phaser.GameObjects.Graphics | null = null;
@@ -292,25 +295,41 @@ export class PlayScene extends Phaser.Scene {
     for (const a of layout.aframes) art.drawAFrame(chunkAt(a.x0), a);
     for (const [x0, x1] of layout.ice) art.drawIce(chunkAt(x0), x0, x1);
     for (const pile of layout.snowPiles) art.drawSnowPile(chunkAt(pile.x0), pile);
-    // The spruces with low branches stand behind the dog walks.
-    for (const x of layout.beamBranches) art.drawBeamBranch(chunkAt(x), x);
     for (const w of layout.dogWalks) art.drawDogWalk(chunkAt(w.x0), w);
     const plankTop = (x: number) => {
       const walk = layout.dogWalks.find((w) => x >= w.plankX0 && x <= w.plankX1);
       return walk ? dogWalkParts(walk).plank.top : GROUND_TOP;
     };
-    for (const x of layout.beamDrifts) art.drawBeamDrift(chunkAt(x), x, plankTop(x));
+    for (const x of layout.beamGifts) art.drawBeamGift(chunkAt(x), x, plankTop(x));
     // Every other weave pole stands in front of the dog, so it seems to wind between them.
     const frontPoles = this.add.graphics().setDepth(11);
     for (const w of layout.weaves) {
       art.drawWeavePoles(chunkAt(w.x0), w.x0, w.x1, WEAVE_POLE_SPACING, false);
       art.drawWeavePoles(frontPoles, w.x0, w.x1, WEAVE_POLE_SPACING, true);
     }
-    for (const r of layout.reindeer) art.drawReindeer(chunkAt(r.x), r);
     // Elves stand on snowbanks behind the course.
     const elves = this.add.graphics().setDepth(0);
-    for (const t of layout.elfThrows) art.drawElf(elves, t.x + ELF_OFFSET.x, GROUND_TOP + ELF_OFFSET.y - 45);
+    const placed = new Set<number>();
+    for (const t of layout.elfThrows) {
+      if (placed.has(t.elfX)) continue;
+      placed.add(t.elfX);
+      if (!t.far) {
+        art.drawElf(elves, t.elfX, GROUND_TOP + elfHandHeight(t) - 45);
+        continue;
+      }
+      // A far elf is drawn smaller, on a hill further back, with its hand at the throw's height.
+      // The hill sits behind the backdrop hills, which hide its foot.
+      const hill = this.add.graphics().setDepth(-100);
+      const top = GROUND_TOP + elfHandHeight(t) - 45 * FAR_ELF_SCALE;
+      hill.fillStyle(0xdbe7f6, 1);
+      hill.fillEllipse(t.elfX, art.sy(GROUND_TOP), 520, (top - GROUND_TOP + 6) * 2);
+      const g = this.add.graphics().setDepth(-100).setScale(FAR_ELF_SCALE);
+      art.drawElf(g, 0, GROUND_TOP);
+      const feet = art.sy(GROUND_TOP + elfHandHeight(t) - 45 * FAR_ELF_SCALE);
+      g.setPosition(t.elfX, feet - art.sy(GROUND_TOP) * FAR_ELF_SCALE);
+    }
     this.elfBalls = this.add.graphics().setDepth(6);
+    this.reindeerGraphics = this.add.graphics().setDepth(7);
     this.gustStreaks = this.add.graphics().setDepth(29);
     art.drawFinish(chunkAt(layout.finishX), layout.finishX);
     if (this.options.level.mood === 'village') art.drawSantaHouse(chunkAt(layout.finishX), layout.finishX + 720);
@@ -400,6 +419,7 @@ export class PlayScene extends Phaser.Scene {
     });
 
     this.drawElfBalls();
+    this.drawReindeer();
     this.drawAurora();
     this.drawGusts();
 
@@ -480,7 +500,7 @@ export class PlayScene extends Phaser.Scene {
     layout.elfThrows.forEach((t, i) => {
       const time = elfTimes[i];
       if (time === null || time === undefined) return;
-      const progress = time / ELF_FLIGHT_TIME;
+      const progress = time / elfFlightTime(t);
       if (progress >= 1) {
         art.drawSnowLump(g, t.x);
         return;
@@ -489,7 +509,8 @@ export class PlayScene extends Phaser.Scene {
       g.fillStyle(0x51648a, 0.15 + 0.35 * progress);
       g.fillEllipse(t.x, art.sy(GROUND_TOP - 2), 30 + 40 * progress, 10 + 6 * progress);
       const ball = elfBallAt(t, progress);
-      const r = ELF_BALL_RADIUS * (0.55 + 0.45 * progress);
+      // The ball grows as it comes closer, from far back even more.
+      const r = ELF_BALL_RADIUS * (t.far ? 0.3 + 0.7 * progress : 0.55 + 0.45 * progress);
       g.fillStyle(art.SNOW_SHADE, 1);
       g.fillCircle(ball.x + 2, art.sy(ball.y) + 2, r);
       g.fillStyle(art.SNOW_WHITE, 1);
@@ -497,6 +518,20 @@ export class PlayScene extends Phaser.Scene {
       g.lineStyle(2, 0x9fb3cc, 1);
       g.strokeCircle(ball.x, art.sy(ball.y), r);
       g.lineStyle(0, 0, 0);
+    });
+  }
+
+  /** Reindeer galloping towards the dog. */
+  private drawReindeer(): void {
+    const g = this.reindeerGraphics;
+    g.clear();
+    const left = this.cameras.main.scrollX;
+    this.state.layout.reindeer.forEach((r, i) => {
+      const time = this.state.reindeerTimes[i];
+      if (time === null || time === undefined) return;
+      const x = reindeerBox(r, time).min.x;
+      if (x < left - 150 || x > left + WORLD_WIDTH + 50) return;
+      art.drawRunningReindeer(g, x, (r.speed * time + this.elapsed * 200) * 0.06);
     });
   }
 

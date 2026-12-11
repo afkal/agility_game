@@ -31,14 +31,14 @@ import {
   COOKIE_RADIUS,
   DOG_WALK_HEIGHT,
   ELF_BALL_RADIUS,
+  ELF_FAR_FLIGHT_TIME,
   ELF_FLIGHT_TIME,
   ELF_HIT_SHARE,
 } from './constants.ts';
 import {
   type CourseLayout,
   type ElfThrow,
-  beamBranchBox,
-  beamDriftBox,
+  beamGiftBox,
   reindeerBox,
   seesawRamp,
   snowLumpBox,
@@ -47,7 +47,7 @@ import {
   surfaceAt,
 } from './course.ts';
 import { type Aabb, type Solid, aabbFromCenter, bodyBox, overlaps } from './physics.ts';
-import { type Dog, dogStandingAt, leftEdge, moveDog, rightEdge, scrollWithHomeAt } from './player.ts';
+import { type Dog, dogStandingAt, leftEdge, moveDog, paceOf, rightEdge, scrollWithHomeAt } from './player.ts';
 
 export interface Snowball {
   x: number;
@@ -82,6 +82,8 @@ export interface GameState {
   icicleDrops: { drop: number; speed: number }[];
   /** Seconds since each elf threw its snowball, or null before the throw, in layout order. */
   elfTimes: (number | null)[];
+  /** Seconds since each reindeer started running, or null before that, in layout order. */
+  reindeerTimes: (number | null)[];
   /** Seconds since the dog passed each seesaw's middle, or null before that, in layout order. */
   seesawTimes: (number | null)[];
   /** Fixed course speed in pixels per second. */
@@ -121,6 +123,7 @@ export function newGame(layout: CourseLayout, speed: number): GameState {
     fixedSolids: fixedSolidsOf(layout),
     seesawTimes: layout.seesaws.map(() => null),
     elfTimes: layout.elfThrows.map(() => null),
+    reindeerTimes: layout.reindeer.map(() => null),
     icicleDrops: layout.fallingIcicles.map(() => ({ drop: 0, speed: 0 })),
     speed,
     scroll: scrollWithHomeAt(layout.startX),
@@ -168,10 +171,12 @@ export function update(state: GameState, input: GameInput, rawDt: number): void 
   const dt = Math.min(rawDt, MAX_FRAME_DELTA);
   if (dt <= 0) return;
 
-  state.scroll += state.speed * dt;
+  // The view slows down with the dog on ice, in a gust or in the weave poles.
+  state.scroll += paceOf(state.dog, state.speed, state.layout) * dt;
   tipSeesaws(state, dt);
   dropIcicles(state, dt);
   throwSnowballs(state, dt);
+  runReindeer(state, dt);
   const previousX = state.dog.body.center.x;
   if (input.jump) state.dog.jumpBuffer = JUMP_BUFFER_TIME;
   moveDog(state.dog, state.scroll, state.speed, state.solids, dt, state.layout);
@@ -259,13 +264,18 @@ function checkHazards(state: GameState, dt: number, previousX: number): boolean 
         (icicle, i) => overlaps(fallingIcicleBox(icicle.x, state.icicleDrops[i]!.drop), dogBox),
       );
   const hitRing = !protectedNow && state.layout.rings.some((x) => previousX < x && state.dog.body.center.x >= x && !throughRing(dogBox));
-  const hitReindeer = !protectedNow && state.layout.reindeer.some((r) => overlaps(reindeerBox(r), dogBox));
+  const hitReindeer =
+    !protectedNow &&
+    state.layout.reindeer.some((r, i) => {
+      const time = state.reindeerTimes[i];
+      return time !== null && time !== undefined && overlaps(reindeerBox(r, time), dogBox);
+    });
   const hitElfSnow =
     !protectedNow &&
     state.layout.elfThrows.some((t, i) => {
       const time = state.elfTimes[i];
       if (time === null || time === undefined) return false;
-      const progress = time / ELF_FLIGHT_TIME;
+      const progress = time / elfFlightTime(t);
       if (progress >= 1) return overlaps(snowLumpBox(t.x), dogBox);
       if (progress < 1 - ELF_HIT_SHARE) return false;
       const ball = elfBallAt(t, progress);
@@ -286,6 +296,8 @@ function checkHazards(state: GameState, dt: number, previousX: number): boolean 
   // Every snowball still ahead of the view comes back, so retrying a stretch
   // from the checkpoint meets the same snowballs again.
   state.snowballs = [];
+  // Reindeer ahead have not started running yet.
+  state.reindeerTimes = state.reindeerTimes.map((t, i) => (state.layout.reindeer[i]!.x > x ? null : t));
   // Elves ahead have not thrown yet.
   state.elfTimes = state.elfTimes.map((t, i) => (state.layout.elfThrows[i]!.x > x ? null : t));
   // Icicles ahead hang again, ready to drop as before.
@@ -298,26 +310,36 @@ function checkHazards(state: GameState, dt: number, previousX: number): boolean 
 }
 
 /**
- * A dog up on a dog walk that hits a snowdrift on the plank or jumps into a
- * low branch over it is knocked off and falls to the snow below. It loses no
- * heart, only the cookies further along the plank.
+ * A dog up on a dog walk that runs into a gift box on the plank is knocked
+ * off and falls to the snow below. It loses no heart, only the cookies
+ * further along the plank.
  */
 function knockOffDogWalk(state: GameState): void {
   const { dog, layout } = state;
-  if (dog.knockedOff || (layout.beamDrifts.length === 0 && layout.beamBranches.length === 0)) return;
+  if (dog.knockedOff || layout.beamGifts.length === 0) return;
   const feet = dog.body.center.y - dog.body.half.y;
   if (feet < GROUND_TOP + DOG_WALK_HEIGHT - 4) return;
   const dogBox = bodyBox(dog.body);
-  const hit =
-    layout.beamDrifts.some((x) => overlaps(beamDriftBox(x), dogBox)) ||
-    layout.beamBranches.some((x) => overlaps(beamBranchBox(x), dogBox));
-  if (!hit) return;
+  if (!layout.beamGifts.some((x) => overlaps(beamGiftBox(x), dogBox))) return;
   dog.knockedOff = true;
   dog.body.grounded = false;
   dog.body.velocity.y = Math.min(dog.body.velocity.y, 0);
   dog.jumpBuffer = 0;
   dog.airJumped = true;
   state.events.push('knockedOff');
+}
+
+/** Each reindeer starts running towards the dog as it comes into view. */
+function runReindeer(state: GameState, dt: number): void {
+  const edge = rightEdge(state.scroll);
+  state.layout.reindeer.forEach((r, i) => {
+    const time = state.reindeerTimes[i]!;
+    if (time === null) {
+      if (edge >= r.x) state.reindeerTimes[i] = 0;
+    } else {
+      state.reindeerTimes[i] = time + dt;
+    }
+  });
 }
 
 /** Each elf throws its snowball once the dog passes the throw's starting point. */
@@ -327,14 +349,21 @@ function throwSnowballs(state: GameState, dt: number): void {
     const time = state.elfTimes[i]!;
     if (time === null) {
       if (x >= t.from) state.elfTimes[i] = 0;
-    } else if (time < ELF_FLIGHT_TIME) {
-      state.elfTimes[i] = Math.min(time + dt, ELF_FLIGHT_TIME);
+    } else if (time < elfFlightTime(t)) {
+      state.elfTimes[i] = Math.min(time + dt, elfFlightTime(t));
     }
   });
 }
 
-/** Where an elf stands, on the snowbank behind the course, relative to where its ball lands. */
-export const ELF_OFFSET = { x: 260, y: 170 } as const;
+/** How long an elf's snowball is in the air. */
+export function elfFlightTime(t: ElfThrow): number {
+  return t.far ? ELF_FAR_FLIGHT_TIME : ELF_FLIGHT_TIME;
+}
+
+/** Height of the hand an elf throws from: on a snowbank by the course, or far back up the hills. */
+export function elfHandHeight(t: ElfThrow): number {
+  return t.far ? 300 : 170;
+}
 
 /**
  * Where a thrown snowball is `progress` of the way through its flight: from
@@ -342,11 +371,11 @@ export const ELF_OFFSET = { x: 260, y: 170 } as const;
  */
 export function elfBallAt(t: ElfThrow, progress: number): { x: number; y: number } {
   const p = Math.min(Math.max(progress, 0), 1);
-  const startY = GROUND_TOP + ELF_OFFSET.y;
+  const startY = GROUND_TOP + elfHandHeight(t);
   const endY = GROUND_TOP + ELF_BALL_RADIUS;
   return {
-    x: t.x + ELF_OFFSET.x * (1 - p),
-    y: startY + (endY - startY) * p + Math.sin(Math.PI * p) * 220,
+    x: t.elfX + (t.x - t.elfX) * p,
+    y: startY + (endY - startY) * p + Math.sin(Math.PI * p) * (t.far ? 300 : 220),
   };
 }
 

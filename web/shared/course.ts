@@ -21,19 +21,17 @@ import {
   WORLD_WIDTH,
   DOG_WALK_HEIGHT,
   DOG_WALK_RAMP,
-  BEAM_DRIFT_HEIGHT,
-  BEAM_DRIFT_WIDTH,
-  BEAM_BRANCH_BOTTOM,
-  BEAM_BRANCH_LENGTH,
-  BEAM_BRANCH_TOP,
+  BEAM_GIFT_HEIGHT,
+  BEAM_GIFT_PAIR,
+  BEAM_GIFT_WIDTH,
   WEAVE_POLE_SPACING,
   SNOW_LUMP_HEIGHT,
   SNOW_LUMP_WIDTH,
-  REINDEER_BELLY,
-  REINDEER_LENGTH,
-  REINDEER_TOP,
-  CALF_HEIGHT,
-  CALF_WIDTH,
+  REINDEER_HEIGHT,
+  REINDEER_START_AHEAD,
+  REINDEER_WIDTH,
+  ELF_FAR_FLIGHT_TIME,
+  ELF_FLIGHT_TIME,
 } from './constants.ts';
 import { type Aabb, type Ramp, type Solid, type Vec2, rampHeightAt } from './physics.ts';
 
@@ -76,15 +74,21 @@ export interface SnowPile {
 
 /** An elf's snowball, landing at `x` once the dog passes `from`. */
 export interface ElfThrow {
+  /** Where the ball lands. */
   x: number;
+  /** The elf throws once the dog passes this x. */
   from: number;
+  /** Where the elf stands, behind the course. */
+  elfX: number;
+  /** Far back in the landscape rather than on a snowbank by the course. */
+  far: boolean;
 }
 
 export interface Reindeer {
-  /** Left x of the reindeer's body. */
+  /** Where the reindeer starts running towards the dog, as it comes into view. */
   x: number;
-  /** A calf to jump over, rather than a full-grown reindeer to run under. */
-  calf: boolean;
+  /** How fast it runs, in pixels per second. */
+  speed: number;
 }
 
 export interface AFrame {
@@ -119,10 +123,8 @@ export interface CourseLayout {
   /** Where each rolling snowball appears, as an x on the ground. */
   snowballs: number[];
   dogWalks: DogWalk[];
-  /** X of each snowdrift on a dog walk's plank: hitting one knocks the dog off. */
-  beamDrifts: number[];
-  /** Left x of each low branch over a dog walk's plank: jumping into one knocks the dog off. */
-  beamBranches: number[];
+  /** X of each gift box on a dog walk's plank: running into one knocks the dog off. */
+  beamGifts: number[];
   /** Rows of weave poles, from x0 to x1, that the dog weaves through by itself. */
   weaves: { x0: number; x1: number }[];
   /** Icy stretches as [from x, to x], where the dog slides. */
@@ -200,16 +202,10 @@ export function dogWalkParts(w: DogWalk): { up: Ramp; plank: { x0: number; x1: n
   };
 }
 
-/** A snowdrift on a dog walk's plank. */
-export function beamDriftBox(x: number): Aabb {
+/** A gift box on a dog walk's plank. */
+export function beamGiftBox(x: number): Aabb {
   const top = GROUND_TOP + DOG_WALK_HEIGHT;
-  return { min: { x: x - BEAM_DRIFT_WIDTH / 2, y: top }, max: { x: x + BEAM_DRIFT_WIDTH / 2, y: top + BEAM_DRIFT_HEIGHT } };
-}
-
-/** A low branch over a dog walk's plank. */
-export function beamBranchBox(x0: number): Aabb {
-  const top = GROUND_TOP + DOG_WALK_HEIGHT;
-  return { min: { x: x0, y: top + BEAM_BRANCH_BOTTOM }, max: { x: x0 + BEAM_BRANCH_LENGTH, y: top + BEAM_BRANCH_TOP } };
+  return { min: { x: x - BEAM_GIFT_WIDTH / 2, y: top }, max: { x: x + BEAM_GIFT_WIDTH / 2, y: top + BEAM_GIFT_HEIGHT } };
 }
 
 /** Heights and lengths of a snow pile's parts. */
@@ -235,10 +231,16 @@ export function snowLumpBox(x: number): Aabb {
   return { min: { x: x - SNOW_LUMP_WIDTH / 2, y: GROUND_TOP }, max: { x: x + SNOW_LUMP_WIDTH / 2, y: GROUND_TOP + SNOW_LUMP_HEIGHT } };
 }
 
-/** What of a reindeer the dog must not touch: a big one's body, head and antlers above its belly, or a whole calf. */
-export function reindeerBox(r: Reindeer): Aabb {
-  if (r.calf) return { min: { x: r.x, y: GROUND_TOP }, max: { x: r.x + CALF_WIDTH, y: GROUND_TOP + CALF_HEIGHT } };
-  return { min: { x: r.x, y: GROUND_TOP + REINDEER_BELLY }, max: { x: r.x + REINDEER_LENGTH, y: GROUND_TOP + REINDEER_TOP } };
+/** A reindeer `time` seconds after it started running. */
+export function reindeerBox(r: Reindeer, time: number): Aabb {
+  const x = r.x - r.speed * time;
+  return { min: { x, y: GROUND_TOP }, max: { x: x + REINDEER_WIDTH, y: GROUND_TOP + REINDEER_HEIGHT } };
+}
+
+/** Where a dog running at `courseSpeed` meets a reindeer: the x of the dog's centre. */
+export function reindeerMeeting(r: Reindeer, courseSpeed: number): number {
+  const time = REINDEER_START_AHEAD / (courseSpeed + r.speed);
+  return r.x - REINDEER_START_AHEAD + courseSpeed * time;
 }
 
 /** Whether `x` is on one of the given stretches. */
@@ -318,6 +320,14 @@ export function surfaceAt(layout: CourseLayout, x: number): number | null {
       if (x >= box.min.x && x <= box.max.x) consider(box.max.y);
     }
   }
+  for (const w of layout.dogWalks) {
+    const { up, plank, down } = dogWalkParts(w);
+    for (const ramp of [up, down]) {
+      const h = rampHeightAt(ramp, x);
+      if (h !== null) consider(h);
+    }
+    if (x >= plank.x0 && x <= plank.x1) consider(plank.top);
+  }
   return best;
 }
 
@@ -386,8 +396,7 @@ export class Builder {
     checkpoints: [],
     snowballs: [],
     dogWalks: [],
-    beamDrifts: [],
-    beamBranches: [],
+    beamGifts: [],
     weaves: [],
     ice: [],
     snowPiles: [],
@@ -797,31 +806,39 @@ export class Builder {
   }
 
   /**
-   * A dog walk with things on its plank that knock the dog off: snowdrifts to
-   * jump over and low branches to stay down under. Cookies line the plank, so
-   * falling off loses the rest of them, but no heart. The cookies at a branch
-   * sit low under it, and the one at a drift above it, so they show what to do.
+   * A dog walk with gift boxes on its plank that knock the dog off: one alone,
+   * or a pair side by side, cleared in one jump. Cookies line the plank, so
+   * falling off loses the rest of them, but no heart. With `tempt`, a pair of
+   * cookies hangs high near the end: the second jump reaches them but carries
+   * the dog off the end of the plank, past the last cookies on it.
    */
-  dogWalk(obstacles: ('drift' | 'branch')[], plankLength = 1000): void {
+  dogWalk(gifts: ('gift' | 'pair')[], plankLength = 1000, tempt = false): void {
     const x0 = this.x + 150;
     const plankX0 = x0 + DOG_WALK_RAMP;
     const plankX1 = plankX0 + plankLength;
     const x1 = plankX1 + DOG_WALK_RAMP;
     this.layout.dogWalks.push({ x0, plankX0, plankX1, x1 });
     const top = GROUND_TOP + DOG_WALK_HEIGHT;
-    const spacing = (plankLength - 200) / Math.max(obstacles.length, 1);
-    obstacles.forEach((kind, i) => {
+    const room = plankLength - 200 - (tempt ? 250 : 0);
+    const spacing = room / Math.max(gifts.length, 1);
+    const busy: number[] = [];
+    gifts.forEach((kind, i) => {
       const x = plankX0 + 150 + spacing * (i + 0.5);
-      if (kind === 'drift') {
-        this.layout.beamDrifts.push(x);
-        this.cookie(x, top + JUMP - 20);
+      busy.push(x);
+      if (kind === 'gift') {
+        this.layout.beamGifts.push(x);
       } else {
-        this.layout.beamBranches.push(x - BEAM_BRANCH_LENGTH / 2);
-        this.cookie(x, top + WALK);
+        this.layout.beamGifts.push(x - BEAM_GIFT_PAIR / 2, x + BEAM_GIFT_PAIR / 2);
       }
+      this.cookie(x, top + JUMP - 20);
     });
-    // Cookies between the obstacles, which only a dog still up on the plank collects.
-    const busy = [...obstacles.map((_, i) => plankX0 + 150 + spacing * (i + 0.5))];
+    if (tempt) {
+      const x = plankX1 - 180;
+      busy.push(x);
+      this.cookie(x - 30, top + DOUBLE + 20);
+      this.cookie(x + 30, top + DOUBLE + 20);
+    }
+    // Cookies between the gifts, which only a dog still up on the plank collects.
     for (let x = plankX0 + 60; x < plankX1 - 40; x += 110) {
       if (busy.every((b) => Math.abs(b - x) > 110)) this.cookie(x, top + WALK);
     }
@@ -874,26 +891,43 @@ export class Builder {
    */
   elfThrow(lead = 650): void {
     const x = this.x + 350;
-    this.layout.elfThrows.push({ x, from: x - lead });
+    this.layout.elfThrows.push({ x, from: x - lead, elfX: x + 260, far: false });
     this.cookie(x, GROUND_TOP + HIGH);
     this.ground(550);
   }
 
-  /** A full-grown reindeer to run under, with cookies under its belly. */
-  reindeer(): void {
-    const x = this.x + 250;
-    this.layout.reindeer.push({ x, calf: false });
-    this.cookie(x + 40, GROUND_TOP + WALK);
-    this.cookie(x + REINDEER_LENGTH - 30, GROUND_TOP + WALK);
-    this.ground(REINDEER_LENGTH + 550);
+  /**
+   * One elf throwing `count` snowballs, one after another, to different
+   * places on the course. Most land well ahead of the dog; a `late` one comes
+   * down just as the dog arrives, so the jump over its lump has to wait until
+   * the ball is down. A `far` elf stands far back in the landscape.
+   */
+  elfVolley(count: number, far = false, late: number[] = []): void {
+    const first = this.x + 400;
+    const spacing = 340;
+    const flight = far ? ELF_FAR_FLIGHT_TIME : ELF_FLIGHT_TIME;
+    const middle = first + ((count - 1) * spacing) / 2;
+    for (let i = 0; i < count; i++) {
+      const x = first + i * spacing;
+      // How far the dog runs while the ball is in the air, plus where it is when the ball lands.
+      const lead = flight * this.speed + (late.includes(i) ? 170 : 380);
+      this.layout.elfThrows.push({ x, from: x - lead, elfX: middle + (far ? 380 : 220), far });
+      this.cookie(x, GROUND_TOP + HIGH);
+    }
+    this.ground(first + (count - 1) * spacing + 450 - this.x);
   }
 
-  /** A reindeer calf to jump over. */
-  calf(): void {
-    const x = this.x + 200;
-    this.layout.reindeer.push({ x, calf: true });
-    this.cookie(x + CALF_WIDTH / 2 + 30, GROUND_TOP + HIGH);
-    this.ground(450);
+  /**
+   * A reindeer running towards the dog at `speed`, to be jumped over. It
+   * starts as it comes into view and meets the dog a little ahead of here,
+   * with a cookie in the air there. The snow is clear all the way it runs.
+   */
+  reindeer(speed: number): void {
+    const meet = this.x + 400;
+    const x = meet + (REINDEER_START_AHEAD * speed) / (this.speed + speed);
+    this.layout.reindeer.push({ x, speed });
+    this.cookie(meet + 40, GROUND_TOP + HIGH);
+    this.ground(Math.max(x + REINDEER_WIDTH, meet + 450) - this.x);
   }
 
   /** Whatever `build` lays out, in a gust of headwind. */

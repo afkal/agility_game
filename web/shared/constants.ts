@@ -117,21 +117,23 @@ export const DOOR_ONE_SPEED = 200;
 
 /**
  * The dog walk: a long plank high over the snow with a ramp up at each end.
- * Snowdrifts on the plank and low branches above it knock the dog off if it
- * hits them; it drops to the snow below without losing a heart.
+ * Gift boxes on the plank knock the dog off if it runs into them; it drops
+ * to the snow below without losing a heart.
  */
 export const DOG_WALK_HEIGHT = 150;
 export const DOG_WALK_RAMP = 260;
-/** A snowdrift on the plank, to jump over. */
-export const BEAM_DRIFT_WIDTH = 44;
-export const BEAM_DRIFT_HEIGHT = 26;
-/** A low branch over the plank: a standing dog fits under, a jumping one hits it. */
-export const BEAM_BRANCH_BOTTOM = 100;
-export const BEAM_BRANCH_TOP = 135;
-export const BEAM_BRANCH_LENGTH = 110;
+/** A gift box on the plank, to jump over. */
+export const BEAM_GIFT_WIDTH = 40;
+export const BEAM_GIFT_HEIGHT = 32;
+/** Centre to centre of two gift boxes side by side, cleared in one jump. */
+export const BEAM_GIFT_PAIR = 40;
 
 /** Weave poles stand this far apart; the dog weaves through them by itself. */
 export const WEAVE_POLE_SPACING = 56;
+/** Winding through the weave poles slows the dog down to this share of the course speed by the last pole. */
+export const WEAVE_SLOWEST = 0.75;
+/** Past the last weave pole the dog is back to full speed within this distance. */
+export const WEAVE_RECOVERY = 220;
 
 /**
  * On ice the dog stops running and slides: it keeps the speed it had and
@@ -148,6 +150,8 @@ export const ICE_JUMP_SHARE = 0.7;
  * lump of snow to jump over.
  */
 export const ELF_FLIGHT_TIME = 1.3;
+/** An elf far back in the landscape throws from higher up, and its ball flies longer. */
+export const ELF_FAR_FLIGHT_TIME = 2;
 /** The last part of the flight, as a share, when the ball can hit the dog. */
 export const ELF_HIT_SHARE = 0.2;
 export const ELF_BALL_RADIUS = 20;
@@ -155,14 +159,13 @@ export const SNOW_LUMP_WIDTH = 44;
 export const SNOW_LUMP_HEIGHT = 34;
 
 /**
- * Reindeer. A big one is too tall to jump over: the dog runs under its belly,
- * and a jump there hits it. A calf is small enough to jump over.
+ * Reindeer running towards the dog, each at its own speed, to be jumped
+ * over: the faster one comes, the earlier the jump.
  */
-export const REINDEER_LENGTH = 150;
-export const REINDEER_BELLY = 100;
-export const REINDEER_TOP = 330;
-export const CALF_WIDTH = 60;
-export const CALF_HEIGHT = 52;
+export const REINDEER_WIDTH = 80;
+export const REINDEER_HEIGHT = 64;
+/** Where a reindeer starts running, from where the dog runs: the right edge of the view. */
+export const REINDEER_START_AHEAD = 960;
 
 /** In a gust of headwind the dog moves forward only this share as fast in the air. */
 export const GUST_SHARE = 0.7;
