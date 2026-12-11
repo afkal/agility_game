@@ -12,6 +12,7 @@ import * as art from './art.ts';
 import { addWhiteDogTexture, dogLook, drawOutfit } from './dogs.ts';
 import { type Outfit, outfitParts } from '../../shared/wardrobe.ts';
 import { Hud } from './hud.ts';
+import { ChristmasEve, Finale } from './christmasEve.ts';
 import { MoodEffects } from './moods.ts';
 import { Snow } from './snow.ts';
 
@@ -99,6 +100,9 @@ export class PlayScene extends Phaser.Scene {
   private reindeerGraphics!: Phaser.GameObjects.Graphics;
   private gustStreaks!: Phaser.GameObjects.Graphics;
   private mood!: MoodEffects;
+  /** Village life on Christmas Eve, and its finale once the dog is home. */
+  private christmasEve: ChristmasEve | null = null;
+  private finale: Finale | null = null;
 
   constructor(options: PlaySceneOptions) {
     super({ key: 'play' });
@@ -135,6 +139,7 @@ export class PlayScene extends Phaser.Scene {
     this.createDog();
     this.snow = new Snow(this, mood === 'blizzard' ? { density: 3, wind: -140 } : {});
     this.mood = new MoodEffects(this, mood);
+    if (mood === 'village') this.christmasEve = new ChristmasEve(this, this.state.layout);
     // The finish counts as the last flag.
     this.hud = new Hud(
       this,
@@ -180,6 +185,9 @@ export class PlayScene extends Phaser.Scene {
     for (const piece of this.confetti) piece.piece.destroy();
     this.confetti = [];
     this.jumpQueued = false;
+    this.finale?.destroy();
+    this.finale = null;
+    this.christmasEve?.reset();
   }
 
   override update(_time: number, deltaMs: number): void {
@@ -187,12 +195,19 @@ export class PlayScene extends Phaser.Scene {
     this.elapsed += dt;
     this.snow.update(dt, this.elapsed);
     this.updateConfetti(dt);
+    if (this.finale) {
+      if (this.jumpQueued && this.finale.skippable) this.finale.skip();
+      this.finale?.update(dt);
+    }
 
     if (this.state.phase === 'playing' && !this.options.isPaused()) {
       advance(this.state, { jump: this.jumpQueued }, dt);
       if (this.state.events.includes('finish')) {
         this.celebrate();
-        this.options.onFinish(this.state.gingerbread, this.state.hearts);
+        const { gingerbread, hearts } = this.state;
+        // On Christmas Eve the result waits for the finale, which a tap skips.
+        if (this.christmasEve) this.finale = new Finale(this, () => this.options.onFinish(gingerbread, hearts));
+        else this.options.onFinish(gingerbread, hearts);
       }
       if (this.state.events.includes('gameOver')) this.options.onGameOver();
     }
@@ -395,6 +410,7 @@ export class PlayScene extends Phaser.Scene {
     this.drawElfBalls();
     this.drawReindeer();
     this.mood.update(this.elapsed);
+    this.christmasEve?.update(this.elapsed, this.cameras.main.scrollX);
     this.drawGusts();
 
     const body = state.dog.body;

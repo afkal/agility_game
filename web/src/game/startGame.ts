@@ -216,7 +216,7 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     const buttons = el('div', 'game-finish-buttons');
     buttons.append(again, toCalendar);
     finish.replaceChildren(
-      el('h2', 'game-finish-title', `Hienoa, ${dogName}!`),
+      el('h2', 'game-finish-title', result.day === 24 ? `Hyvää joulua, ${dogName}!` : `Hienoa, ${dogName}!`),
       el('p', 'game-finish-score', `${result.gingerbread} piparia · ${result.hearts} ${result.hearts === 1 ? 'sydän' : 'sydäntä'}`),
       el('p', 'game-finish-points', `${result.score} pistettä`),
       prize,

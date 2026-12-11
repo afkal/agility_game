@@ -361,7 +361,7 @@ export function drawFinish(g: G, x: number): void {
   rect(g, CANDY_RED, x - 114, base + 214, x + 114, base + 236);
 }
 
-function starPoints(cx: number, cy: number, r: number): { x: number; y: number }[] {
+export function starPoints(cx: number, cy: number, r: number): { x: number; y: number }[] {
   return Array.from({ length: 10 }, (_, i) => {
     const radius = i % 2 === 0 ? r : r * 0.45;
     const angle = -Math.PI / 2 + (i * Math.PI) / 5;
@@ -505,7 +505,7 @@ export function drawHill(g: G, near: boolean): void {
 
 const WOOD = 0x9a6a3a;
 const DARK_WOOD = 0x6e4a26;
-const REINDEER_BROWN = 0x8a6040;
+export const REINDEER_BROWN = 0x8a6040;
 const REINDEER_DARK = 0x5a3c26;
 const ANTLER = 0xd9c7a3;
 
@@ -724,10 +724,10 @@ export function drawRunningReindeer(g: G, x: number, phase: number): void {
   g.lineStyle(0, 0, 0);
 }
 
-const WINDOW_LIGHT = 0xffd36b;
+export const WINDOW_LIGHT = 0xffd36b;
 
 /** A little cottage with a snowy roof and warm lit windows, standing on `baseY`. */
-function drawCottage(g: G, x: number, baseY: number, w: number, h: number, wall: number): void {
+export function drawCottage(g: G, x: number, baseY: number, w: number, h: number, wall: number): void {
   rect(g, wall, x - w / 2, baseY, x + w / 2, baseY + h);
   // Roof with snow on top.
   triangle(g, 0x6b3a2a, x - w / 2 - 14, baseY + h, x + w / 2 + 14, baseY + h, x, baseY + h + h * 0.7);
