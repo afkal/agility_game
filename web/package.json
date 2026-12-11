@@ -10,7 +10,8 @@
     "build": "vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "server": "node server/main.ts"
+    "server": "node server/main.ts",
+    "check:cookies": "node tools/cookie-reach.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

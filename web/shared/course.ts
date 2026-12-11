@@ -11,7 +11,6 @@ import {
   TUNNEL_INNER_HEIGHT,
   GROUND_BOTTOM,
   GROUND_TOP,
-  COOKIE_RADIUS,
   DOG_HALF_SIZE,
   DOOR_ONE_SPEED,
   GRAVITY,
@@ -368,6 +367,9 @@ const SHAPES = {
   pairHigh: [[-35, DOUBLE], [35, DOUBLE]],
 } as const satisfies Record<string, readonly (readonly [number, number])[]>;
 type ShapeName = keyof typeof SHAPES;
+
+/** No cookie is closer than this to the start. */
+const EMPTY_START = 300;
 
 /** The first door whose cookies are laid out in the varied shapes; earlier doors keep their layouts for fair leaderboards. */
 const FIRST_VARIED_DOOR = 12;
@@ -792,8 +794,9 @@ export class Builder {
     } else if (spot === 'arc') {
       this.shape('arc', mid, summit.top);
     } else {
+      // A jump carries the dog forward, so the high pair sits towards the far end of the top.
       this.cookie(summit.x0 + 50, summit.top + WALK);
-      this.shape('pairHigh', mid, summit.top);
+      this.shape('pairHigh', summit.x0 + 150, summit.top - 30);
     }
     this.ground(from - this.x + 450);
   }
@@ -1121,7 +1124,9 @@ export class Builder {
    */
   build(): CourseLayout {
     const { startX, finishX } = this.layout;
-    this.layout.cookies = this.layout.cookies.filter((c) => c.x > startX + COOKIE_RADIUS && c.x < finishX);
+    // The first stretch is left empty too: a cookie right at the start is behind the dog before it can jump.
+    const first = startX + EMPTY_START;
+    this.layout.cookies = this.layout.cookies.filter((c) => c.x > first && c.x < finishX);
     return this.layout;
   }
 }
