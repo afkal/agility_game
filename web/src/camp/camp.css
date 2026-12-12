@@ -250,3 +250,132 @@ input {
   border-color: var(--camp-gold);
   box-shadow: 0 0 0 2px var(--camp-night), 0 0 10px rgba(250, 204, 56, 0.8);
 }
+
+/* Menu screens: a bar on top, the screen's own content below it. */
+.camp-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.camp-menu > .camp-split,
+.camp-menu > .camp-page {
+  flex: 1;
+}
+
+.camp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.4rem;
+}
+
+.camp-brand {
+  font-size: 1.3rem;
+  color: var(--camp-gold);
+  text-shadow: 0 2px 0 #9a7412;
+}
+
+.camp-back {
+  padding: 0.35rem 0.9rem;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--camp-snow);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.camp-stats {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.camp-stat {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 1rem;
+}
+
+.camp-main-menu {
+  gap: 0.8rem;
+}
+
+.camp-menu-button {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1.2rem;
+  border: none;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #2f6d5a, #1f4d6e);
+  color: var(--camp-snow);
+  font-size: 1.5rem;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+}
+
+.camp-menu-button:active,
+.camp-course:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.camp-menu-icon {
+  font-size: 1.8rem;
+}
+
+.camp-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  width: min(100%, 32rem);
+  margin-inline: auto;
+}
+
+.camp-course-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+}
+
+.camp-stars {
+  color: var(--camp-gold);
+  font-size: 1.3rem;
+  letter-spacing: 0.1em;
+}
+
+/* The dog editor fits a phone held sideways, bar and all. */
+.camp-menu .camp-panel {
+  gap: 0.35rem;
+  padding: 0.6rem 0.9rem;
+}
+
+.camp-menu .camp-panel .camp-title-small {
+  font-size: clamp(1.2rem, 4.5vh, 1.8rem);
+}
+
+.camp-menu .camp-input {
+  padding: 0.4rem 0.6rem;
+}
+
+.camp-menu .camp-colour {
+  padding: 0.4rem;
+}
+
+.camp-menu .camp-error:empty {
+  min-height: 0;
+}
+
+.camp-menu .camp-button {
+  padding: 0.5rem 1.2rem;
+}

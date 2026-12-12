@@ -1,7 +1,7 @@
 // Every database query lives here, so the SQLite driver can be swapped in one
 // place.
 
-import type { CampDog } from '../shared/camp.ts';
+import type { CampDog, CourseBest } from '../shared/camp.ts';
 import { randomInt, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { type DogId, type LeaderboardEntry, PIN_LENGTH, type Player } from '../shared/profiles.ts';
@@ -70,6 +70,16 @@ export class Store {
         PRIMARY KEY (from_player, to_player, dog, date, test)
       );
       CREATE INDEX IF NOT EXISTS reactions_to ON reactions (to_player, dog, test);
+      CREATE TABLE IF NOT EXISTS camp_runs (
+        player_id TEXT NOT NULL REFERENCES players(id),
+        course INTEGER NOT NULL,
+        treats INTEGER NOT NULL,
+        hearts INTEGER NOT NULL,
+        points INTEGER NOT NULL,
+        stars INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS camp_runs_player ON camp_runs (player_id, course);
       CREATE TABLE IF NOT EXISTS camp_dogs (
         player_id TEXT PRIMARY KEY REFERENCES players(id),
         name TEXT NOT NULL,
@@ -210,6 +220,26 @@ export class Store {
   campDog(playerId: string): CampDog | undefined {
     const row = this.db.prepare('SELECT name, colour, collar FROM camp_dogs WHERE player_id = ?').get(playerId) as CampDog | undefined;
     return row ? { name: row.name, colour: row.colour, collar: row.collar } : undefined;
+  }
+
+  /** Keep a finished run in the new game. */
+  addCampRun(run: { playerId: string; course: number; treats: number; hearts: number; points: number; stars: number }): void {
+    this.db
+      .prepare('INSERT INTO camp_runs (player_id, course, treats, hearts, points, stars, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(run.playerId, run.course, run.treats, run.hearts, run.points, run.stars, new Date().toISOString());
+  }
+
+  /** The player's finished runs in the new game, added up, and each course's best. */
+  campTotals(playerId: string): { treats: number; runs: number; best: Record<number, CourseBest> } {
+    const totals = this.db
+      .prepare('SELECT COALESCE(SUM(treats), 0) AS treats, COUNT(*) AS runs FROM camp_runs WHERE player_id = ?')
+      .get(playerId) as { treats: number; runs: number };
+    const rows = this.db
+      .prepare('SELECT course, MAX(points) AS points, MAX(stars) AS stars FROM camp_runs WHERE player_id = ? GROUP BY course')
+      .all(playerId) as { course: number; points: number; stars: number }[];
+    const best: Record<number, CourseBest> = {};
+    for (const row of rows) best[row.course] = { points: row.points, stars: row.stars };
+    return { treats: totals.treats, runs: totals.runs, best };
   }
 
   /** Make or change the player's dog in the new game. */

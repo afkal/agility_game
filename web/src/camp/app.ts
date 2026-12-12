@@ -5,6 +5,7 @@
 import type { Api, Player } from '../api.ts';
 import {
   type CampDog,
+  type CampStats,
   COAT_COLOURS,
   COAT_NAMES,
   COLLAR_COLOURS,
@@ -14,7 +15,7 @@ import {
   collarItemId,
 } from '../../shared/camp.ts';
 import type { Outfit } from '../../shared/wardrobe.ts';
-import { WINTER } from '../../shared/levels/registry.ts';
+import { CAMP_COURSES, type Level, WINTER } from '../../shared/levels/registry.ts';
 import { DEFAULT_DOG, type DogId, MAX_NAME_LENGTH, PIN_LENGTH, cleanName, cleanPin } from '../../shared/profiles.ts';
 import { el } from '../dom.ts';
 import { ENGLISH } from '../game/texts.ts';
@@ -32,12 +33,15 @@ const outfitOf = (collar: CollarColour): Outfit => ({ neck: collarItemId(collar)
 
 const hex = (value: number) => `#${value.toString(16).padStart(6, '0')}`;
 
-/** The courses of the new game, in the order they are shown. */
-const COURSES = [{ level: WINTER, icon: '❄️', note: 'Test course: new obstacles and stars' }];
+/** How each of the new game's courses shows in the course list. */
+const COURSE_LOOKS: Record<number, { icon: string; note: string }> = {
+  [WINTER.day]: { icon: '❄️', note: 'Test course: two routes, new obstacles' },
+};
 
 export class CampApp {
   private player: Player | null = null;
   private dog: CampDog | null = null;
+  private stats: CampStats | null = null;
 
   private readonly root: HTMLElement;
   private readonly api: Api;
@@ -53,9 +57,7 @@ export class CampApp {
       const id = storedPlayerId();
       this.player = id ? await this.api.getPlayer(id) : null;
       if (!this.player) return this.showSignIn();
-      this.dog = await this.api.campDog(this.player.id);
-      if (this.dog) this.showHome();
-      else this.showDogMaker();
+      await this.loadProfile();
     } catch {
       this.show(errorScreen(() => void this.start()));
     }
@@ -68,9 +70,35 @@ export class CampApp {
   private async signedIn(player: Player): Promise<void> {
     this.player = player;
     storePlayerId(player.id);
-    this.dog = await this.api.campDog(player.id);
+    await this.loadProfile();
+  }
+
+  private async loadProfile(): Promise<void> {
+    const profile = await this.api.campProfile(this.player!.id);
+    this.dog = profile.dog;
+    this.stats = profile.stats;
     if (this.dog) this.showHome();
     else this.showDogMaker();
+  }
+
+  /**
+   * A menu screen: a bar on top with a way back (or the game's name) and the
+   * player's stars and totals in the corner, and the screen's own content.
+   */
+  private menu(content: HTMLElement, back?: () => void): HTMLElement {
+    const screen = el('div', 'camp-screen camp-menu');
+    const bar = el('header', 'camp-bar');
+    if (back) {
+      const button = el('button', 'camp-back', '‹ Back');
+      button.type = 'button';
+      button.addEventListener('click', back);
+      bar.append(button);
+    } else {
+      bar.append(el('span', 'camp-brand', 'Agility Camp'));
+    }
+    if (this.stats) bar.append(statsBar(this.stats));
+    screen.append(bar, content);
+    return screen;
   }
 
   private showSignIn(): void {
@@ -164,7 +192,7 @@ export class CampApp {
     const player = this.player!;
     let colour: CoatColour = this.dog?.colour ?? 'black';
     let collar: CollarColour = this.dog?.collar ?? DEFAULT_COLLAR;
-    const screen = el('div', 'camp-screen camp-split');
+    const screen = el('div', 'camp-split');
     const preview = el('div', 'camp-side camp-dog-preview');
     const picture = () => preview.replaceChildren(dogPicture(PICTURE_OF[colour], outfitOf(collar), 'camp-dog-picture', undefined, undefined, colour));
     picture();
@@ -237,35 +265,50 @@ export class CampApp {
       }
     });
     screen.append(preview, form);
-    this.show(screen);
+    // A new player makes their dog before anything else; after that the editor has a way back.
+    this.show(this.menu(screen, this.dog ? () => this.showHome() : undefined));
   }
 
-  /** The camp: the dog on one side, the courses on the other. */
+  /** The camp's front page: the dog on one side, the menu on the other. */
   private showHome(): void {
     const dog = this.dog!;
-    const screen = el('div', 'camp-screen camp-split');
+    const screen = el('div', 'camp-split');
     const side = el('div', 'camp-side camp-dog-preview');
-    const edit = el('button', 'camp-link', 'Edit your dog');
-    edit.addEventListener('click', () => this.showDogMaker());
-    side.append(dogPicture(PICTURE_OF[dog.colour], outfitOf(dog.collar), 'camp-dog-picture', undefined, undefined, dog.colour), el('p', 'camp-dog-name', dog.name), edit);
-
-    const main = el('div', 'camp-side');
-    main.append(el('h1', 'camp-title', 'Agility Camp'));
-    const list = el('div', 'camp-courses');
-    for (const course of COURSES) {
-      const card = el('button', 'camp-course');
-      card.type = 'button';
-      card.append(el('span', 'camp-course-name', `${course.icon} ${course.level.name}`), el('span', 'camp-course-note', course.note));
-      card.addEventListener('click', () => void this.play(course.level));
-      list.append(card);
-    }
-    main.append(list);
+    side.append(
+      dogPicture(PICTURE_OF[dog.colour], outfitOf(dog.collar), 'camp-dog-picture', undefined, undefined, dog.colour),
+      el('p', 'camp-dog-name', dog.name),
+    );
+    const main = el('nav', 'camp-side camp-main-menu');
+    main.append(
+      menuButton('🏁', 'Courses', () => this.showCourses()),
+      menuButton('🐕', 'Edit your dog', () => this.showDogMaker()),
+    );
     screen.append(side, main);
-    this.show(screen);
+    this.show(this.menu(screen));
   }
 
-  private async play(level: typeof WINTER): Promise<void> {
+  /** The courses, each with its best run so far. */
+  private showCourses(): void {
+    const list = el('div', 'camp-courses');
+    for (const level of CAMP_COURSES) {
+      const look = COURSE_LOOKS[level.day] ?? { icon: '🏁', note: '' };
+      const best = this.stats?.best[level.day];
+      const card = el('button', 'camp-course');
+      card.type = 'button';
+      const top = el('span', 'camp-course-top');
+      top.append(el('span', 'camp-course-name', `${look.icon} ${level.name}`), starIcons(best?.stars ?? 0));
+      card.append(top, el('span', 'camp-course-note', best ? `Best: ${best.points} points` : look.note));
+      card.addEventListener('click', () => void this.play(level));
+      list.append(card);
+    }
+    const content = el('div', 'camp-page');
+    content.append(el('h1', 'camp-title camp-title-small', 'Courses'), list);
+    this.show(this.menu(content, () => this.showHome()));
+  }
+
+  private async play(level: Level): Promise<void> {
     const dog = this.dog!;
+    const player = this.player!;
     const host = el('div', 'camp-screen camp-center', 'Loading…');
     this.show(host);
     try {
@@ -276,15 +319,57 @@ export class CampApp {
         coat: dog.colour,
         dogName: dog.name,
         outfit: outfitOf(dog.collar),
-        saveResult: async () => ({ status: 'test-course' }),
-        onExit: () => this.showHome(),
-        exitLabel: 'Back to camp',
+        saveResult: async (result) => {
+          try {
+            const saved = await this.api.postCampRun({ playerId: player.id, course: level.day, treats: result.gingerbread, hearts: result.hearts });
+            this.stats = saved.stats;
+            return { status: 'saved' };
+          } catch {
+            return { status: 'failed' };
+          }
+        },
+        onExit: () => this.showCourses(),
+        exitLabel: 'Back to courses',
         texts: ENGLISH,
       });
     } catch {
       this.show(errorScreen(() => location.reload(), "The game didn't load. Refresh the page to get the latest version."));
     }
   }
+}
+
+/** A big button on the front page's menu. */
+function menuButton(icon: string, label: string, onClick: () => void): HTMLButtonElement {
+  const button = el('button', 'camp-menu-button');
+  button.type = 'button';
+  button.append(el('span', 'camp-menu-icon', icon), el('span', 'camp-menu-label', label));
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+/** Three stars, the earned ones filled. */
+function starIcons(earned: number): HTMLElement {
+  const stars = el('span', 'camp-stars', '★★★'.slice(0, earned) + '☆☆☆'.slice(0, 3 - earned));
+  stars.setAttribute('aria-label', `${earned} of 3 stars`);
+  return stars;
+}
+
+/** The player's stars and totals, shown in the corner of every menu screen. */
+function statsBar(stats: CampStats): HTMLElement {
+  const bar = el('div', 'camp-stats');
+  const stat = (icon: string, value: string, label: string) => {
+    const item = el('span', 'camp-stat');
+    item.title = label;
+    item.setAttribute('aria-label', `${label}: ${value}`);
+    item.append(el('span', 'camp-stat-icon', icon), el('span', 'camp-stat-value', value));
+    return item;
+  };
+  bar.append(
+    stat('⭐', `${stats.stars}/${stats.starsTotal}`, 'Stars'),
+    stat('🦴', String(stats.treats), 'Biscuits collected'),
+    stat('🏁', String(stats.runs), 'Runs finished'),
+  );
+  return bar;
 }
 
 function loading(): HTMLElement {

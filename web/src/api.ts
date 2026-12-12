@@ -2,7 +2,7 @@
 // (`?testi=<key>`) is kept for the browser session and sent with every call.
 
 import type { CalendarDate, DoorState } from '../shared/calendar.ts';
-import type { CampDog } from '../shared/camp.ts';
+import type { CampDog, CampStats } from '../shared/camp.ts';
 import type { DogId, LeaderboardEntry, Player } from '../shared/profiles.ts';
 import { type Reaction, type ReactionCounts, noReactions } from '../shared/reactions.ts';
 import type { Outfit, Slot } from '../shared/wardrobe.ts';
@@ -75,8 +75,10 @@ export interface Api {
   reactionNews(playerId: string): Promise<ReactionNews[]>;
   /** Put an item on a dog, or take the slot's item off with null. */
   setOutfitItem(playerId: string, dog: DogId, slot: Slot, item: string | null): Promise<Wardrobe>;
-  /** The player's dog in the new game, or null before they have made one. */
-  campDog(playerId: string): Promise<CampDog | null>;
+  /** The player's dog in the new game (null before they have made one) and their stars and totals. */
+  campProfile(playerId: string): Promise<{ dog: CampDog | null; stats: CampStats }>;
+  /** Save a finished run in the new game; resolves to the player's new stats. */
+  postCampRun(run: { playerId: string; course: number; treats: number; hearts: number }): Promise<{ stats: CampStats }>;
   /** Make or change the player's dog in the new game. */
   setCampDog(playerId: string, dog: CampDog): Promise<CampDog>;
 }
@@ -158,8 +160,8 @@ export const api: Api = {
     (await call<{ news: ReactionNews[] }>('POST', `/api/players/${encodeURIComponent(playerId)}/reactions/news`)).news,
   setOutfitItem: (playerId, dog, slot, item) =>
     call('PUT', `/api/players/${encodeURIComponent(playerId)}/outfit`, { dog, slot, item }),
-  campDog: async (playerId) =>
-    (await call<{ dog: CampDog | null }>('GET', `/api/camp/players/${encodeURIComponent(playerId)}`)).dog,
+  campProfile: (playerId) => call('GET', `/api/camp/players/${encodeURIComponent(playerId)}`),
+  postCampRun: (run) => call('POST', '/api/camp/runs', run),
   setCampDog: async (playerId, dog) =>
     (await call<{ dog: CampDog }>('PUT', `/api/camp/players/${encodeURIComponent(playerId)}/dog`, dog)).dog,
 };

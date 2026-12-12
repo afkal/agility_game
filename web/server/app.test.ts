@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LEVELS, WINTER } from '../shared/levels/registry.ts';
+import { LEVELS, WINTER, cookieCount } from '../shared/levels/registry.ts';
 import { createApp } from './app.ts';
 import { Store } from './db.ts';
 
@@ -428,11 +428,11 @@ describe('the new game', () => {
   it('keeps a dog for each player apart from the calendar dogs, named and coloured', async () => {
     const { call, register } = setup(december(3));
     const player = await register('Timo', 'alma');
-    expect((await call('GET', `/api/camp/players/${player.id}`)).body).toEqual({ dog: null });
+    expect((await call('GET', `/api/camp/players/${player.id}`)).body.dog).toBeNull();
     const made = await call('PUT', `/api/camp/players/${player.id}/dog`, { name: '  Pörrö ', colour: 'black', collar: 'blue' });
     expect(made.body).toEqual({ dog: { name: 'Pörrö', colour: 'black', collar: 'blue' } });
     await call('PUT', `/api/camp/players/${player.id}/dog`, { name: 'Pörrö', colour: 'grey', collar: 'pink' });
-    expect((await call('GET', `/api/camp/players/${player.id}`)).body).toEqual({ dog: { name: 'Pörrö', colour: 'grey', collar: 'pink' } });
+    expect((await call('GET', `/api/camp/players/${player.id}`)).body.dog).toEqual({ name: 'Pörrö', colour: 'grey', collar: 'pink' });
     // The calendar player and their dog are untouched.
     expect((await call('GET', `/api/players/${player.id}`)).body.dog).toBe('alma');
   });
@@ -452,6 +452,31 @@ describe('the new game', () => {
     const player = await register('Timo');
     const res = await call('PUT', `/api/players/${player.id}/outfit`, { dog: 'elmo', slot: 'neck', item: 'collar-blue' }, { 'x-test-key': TEST_KEY });
     expect(res.status).toBe(400);
+  });
+
+  it('keeps finished runs and adds up stars, treats and runs, with each course at its best', async () => {
+    const { call, register } = setup(december(3));
+    const player = await register('Timo');
+    const empty = (await call('GET', `/api/camp/players/${player.id}`)).body.stats;
+    expect(empty).toEqual({ stars: 0, starsTotal: 3, treats: 0, runs: 0, best: {} });
+    const total = cookieCount(WINTER);
+    // Every treat but a heart lost: two stars.
+    const first = await call('POST', '/api/camp/runs', { playerId: player.id, course: WINTER.day, treats: total, hearts: 2 });
+    expect(first.body).toMatchObject({ points: total * 10 + 100, stars: 2 });
+    // Few treats but every heart: two stars again, fewer points.
+    await call('POST', '/api/camp/runs', { playerId: player.id, course: WINTER.day, treats: 5, hearts: 3 });
+    const stats = (await call('GET', `/api/camp/players/${player.id}`)).body.stats;
+    expect(stats).toEqual({ stars: 2, starsTotal: 3, treats: total + 5, runs: 2, best: { [WINTER.day]: { points: total * 10 + 100, stars: 2 } } });
+  });
+
+  it('refuses runs on courses outside the new game and impossible runs', async () => {
+    const { call, register } = setup(december(3));
+    const player = await register('Timo');
+    const run = (body: object) => call('POST', '/api/camp/runs', { playerId: player.id, course: WINTER.day, treats: 1, hearts: 3, ...body });
+    expect((await run({ course: 1 })).status).toBe(400);
+    expect((await run({ treats: cookieCount(WINTER) + 1 })).status).toBe(400);
+    expect((await run({ hearts: 0 })).status).toBe(400);
+    expect((await run({ playerId: 'nobody' })).status).toBe(400);
   });
 
   it('serves its own page at /game/', async () => {

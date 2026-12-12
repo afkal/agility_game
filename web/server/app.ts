@@ -1,11 +1,12 @@
 // The HTTP app: the JSON API under /api and the built game files.
 
-import { isCoatColour, isCollarColour } from '../shared/camp.ts';
+import { type CampStats, isCoatColour, isCollarColour } from '../shared/camp.ts';
+import { starsFor } from '../shared/stars.ts';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { type CalendarDate, DOOR_COUNT, FIRST_SEASON, doorStates, helsinkiDate, lockInOrder, seasonOf } from '../shared/calendar.ts';
 import { STARTING_HEARTS } from '../shared/constants.ts';
-import { LEVELS, WARMUP, cookieCount, levelForDay } from '../shared/levels/registry.ts';
+import { CAMP_COURSES, LEVELS, WARMUP, cookieCount, levelForDay } from '../shared/levels/registry.ts';
 import { DOG_IDS, type DogId, cleanName, cleanPin, isDogId } from '../shared/profiles.ts';
 import { ITEMS, type Outfit, SLOTS, type Slot, itemById, itemForDay, resolveOutfit, unlockedItems } from '../shared/wardrobe.ts';
 import { createHash } from 'node:crypto';
@@ -230,7 +231,33 @@ export function createApp(options: AppOptions): Hono {
   app.get('/api/camp/players/:id', (c) => {
     const player = store.getPlayer(c.req.param('id'));
     if (!player) return c.json({ error: 'not-found' }, 404);
-    return c.json({ dog: store.campDog(player.id) ?? null });
+    return c.json({ dog: store.campDog(player.id) ?? null, stats: campStats(player.id) });
+  });
+
+  /** The player's stars and totals in the new game. */
+  const campStats = (playerId: string): CampStats => {
+    const { treats, runs, best } = store.campTotals(playerId);
+    const courses = new Set(CAMP_COURSES.map((level) => level.day));
+    const stars = Object.entries(best).reduce((sum, [day, b]) => sum + (courses.has(Number(day)) ? b.stars : 0), 0);
+    return { stars, starsTotal: CAMP_COURSES.length * 3, treats, runs, best };
+  };
+
+  // A finished run in the new game. The server works out the points and stars itself.
+  app.post('/api/camp/runs', async (c) => {
+    const body = await c.req.json().catch(() => null);
+    const player = typeof body?.playerId === 'string' ? store.getPlayer(body.playerId) : undefined;
+    if (!player) return c.json({ error: 'unknown-player' }, 400);
+    const level = CAMP_COURSES.find((l) => l.day === body?.course);
+    if (!level?.stars) return c.json({ error: 'unknown-course' }, 400);
+    const { treats, hearts } = body;
+    const total = cookieCount(level);
+    const valid =
+      Number.isInteger(treats) && treats >= 0 && treats <= total && Number.isInteger(hearts) && hearts >= 1 && hearts <= STARTING_HEARTS;
+    if (!valid) return c.json({ error: 'invalid-run' }, 400);
+    const result = starsFor({ treats, treatTotal: total, tricks: 0, hearts }, level.stars);
+    const stars = result.earned.filter(Boolean).length;
+    store.addCampRun({ playerId: player.id, course: level.day, treats, hearts, points: result.points, stars });
+    return c.json({ points: result.points, stars, stats: campStats(player.id) });
   });
 
   app.put('/api/camp/players/:id/dog', async (c) => {

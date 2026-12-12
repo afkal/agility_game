@@ -103,6 +103,9 @@ export const WINTER: Level = {
 };
 
 /** The level for a door, the warm-up course for day 0, or the Winter Course. */
+/** The new game's courses, in the order its course list shows them. */
+export const CAMP_COURSES: readonly Level[] = [WINTER];
+
 export function levelForDay(day: number): Level | undefined {
   if (day === WARMUP.day) return WARMUP;
   if (day === WINTER.day) return WINTER;
