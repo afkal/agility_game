@@ -31,7 +31,7 @@ status: draft for discussion
 
 1. **Upper and lower route.** Some stretches have a safe ground route and a harder upper route (branches, roofs, gift mountains, platforms). The upper route has more and better treats.
 2. **Power-ups.** First a **turbo** you collect: about 4 s at about ×1.4 speed, with a clear visual effect. The view speeds up with the dog. Magnet and shield follow later on the same mechanism.
-3. **Flip.** A second jump made near the top of the first jump (vertical speed close to zero, threshold tunable) makes the dog do a 360° flip. Flips give trick points, and flips chained before landing give a multiplier. The controls do not change. A flip through a ring is a bonus, not a fault.
+3. **Flip.** A third tap in the air, after the double jump, makes the dog do a 360° flip. Flips give trick points, and flips chained before landing give a multiplier. The controls do not change. A flip through a ring is a bonus, not a fault.
 4. **Humour.** Every mechanic gets a funny reaction from the dog: a dizzy wobble after three flips, ears flapping in the turbo, a proud pose after an upper-route stretch. This is cheap and it is the brand.
 
 ### Scoring and stars
@@ -138,11 +138,11 @@ Before this phase, one new obstacle touched about seven places: layout, builder,
 
 ### Phase 5: Flip (done 2026-12-13)
 
-- **Rule:** a second jump taken while the dog's vertical speed is under `FLIP_WINDOW` (220), near the top of the first jump, is a flip (`shared/tricks.ts`). Only courses with `rules.tricks` have flips; the Winter Course does, calendar doors never.
+- **Rule (changed 2026-12-13):** a third tap in the air, after the double jump, is a flip (`shared/tricks.ts`). The double jump stays exactly as it was. A flip does not change the flight, comes once per time in the air, and needs `FLIP_ROOM` (70) above what is below the dog; a tap without room is an ordinary tap, kept for the landing. The first version flipped a double jump taken near the top of the first jump, but players tap there anyway for height, so flips came by accident. Only courses with `rules.tricks` have flips; the Winter Course does, calendar doors never.
 - **Points:** each flip is worth 100 times its place in the chain: 100, 200, 300… The chain lasts until the dog stands on the snowy ground again, so landing on branches keeps it going: the upper routes are where chains happen. Trick points add to the run's points and count towards the third star (all hearts, or 300 trick points).
 - **Look:** the picture turns once round, forwards, in half a second; the hitbox never turns. A "+100" (or "+200 ×2") rises above the dog with a chime. The third flip in a chain leaves the dog dizzy, with stars circling its head.
 - **Saving:** the finish screen shows trick points, and the server checks them (whole flips only, never on a course without tricks) before counting them.
-- **Answered:** no third tap; a chain is made of second jumps between landings on raised things.
+- **Answered:** the flip is the third tap; a chain is made of flips between landings on raised things.
 
 ### Phase 6: Power-ups
 
