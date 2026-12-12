@@ -1,6 +1,6 @@
 // The HTTP app: the JSON API under /api and the built game files.
 
-import { isCoatColour } from '../shared/camp.ts';
+import { isCoatColour, isCollarColour } from '../shared/camp.ts';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { type CalendarDate, DOOR_COUNT, FIRST_SEASON, doorStates, helsinkiDate, lockInOrder, seasonOf } from '../shared/calendar.ts';
@@ -238,8 +238,8 @@ export function createApp(options: AppOptions): Hono {
     if (!player) return c.json({ error: 'not-found' }, 404);
     const body = await c.req.json().catch(() => null);
     const name = cleanName(body?.name);
-    if (name === null || !isCoatColour(body?.colour)) return c.json({ error: 'invalid-dog' }, 400);
-    store.setCampDog(player.id, { name, colour: body.colour });
+    if (name === null || !isCoatColour(body?.colour) || !isCollarColour(body?.collar)) return c.json({ error: 'invalid-dog' }, 400);
+    store.setCampDog(player.id, { name, colour: body.colour, collar: body.collar });
     return c.json({ dog: store.campDog(player.id) });
   });
 

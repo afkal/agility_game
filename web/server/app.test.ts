@@ -429,10 +429,10 @@ describe('the new game', () => {
     const { call, register } = setup(december(3));
     const player = await register('Timo', 'alma');
     expect((await call('GET', `/api/camp/players/${player.id}`)).body).toEqual({ dog: null });
-    const made = await call('PUT', `/api/camp/players/${player.id}/dog`, { name: '  Pörrö ', colour: 'black' });
-    expect(made.body).toEqual({ dog: { name: 'Pörrö', colour: 'black' } });
-    await call('PUT', `/api/camp/players/${player.id}/dog`, { name: 'Pörrö', colour: 'white' });
-    expect((await call('GET', `/api/camp/players/${player.id}`)).body).toEqual({ dog: { name: 'Pörrö', colour: 'white' } });
+    const made = await call('PUT', `/api/camp/players/${player.id}/dog`, { name: '  Pörrö ', colour: 'black', collar: 'blue' });
+    expect(made.body).toEqual({ dog: { name: 'Pörrö', colour: 'black', collar: 'blue' } });
+    await call('PUT', `/api/camp/players/${player.id}/dog`, { name: 'Pörrö', colour: 'white', collar: 'pink' });
+    expect((await call('GET', `/api/camp/players/${player.id}`)).body).toEqual({ dog: { name: 'Pörrö', colour: 'white', collar: 'pink' } });
     // The calendar player and their dog are untouched.
     expect((await call('GET', `/api/players/${player.id}`)).body.dog).toBe('alma');
   });
@@ -441,9 +441,17 @@ describe('the new game', () => {
     const { call, register } = setup(december(3));
     const player = await register('Timo');
     expect((await call('GET', '/api/camp/players/nobody')).status).toBe(404);
-    expect((await call('PUT', '/api/camp/players/nobody/dog', { name: 'Pörrö', colour: 'black' })).status).toBe(404);
-    expect((await call('PUT', `/api/camp/players/${player.id}/dog`, { name: ' ', colour: 'black' })).status).toBe(400);
-    expect((await call('PUT', `/api/camp/players/${player.id}/dog`, { name: 'Pörrö', colour: 'pink' })).status).toBe(400);
+    expect((await call('PUT', '/api/camp/players/nobody/dog', { name: 'Pörrö', colour: 'black', collar: 'red' })).status).toBe(404);
+    expect((await call('PUT', `/api/camp/players/${player.id}/dog`, { name: ' ', colour: 'black', collar: 'red' })).status).toBe(400);
+    expect((await call('PUT', `/api/camp/players/${player.id}/dog`, { name: 'Pörrö', colour: 'pink', collar: 'red' })).status).toBe(400);
+    expect((await call('PUT', `/api/camp/players/${player.id}/dog`, { name: 'Pörrö', colour: 'black', collar: 'plaid' })).status).toBe(400);
+  });
+
+  it('never lets a calendar dog wear the new game\'s collars', async () => {
+    const { call, register } = setup(december(3));
+    const player = await register('Timo');
+    const res = await call('PUT', `/api/players/${player.id}/outfit`, { dog: 'elmo', slot: 'neck', item: 'collar-blue' }, { 'x-test-key': TEST_KEY });
+    expect(res.status).toBe(400);
   });
 
   it('serves its own page at /game/', async () => {

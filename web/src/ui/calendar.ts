@@ -153,14 +153,17 @@ const LAST_DOOR = 24;
 /** A gift box under the doors. Opened, it leads to the new game. */
 function giftBox(calendar: Calendar): HTMLElement {
   if (!giftOpen(calendar)) {
+    // No words: a wrapped present tagged with the last door says it waits for Christmas.
     const box = el('div', 'gift gift-closed');
-    box.append(el('span', 'gift-icon', '🎁'), el('span', 'gift-text', `Lahja aukeaa, kun olet juossut luukun ${LAST_DOOR} radan.`));
+    box.setAttribute('role', 'img');
+    box.setAttribute('aria-label', `Joululahja, joka aukeaa luukun ${LAST_DOOR} jälkeen`);
+    box.append(el('span', 'gift-icon', '🎁'), el('span', 'gift-tag', String(LAST_DOOR)));
     return box;
   }
   const box = el('a', 'gift gift-open');
   box.href = '/game/';
   const text = el('span', 'gift-text');
-  text.append(el('strong', 'gift-title', 'Agility Camp jatkuu!'), el('span', 'gift-note', 'Uusi peli, oma koira ja uudet radat. Pelataan vaakatasossa.'));
+  text.append(el('strong', 'gift-title', 'Aksaleiri jatkuu!'), el('span', 'gift-note', 'Uusi peli ja uudet radat.'));
   box.append(el('span', 'gift-icon', '🎁'), text);
   return box;
 }

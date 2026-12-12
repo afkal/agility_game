@@ -814,13 +814,31 @@ input {
 }
 
 .gift-closed {
-  background: rgba(30, 58, 95, 0.35);
-  font-size: 16px;
+  position: relative;
+  justify-content: center;
+  align-self: center;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 12px 34px 12px 22px;
+  background: rgba(30, 58, 95, 0.3);
 }
 
 .gift-closed .gift-icon {
-  filter: grayscale(0.6);
-  opacity: 0.8;
+  font-size: 54px;
+}
+
+/* A gift tag with the last door's number, hanging off the ribbon. */
+.gift-tag {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  padding: 2px 7px;
+  border-radius: 6px 6px 6px 2px;
+  background: #fff;
+  color: var(--red, #d91f29);
+  font-size: 15px;
+  transform: rotate(12deg);
+  box-shadow: 0 1px 3px rgba(30, 58, 95, 0.4);
 }
 
 .gift-open {

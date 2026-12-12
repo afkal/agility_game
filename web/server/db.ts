@@ -74,12 +74,16 @@ export class Store {
         player_id TEXT PRIMARY KEY REFERENCES players(id),
         name TEXT NOT NULL,
         colour TEXT NOT NULL,
+        collar TEXT NOT NULL DEFAULT 'red',
         created_at TEXT NOT NULL
       );
     `);
     // Runs from before the wardrobe did not record the dog.
     const runColumns = this.db.prepare("SELECT name FROM pragma_table_info('runs')").all() as { name: string }[];
     if (!runColumns.some((c) => c.name === 'dog')) this.db.exec('ALTER TABLE runs ADD COLUMN dog TEXT;');
+    // New-game dogs made before collars could be chosen wear red.
+    const campColumns = this.db.prepare("SELECT name FROM pragma_table_info('camp_dogs')").all() as { name: string }[];
+    if (!campColumns.some((c) => c.name === 'collar')) this.db.exec("ALTER TABLE camp_dogs ADD COLUMN collar TEXT NOT NULL DEFAULT 'red';");
   }
 
   /**
@@ -204,18 +208,18 @@ export class Store {
    */
   /** The player's dog in the new game, if they have made one. */
   campDog(playerId: string): CampDog | undefined {
-    const row = this.db.prepare('SELECT name, colour FROM camp_dogs WHERE player_id = ?').get(playerId) as CampDog | undefined;
-    return row ? { name: row.name, colour: row.colour } : undefined;
+    const row = this.db.prepare('SELECT name, colour, collar FROM camp_dogs WHERE player_id = ?').get(playerId) as CampDog | undefined;
+    return row ? { name: row.name, colour: row.colour, collar: row.collar } : undefined;
   }
 
   /** Make or change the player's dog in the new game. */
   setCampDog(playerId: string, dog: CampDog): void {
     this.db
       .prepare(
-        `INSERT INTO camp_dogs (player_id, name, colour, created_at) VALUES (?, ?, ?, ?)
-         ON CONFLICT (player_id) DO UPDATE SET name = excluded.name, colour = excluded.colour`,
+        `INSERT INTO camp_dogs (player_id, name, colour, collar, created_at) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT (player_id) DO UPDATE SET name = excluded.name, colour = excluded.colour, collar = excluded.collar`,
       )
-      .run(playerId, dog.name, dog.colour, new Date().toISOString());
+      .run(playerId, dog.name, dog.colour, dog.collar, new Date().toISOString());
   }
 
   setReaction(from: string, to: string, dog: DogId, date: string, kind: Reaction | null, test = false): void {

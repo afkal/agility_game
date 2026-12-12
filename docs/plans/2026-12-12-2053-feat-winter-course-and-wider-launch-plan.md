@@ -160,9 +160,9 @@ What to add:
 
 - **Page:** a second page in the same build, `game/index.html`, served at `/game/`. It shares the engine (`shared/`, the play scene) with the calendar and has its own screens in `src/camp/`, built for landscape: a title screen, sign-in, the dog, and the course list. In portrait it asks the player to turn the phone.
 - **Accounts:** for the family beta, the same accounts and PIN codes as the calendar. A player already signed in to the calendar on the phone is signed in to the new game too. Accounts are redone for the store release (anonymous device profile, optional Sign in with Apple or Google).
-- **The dog:** the new game's dog is stored apart from the calendar's dogs, in its own table. It is a miniature schnauzer with a name and a colour (black or white first; salt-and-pepper and black-and-silver need markings and come later), and it starts with no items.
+- **The dog:** the new game's dog is stored apart from the calendar's dogs, in its own table. It is a miniature schnauzer with a name, a coat colour (black or white first; salt-and-pepper and black-and-silver need markings and come later) and a collar in a colour the player picks. It wears nothing else at first.
 - **Courses:** the Winter Course is the first course. Its results are not saved yet; stars show on the finish screen.
-- **Calendar:** the Winter Course button left the calendar. A gift box under the doors opens once door 24 has a result (in test mode at once) and links to the new game; before that it says when it opens.
+- **Calendar:** the Winter Course button left the calendar. A gift box under the doors opens once door 24 has a result (in test mode at once) and links to the new game ("Aksaleiri jatkuu!"). Closed, it has no words: a wrapped present with a "24" gift tag.
 
 ### Phase 3c: Bring a calendar dog along (family beta)
 

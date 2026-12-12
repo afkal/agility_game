@@ -3,7 +3,17 @@
 // name and a colour, and pick a course. The dog starts with no items.
 
 import type { Api, Player } from '../api.ts';
-import { type CampDog, COAT_COLOURS, COAT_NAMES, type CoatColour } from '../../shared/camp.ts';
+import {
+  type CampDog,
+  COAT_COLOURS,
+  COAT_NAMES,
+  COLLAR_COLOURS,
+  type CoatColour,
+  type CollarColour,
+  DEFAULT_COLLAR,
+  collarItemId,
+} from '../../shared/camp.ts';
+import type { Outfit } from '../../shared/wardrobe.ts';
 import { WINTER } from '../../shared/levels/registry.ts';
 import { DEFAULT_DOG, type DogId, MAX_NAME_LENGTH, PIN_LENGTH, cleanName, cleanPin } from '../../shared/profiles.ts';
 import { el } from '../dom.ts';
@@ -15,6 +25,11 @@ const CONNECTION_ERROR = 'Yhteys palvelimeen ei onnistunut. Yritä uudelleen.';
 
 /** The calendar dog whose picture shows a coat colour, until the new game draws its own dogs. */
 const PICTURE_OF: Record<CoatColour, DogId> = { black: 'elmo', white: 'alma' };
+
+/** The dog wears only its collar: everything else is earned in the game. */
+const outfitOf = (collar: CollarColour): Outfit => ({ neck: collarItemId(collar) });
+
+const hex = (value: number) => `#${value.toString(16).padStart(6, '0')}`;
 
 /** The courses of the new game, in the order they are shown. */
 const COURSES = [{ level: WINTER, icon: '❄️', note: 'Testirata: uudet esteet ja tähdet' }];
@@ -147,9 +162,10 @@ export class CampApp {
   private showDogMaker(): void {
     const player = this.player!;
     let colour: CoatColour = this.dog?.colour ?? 'black';
+    let collar: CollarColour = this.dog?.collar ?? DEFAULT_COLLAR;
     const screen = el('div', 'camp-screen camp-split');
     const preview = el('div', 'camp-side camp-dog-preview');
-    const picture = () => preview.replaceChildren(dogPicture(PICTURE_OF[colour], {}, 'camp-dog-picture'));
+    const picture = () => preview.replaceChildren(dogPicture(PICTURE_OF[colour], outfitOf(collar), 'camp-dog-picture'));
     picture();
 
     const form = el('form', 'camp-side camp-panel');
@@ -177,10 +193,31 @@ export class CampApp {
     const mark = () => colourButtons.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.colour === colour)));
     mark();
     colours.append(...colourButtons);
+    const collars = el('div', 'camp-collars');
+    collars.setAttribute('role', 'radiogroup');
+    collars.setAttribute('aria-label', 'Panta');
+    const collarButtons = (Object.keys(COLLAR_COLOURS) as CollarColour[]).map((c) => {
+      const b = el('button', 'camp-collar');
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-label', COLLAR_COLOURS[c].name);
+      b.title = COLLAR_COLOURS[c].name;
+      b.style.background = hex(COLLAR_COLOURS[c].value);
+      b.dataset.collar = c;
+      b.addEventListener('click', () => {
+        collar = c;
+        markCollar();
+        picture();
+      });
+      return b;
+    });
+    const markCollar = () => collarButtons.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.collar === collar)));
+    markCollar();
+    collars.append(...collarButtons);
     const error = el('p', 'camp-error');
     const done = el('button', 'camp-button', 'Valmis');
     done.type = 'submit';
-    form.append(nameLabel, el('p', 'camp-label', 'Väri'), colours, error, done);
+    form.append(nameLabel, el('p', 'camp-label', 'Väri'), colours, el('p', 'camp-label', 'Panta'), collars, error, done);
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const clean = cleanName(name.value);
@@ -191,7 +228,7 @@ export class CampApp {
       done.disabled = true;
       error.textContent = '';
       try {
-        this.dog = await this.api.setCampDog(player.id, { name: clean, colour });
+        this.dog = await this.api.setCampDog(player.id, { name: clean, colour, collar });
         this.showHome();
       } catch {
         error.textContent = CONNECTION_ERROR;
@@ -209,7 +246,7 @@ export class CampApp {
     const side = el('div', 'camp-side camp-dog-preview');
     const edit = el('button', 'camp-link', 'Muokkaa koiraa');
     edit.addEventListener('click', () => this.showDogMaker());
-    side.append(dogPicture(PICTURE_OF[dog.colour], {}, 'camp-dog-picture'), el('p', 'camp-dog-name', dog.name), edit);
+    side.append(dogPicture(PICTURE_OF[dog.colour], outfitOf(dog.collar), 'camp-dog-picture'), el('p', 'camp-dog-name', dog.name), edit);
 
     const main = el('div', 'camp-side');
     main.append(el('h1', 'camp-title', 'Agility Camp'));
@@ -221,9 +258,7 @@ export class CampApp {
       card.addEventListener('click', () => void this.play(course.level));
       list.append(card);
     }
-    const calendar = el('a', 'camp-link', 'Joulukalenteriin');
-    calendar.href = '/';
-    main.append(list, calendar);
+    main.append(list);
     screen.append(side, main);
     this.show(screen);
   }
@@ -238,7 +273,7 @@ export class CampApp {
         level,
         dogId: PICTURE_OF[dog.colour],
         dogName: dog.name,
-        outfit: {},
+        outfit: outfitOf(dog.collar),
         saveResult: async () => ({ status: 'test-course' }),
         onExit: () => this.showHome(),
         exitLabel: 'Takaisin leiriin',

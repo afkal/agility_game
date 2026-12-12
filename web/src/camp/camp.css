@@ -232,3 +232,21 @@ input {
     font-size: 3rem;
   }
 }
+
+.camp-collars {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.camp-collar {
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.camp-collar[aria-checked='true'] {
+  border-color: var(--camp-gold);
+  box-shadow: 0 0 0 2px var(--camp-night), 0 0 10px rgba(250, 204, 56, 0.8);
+}

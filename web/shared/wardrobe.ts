@@ -10,6 +10,7 @@
 // The game draws them with Phaser and the menus draw them as SVG, so a dog
 // looks the same everywhere.
 
+import { COLLAR_COLOURS, type CollarColour, collarItemId } from './camp.ts';
 import type { DogId } from './profiles.ts';
 import { PLACEMENTS } from './wardrobe-placement.ts';
 
@@ -54,6 +55,8 @@ export interface Item {
   /** The door whose course wins it, or 0 for what every dog starts with. */
   day: number;
   look: (dog: DogId) => ItemLook;
+  /** Another item whose placement on the dog this one shares. */
+  placedAs?: string;
 }
 
 const RED = 0xd91f29;
@@ -671,8 +674,30 @@ export const ITEMS: readonly Item[] = [
 
 export type Outfit = Partial<Record<Slot, string>>;
 
+/**
+ * The new game's collars, one for each colour the player can pick. They are
+ * not calendar items: no door wins them and the calendar's wardrobe never
+ * lists them.
+ */
+export const CAMP_COLLARS: readonly Item[] = (Object.keys(COLLAR_COLOURS) as CollarColour[]).map((colour) => ({
+  id: collarItemId(colour),
+  slot: 'neck',
+  day: 0,
+  placedAs: 'collar',
+  look: () => ({
+    name: `${COLLAR_COLOURS[colour].name} panta`,
+    shapes: [
+      { t: 'rect', x: 12, y: -20, w: 24, h: 5, r: 2.5, c: COLLAR_COLOURS[colour].value },
+      // A gold tag would vanish on a yellow collar.
+      { t: 'circle', x: 24, y: -13.5, r: 2.5, c: colour === 'yellow' ? SILVER_TAG : GOLD },
+    ],
+  }),
+}));
+
+const SILVER_TAG = 0xc0c8d4;
+
 export function itemById(id: string): Item | undefined {
-  return ITEMS.find((item) => item.id === id);
+  return ITEMS.find((item) => item.id === id) ?? CAMP_COLLARS.find((item) => item.id === id);
 }
 
 /** The item a door's course wins, if it has one. */
@@ -788,7 +813,13 @@ export function outfitParts(outfit: Outfit, dog: DogId, placements: Placements =
     if (!item) return [];
     const look = item.look(dog);
     const pieces = look.pieces?.map((piece) => ({ key: pieceKey(item.id, piece.key), shapes: piece.shapes })) ?? [{ key: item.id, shapes: look.shapes }];
-    return pieces.map(({ key, shapes }) => ({ itemId: item.id, key, shapes, centre: shapesCentre(shapes), placement: placementOf(key, dog, placements) }));
+    return pieces.map(({ key, shapes }) => ({
+      itemId: item.id,
+      key,
+      shapes,
+      centre: shapesCentre(shapes),
+      placement: placementOf(item.placedAs ?? key, dog, placements),
+    }));
   });
 }
 
