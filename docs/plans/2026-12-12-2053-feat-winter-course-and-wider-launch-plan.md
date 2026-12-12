@@ -61,7 +61,7 @@ Each phase is about one working session at today's pace.
 | 3b | The new game at `/game/`: title, sign-in, dog, courses; gift box under the calendar | 1–2 | Yes: the gift box opens only after door 24 |
 | 3c | Bring a calendar dog and its items into the new game (family beta) — on hold | 1 | Yes |
 | 4 | Upper and lower route (done) | 1–2 | In the new game |
-| 5 | Flip (done) | 1 | In the new game |
+| 5 | Flip (done, automatic on long falls) | 1 | In the new game |
 | 6 | Turbo, then magnet and shield | 1–1½ | Test mode only |
 | 7 | Hold-to-jump-higher experiment (setting) | ½ | Test mode only |
 
@@ -138,11 +138,12 @@ Before this phase, one new obstacle touched about seven places: layout, builder,
 
 ### Phase 5: Flip (done 2026-12-13)
 
-- **Rule (changed 2026-12-13):** a third tap in the air, after the double jump, is a flip (`shared/tricks.ts`). The double jump stays exactly as it was. A flip does not change the flight, comes once per time in the air, and needs `FLIP_ROOM` (70) above what is below the dog; a tap without room is an ordinary tap, kept for the landing. The first version flipped a double jump taken near the top of the first jump, but players tap there anyway for height, so flips came by accident. Only courses with `rules.tricks` have flips; the Winter Course does, calendar doors never.
-- **Points:** each flip is worth 100 times its place in the chain: 100, 200, 300… The chain lasts until the dog stands on the snowy ground again, so landing on branches keeps it going: the upper routes are where chains happen. Trick points add to the run's points and count towards the third star (all hearts, or 300 trick points).
-- **Look:** the picture turns once round, forwards, in half a second, easing in and out; the hitbox never turns and the flight is exactly the same as without a flip. The dog is long and low, so turned on end it reached further down than in the air and looked like it fell faster; the picture is lifted by that much while it turns, so its lowest point keeps to the jump's path. A "+100" (or "+200 ×2") rises above the dog with a chime. The third flip in a chain leaves the dog dizzy, with stars circling its head.
-- **Saving:** the finish screen shows trick points, and the server checks them (whole flips only, never on a course without tricks) before counting them.
-- **Answered:** the flip is the third tap; a chain is made of flips between landings on raised things.
+- **Rule (changed 2026-12-13, after play-testing):** a flip is a special effect for really long jumps, and it comes by itself. When the dog reaches the top of a double jump, `fallTime` (`shared/tricks.ts`) works out how long the fall ahead will take, from the dog's speed and the course below it (snow, branches, tables, ramps). If it is at least `FLIP_MIN_FALL` (0.75 s), the dog turns once on the way down. A double jump from the snow falls for under 0.6 s and never flips; one off a treetop branch down to the snow does. Taps work exactly as they did before tricks.
+- **Earlier versions:** first a double jump near the top of the first jump was a flip, then a third tap. Both were dropped: flips came by accident, and a turn started on the way down looked like a dive.
+- **Same path:** the flip is drawing only; the dog flies exactly the same path with or without it (tested). The picture turns once round, forwards, in half a second, easing in and out, and is lifted while it turns so its lowest point keeps to the jump's path (the long, low dog turned on end reached further down and looked like it fell faster).
+- **Points:** each flip is worth 100 times its place in the chain; the chain lasts until the dog stands on the snowy ground again. Since flips now land on the snow, a chain is rare. Trick points add to the run's points and count towards the third star (all hearts, or 300 trick points). The finish screen shows them; the server checks them (whole flips only, never on a course without tricks).
+- **Look:** "+100" rises above the dog with a chime; the third flip in a chain leaves the dog dizzy. On courses with stars, each treat also shows a small "+10" rising from the dog (trial; see how it feels).
+- **Measured on the Winter Course:** in random runs over an upper route, flips came only from jumps off branches 250–400 above the snow, in about one run in five.
 
 ### Phase 6: Power-ups
 

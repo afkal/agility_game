@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GROUND_TOP } from './constants.ts';
 import { type GameState, newGame, update } from './game.ts';
 import { dogStandingAt } from './player.ts';
-import { FLIP_POINTS, FLIP_TIME, newTricks, updateTricks } from './tricks.ts';
+import { FLIP_MIN_FALL, FLIP_POINTS, FLIP_TIME, fallTime, newTricks, updateTricks } from './tricks.ts';
 import { flatCourse } from './test-support.ts';
 
 const SPEED = 400;
@@ -21,75 +21,83 @@ const doubleJump = (state: GameState) => {
   wait(state, (s) => s.dog.body.velocity.y < 100);
   tap(state);
 };
+/** A double jump from high up, as if off a treetop branch: the dog is lifted while it rises. */
+const highDoubleJump = (state: GameState) => {
+  doubleJump(state);
+  state.dog.body.center.y += 400;
+};
+/** Everything that happened until the dog lands again. */
+const untilLanding = (state: GameState) => {
+  const seen: string[] = [];
+  const heights: number[] = [];
+  for (let n = 0; n < 600; n++) {
+    update(state, { jump: false }, DT);
+    seen.push(...state.events);
+    heights.push(state.dog.body.center.y);
+    if (state.dog.body.grounded) break;
+  }
+  return { seen, heights };
+};
 
 describe('flips', () => {
-  it('the second tap is still a plain double jump', () => {
+  it('an ordinary double jump from the snow never flips: its fall is too short', () => {
     const state = run(true);
     doubleJump(state);
-    expect(state.events).not.toContain('flip');
-    expect(state.dog.airJumped).toBe(true);
+    const { seen } = untilLanding(state);
+    expect(seen).not.toContain('flip');
     expect(state.tricks!.points).toBe(0);
   });
 
-  it('a third tap in the air is a flip, worth trick points, and does not change the flight', () => {
+  it('a double jump from high up flips by itself once, at the top, for trick points', () => {
     const state = run(true);
-    const plain = run(true);
-    doubleJump(state);
-    doubleJump(plain);
-    wait(state, (s) => s.dog.body.velocity.y < 0);
-    wait(plain, (s) => s.dog.body.velocity.y < 0);
-    tap(state);
-    update(plain, { jump: false }, DT);
-    expect(state.events).toContain('flip');
-    expect(state.tricks).toMatchObject({ points: FLIP_POINTS, chain: 1, flipped: true });
-    expect(state.dog.body.center.y).toBeCloseTo(plain.dog.body.center.y);
-    expect(state.dog.body.velocity.y).toBeCloseTo(plain.dog.body.velocity.y);
+    highDoubleJump(state);
+    const { seen } = untilLanding(state);
+    expect(seen.filter((e) => e === 'flip')).toHaveLength(1);
+    expect(state.tricks).toMatchObject({ points: FLIP_POINTS, chain: 0, flipTime: null });
   });
 
-  it('flips once per time in the air', () => {
-    const state = run(true);
-    doubleJump(state);
-    tap(state);
-    tap(state);
-    expect(state.tricks!.points).toBe(FLIP_POINTS);
+  it('the dog flies exactly the same path with or without the flip', () => {
+    const flipping = run(true);
+    const plain = run(false);
+    highDoubleJump(flipping);
+    highDoubleJump(plain);
+    expect(untilLanding(flipping).heights).toEqual(untilLanding(plain).heights);
   });
 
-  it('needs room to come round: a tap just above the snow is an ordinary tap', () => {
+  it('the turn ends before the dog lands', () => {
     const state = run(true);
-    doubleJump(state);
-    wait(state, (s) => s.dog.body.velocity.y < 0 && s.dog.body.center.y - s.dog.body.half.y - GROUND_TOP < 30);
-    tap(state);
-    expect(state.events).not.toContain('flip');
+    highDoubleJump(state);
+    wait(state, (s) => s.tricks!.flipTime !== null);
+    let left = 0;
+    while (!state.dog.body.grounded && left < 600) {
+      update(state, { jump: false }, DT);
+      if (state.tricks!.flipTime === null) left += 1;
+    }
+    expect(left * DT).toBeGreaterThan(FLIP_MIN_FALL - FLIP_TIME - 0.05);
   });
 
-  it('the flip ends when it has turned once, and landing on the snow starts the chain over', () => {
-    const state = run(true);
-    doubleJump(state);
-    tap(state);
-    for (let t = 0; t < FLIP_TIME + DT; t += DT) update(state, { jump: false }, DT);
-    expect(state.tricks!.flipTime).toBeNull();
-    wait(state, (s) => s.dog.body.grounded);
-    update(state, { jump: false }, DT);
-    expect(state.tricks).toMatchObject({ chain: 0, flipped: false });
-    doubleJump(state);
-    tap(state);
-    expect(state.tricks!.points).toBe(2 * FLIP_POINTS);
+  it('works out the fall to whatever is below: a branch close under the dog makes it short', () => {
+    const dog = dogStandingAt({ x: 500, y: GROUND_TOP + 600 });
+    dog.body.grounded = false;
+    const open = flatCourse(6000);
+    const branch = flatCourse(6000, { branches: [{ x0: 0, x1: 2000, top: GROUND_TOP + 550 }] });
+    expect(fallTime(dog, open)).toBeGreaterThan(FLIP_MIN_FALL);
+    expect(fallTime(dog, branch)).toBeLessThan(0.3);
   });
 
   it('landing on something raised, such as a branch, keeps the chain going', () => {
     const layout = flatCourse(6000);
     const tricks = { ...newTricks(), chain: 2 };
-    updateTricks(tricks, dogStandingAt({ x: 500, y: GROUND_TOP + 270 }), layout, false, DT);
+    updateTricks(tricks, dogStandingAt({ x: 500, y: GROUND_TOP + 270 }), layout, DT);
     expect(tricks.chain).toBe(2);
-    updateTricks(tricks, dogStandingAt({ x: 500, y: GROUND_TOP }), layout, false, DT);
+    updateTricks(tricks, dogStandingAt({ x: 500, y: GROUND_TOP }), layout, DT);
     expect(tricks.chain).toBe(0);
   });
 
   it('never happens on a course without tricks, such as a calendar door', () => {
     const state = run(false);
-    doubleJump(state);
-    tap(state);
+    highDoubleJump(state);
+    expect(untilLanding(state).seen).not.toContain('flip');
     expect(state.tricks).toBeNull();
-    expect(state.events).not.toContain('flip');
   });
 });

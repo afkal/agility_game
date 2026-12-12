@@ -1,6 +1,7 @@
 // The play scene: runs the rules every frame and draws their state. It owns
 // no game rules of its own.
 
+import { POINTS_PER_COOKIE } from '../../shared/score.ts';
 import { DIZZY_CHAIN, FLIP_POINTS, FLIP_TIME } from '../../shared/tricks.ts';
 import type { CoatColour } from '../../shared/camp.ts';
 import Phaser from 'phaser';
@@ -518,7 +519,9 @@ export class PlayScene extends Phaser.Scene {
     this.dog.setAlpha((crawling ? DOG_IN_TUNNEL_ALPHA : 1) * blink);
 
     if (state.events.includes('knockedOff')) this.puff(body.center.x, art.sy(body.center.y), 10);
-    if (state.events.includes('flip') && state.tricks) this.flipCheer(state.tricks.chain, body.center.x, art.sy(body.center.y + 110));
+    if (state.events.includes('flip') && state.tricks) this.flipCheer(state.tricks.chain, body.center.x, art.sy(body.center.y + 150));
+    // On courses with stars, each treat shows the points it is worth.
+    if (state.events.includes('cookie') && this.options.level.stars) this.cheer(`+${POINTS_PER_COOKIE}`, 26, body.center.x, art.sy(body.center.y + 80));
     this.updateCheers(dt, body.center.x);
     this.updateDizzy(body.center.x, art.sy(body.center.y + 48));
     this.mood.followDog(body.center.x - camera.scrollX, art.sy(body.center.y) - camera.scrollY);
@@ -674,14 +677,18 @@ export class PlayScene extends Phaser.Scene {
   /** Kick up `count` little clouds of snow at a point on the ground. */
   /** "+100", "+200 ×2"… rising from the dog after a flip; the third in a chain makes it dizzy. */
   private flipCheer(chain: number, x: number, y: number): void {
-    const text = chain > 1 ? `+${FLIP_POINTS * chain}  ×${chain}` : `+${FLIP_POINTS}`;
+    this.cheer(chain > 1 ? `+${FLIP_POINTS * chain}  ×${chain}` : `+${FLIP_POINTS}`, chain > 1 ? 40 : 34, x, y);
+    this.options.sounds?.chime();
+    if (chain >= DIZZY_CHAIN) this.dizzyTime = DIZZY_SECONDS;
+  }
+
+  /** Points rising from the dog and fading. */
+  private cheer(text: string, size: number, x: number, y: number): void {
     const cheer = this.add
-      .text(x, y, text, { fontFamily: 'FiraSans-Bold, sans-serif', fontSize: chain > 1 ? '40px' : '34px', color: '#facc38', stroke: '#1e3a5f', strokeThickness: 6 })
+      .text(x, y, text, { fontFamily: 'FiraSans-Bold, sans-serif', fontSize: `${size}px`, color: '#facc38', stroke: '#1e3a5f', strokeThickness: size > 30 ? 6 : 5 })
       .setOrigin(0.5)
       .setDepth(30);
     this.cheers.push({ text: cheer, age: 0 });
-    this.options.sounds?.chime();
-    if (chain >= DIZZY_CHAIN) this.dizzyTime = DIZZY_SECONDS;
   }
 
   /** The texts keep up with the dog as they rise, so they stay above it. */

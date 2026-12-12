@@ -2,7 +2,7 @@
 // moves it on. The play scene draws from this state; tests drive it directly.
 
 import { type Effect, extraReach, shielded, speedFactor, tickEffects } from './effects.ts';
-import { type Tricks, canFlip, newTricks, updateTricks } from './tricks.ts';
+import { type Tricks, newTricks, updateTricks } from './tricks.ts';
 import {
   FALL_LIMIT,
   GROUND_TOP,
@@ -189,11 +189,9 @@ export function update(state: GameState, input: GameInput, rawDt: number): void 
   throwSnowballs(state, dt);
   runReindeer(state, dt);
   const previousX = state.dog.body.center.x;
-  // On courses with tricks, a tap after the double jump is a flip, not a jump kept for the landing.
-  const flip = input.jump && state.tricks !== null && canFlip(state.tricks, state.dog, state.layout);
-  if (input.jump && !flip) state.dog.jumpBuffer = JUMP_BUFFER_TIME;
+  if (input.jump) state.dog.jumpBuffer = JUMP_BUFFER_TIME;
   moveDog(state.dog, state.scroll, speed, state.solids, dt, state.layout);
-  if (state.tricks && updateTricks(state.tricks, state.dog, state.layout, flip, dt)) state.events.push('flip');
+  if (state.tricks && updateTricks(state.tricks, state.dog, state.layout, dt)) state.events.push('flip');
   spawnDueSnowballs(state);
   moveSnowballs(state, dt);
   trackCheckpoints(state);
