@@ -109,7 +109,7 @@ export interface GameState {
   phase: 'playing' | 'finished' | 'over';
   /** Power-ups running on the dog. */
   effects: Effect[];
-  /** Flips and trick points, on courses that have tricks; null elsewhere. */
+  /** Flips and trick points, when the run follows them; null otherwise. */
   tricks: Tricks | null;
   /** Events from the latest update. */
   events: GameEvent[];

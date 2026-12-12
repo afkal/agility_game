@@ -152,7 +152,8 @@ export class PlayScene extends Phaser.Scene {
       // A new view size jumps straight to the right height instead of easing there.
       this.cameraY = null;
     });
-    this.state = newGame(this.options.level.build(), this.options.level.speed, Boolean(this.options.level.rules?.tricks));
+    // Every course has flips on long falls; only courses with tricks count their points.
+    this.state = newGame(this.options.level.build(), this.options.level.speed, true);
 
     if (mood === 'village') this.christmasEve = new ChristmasEve(this, this.state.layout);
     this.createBackdrop();
@@ -180,6 +181,11 @@ export class PlayScene extends Phaser.Scene {
         this.options.sounds?.unlock();
       });
     }
+  }
+
+  /** Whether flips earn trick points here; on other courses, such as calendar doors, they are just for show. */
+  private get countsTricks(): boolean {
+    return Boolean(this.options.level.rules?.tricks);
   }
 
   /** The dog's look, in its chosen coat. */
@@ -212,7 +218,7 @@ export class PlayScene extends Phaser.Scene {
 
   /** Start the level again from the beginning. */
   restart(): void {
-    this.state = newGame(this.state.layout, this.state.speed, this.state.tricks !== null);
+    this.state = newGame(this.state.layout, this.state.speed, true);
     for (const piece of this.confetti) piece.piece.destroy();
     this.confetti = [];
     this.jumpQueued = false;
@@ -237,7 +243,7 @@ export class PlayScene extends Phaser.Scene {
       if (this.state.events.includes('finish')) {
         this.celebrate();
         const { gingerbread, hearts } = this.state;
-        const tricks = this.state.tricks?.points ?? 0;
+        const tricks = this.countsTricks ? (this.state.tricks?.points ?? 0) : 0;
         // On Christmas Eve the result waits for the finale, which a tap skips.
         if (this.christmasEve) this.finale = new Finale(this, () => this.options.onFinish(gingerbread, hearts, tricks), this.options.sounds);
         else this.options.onFinish(gingerbread, hearts, tricks);
@@ -519,7 +525,7 @@ export class PlayScene extends Phaser.Scene {
     this.dog.setAlpha((crawling ? DOG_IN_TUNNEL_ALPHA : 1) * blink);
 
     if (state.events.includes('knockedOff')) this.puff(body.center.x, art.sy(body.center.y), 10);
-    if (state.events.includes('flip') && state.tricks) this.flipCheer(state.tricks.chain, body.center.x, art.sy(body.center.y + 150));
+    if (state.events.includes('flip') && state.tricks && this.countsTricks) this.flipCheer(state.tricks.chain, body.center.x, art.sy(body.center.y + 150));
     // Each treat shows the points it is worth.
     if (state.events.includes('cookie')) this.cheer(`+${POINTS_PER_COOKIE}`, 26, body.center.x, art.sy(body.center.y + 80));
     this.updateCheers(dt, body.center.x);

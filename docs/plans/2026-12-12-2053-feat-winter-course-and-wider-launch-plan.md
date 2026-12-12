@@ -143,6 +143,7 @@ Before this phase, one new obstacle touched about seven places: layout, builder,
 - **Same path:** the flip is drawing only; the dog flies exactly the same path with or without it (tested). The picture turns once round, forwards, in half a second, easing in and out, and is lifted while it turns so its lowest point keeps to the jump's path (the long, low dog turned on end reached further down and looked like it fell faster).
 - **Points:** each flip is worth 100 times its place in the chain; the chain lasts until the dog stands on the snowy ground again. Since flips now land on the snow, a chain is rare. Trick points add to the run's points and count towards the third star (all hearts, or 300 trick points). The finish screen shows them; the server checks them (whole flips only, never on a course without tricks).
 - **Look:** "+100" rises above the dog with a chime; the third flip in a chain leaves the dog dizzy. Each treat also shows a small "+10" rising from the dog, on calendar doors too.
+- **Calendar doors (2026-12-13):** flips show on calendar doors too, just for show: no "+100", no trick points, and the calendar score is unchanged. The scene always follows flips; only courses with `rules.tricks` count them. Golden replays are untouched, since a flip never changes the flight.
 - **Measured on the Winter Course:** in random runs over an upper route, flips came only from jumps off branches 250–400 above the snow, in about one run in five.
 
 ### Phase 6: Power-ups

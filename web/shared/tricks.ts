@@ -5,7 +5,8 @@
 // fall will take, and flips only when the turn has time to come round before
 // landing. Ordinary jumps never flip. Each flip earns trick points, and flips
 // chained before the dog touches the snowy ground again earn more. Only
-// courses whose rules switch tricks on have them; calendar doors never do.
+// courses whose rules switch tricks on count trick points; on calendar doors
+// a flip is just for show.
 //
 // The flip is drawing only: the dog flies exactly the same path either way,
 // and its hitbox does not turn, so a flip through a ring is fine.
