@@ -96,65 +96,71 @@ const NEON = 0xd8f23a;
 const FLAME = 0xffb347;
 
 /**
- * The dog's paws in the picture, measured from it: the hind pair and the front
- * pair, each foot's middle and the bottom where it meets the snow, and how far
- * the lower leg leans back per unit up (the hind leg slopes down and back,
- * about 37 degrees; the front leg stands straight).
+ * The outline of the dog's lower legs in the picture, measured from it row by
+ * row: [y, left edge, right edge]. Behind, both hind paws show, the far one
+ * standing lower and the near one's toes in front of it, so one item covers
+ * them both. In front the two forelegs are one.
  */
-const PAWS = [
-  { key: 'hind', x: -38.5, bottom: 36.8, lean: 0.745 },
-  { key: 'front', x: 16, bottom: 35.9, lean: 0 },
+const HIND_LEG: readonly (readonly [number, number, number])[] = [
+  [24, -41.2, -22.5], [24.5, -41.5, -24.8], [25, -41.5, -25.8], [25.5, -41.7, -26.5], [26, -42.2, -26.7],
+  [26.5, -42.7, -26.7], [27, -42.4, -26.7], [27.5, -42.2, -27], [28, -42.4, -27], [28.5, -42.9, -27],
+  [29, -43.1, -26.5], [29.5, -43.6, -26.2], [30, -43.6, -26.2], [30.5, -43.6, -26], [31, -43.4, -26.2],
+  [31.5, -43.4, -26.5], [32, -43.4, -27.2], [32.5, -43.1, -27.7], [33, -42.9, -28.6], [33.5, -42.4, -33.7],
+  [34, -42, -33.5], [34.5, -41, -33.5], [35, -40.1, -33.3], [35.5, -40.1, -33.3], [36, -39.6, -33.3],
+  [36.5, -39, -33.5], [36.9, -37.8, -33.8],
+];
+const FRONT_LEG: readonly (readonly [number, number, number])[] = [
+  [22, 9.6, 22], [22.5, 9.6, 22.3], [23, 9.4, 22.3], [23.5, 9.6, 22.3], [24, 9.8, 21.6], [24.5, 9.8, 21.6],
+  [25, 9.8, 21.8], [25.5, 9.8, 21.8], [26, 9.8, 21.6], [26.5, 9.8, 21.1], [27, 9.8, 21.1], [27.5, 9.8, 20.9],
+  [28, 10.1, 21.1], [28.5, 10.5, 21.1], [29, 10.5, 21.6], [29.5, 10.5, 22], [30, 10.5, 22.5], [30.5, 10.5, 22.7],
+  [31, 10.8, 23], [31.5, 10.8, 23], [32, 11.7, 23], [32.5, 11.7, 23.2], [33, 12, 23.2], [33.5, 12.2, 23],
+  [34, 13.4, 23], [34.5, 13.8, 22], [35, 14.3, 21.8], [35.5, 14.8, 21.6], [36, 15.4, 21],
 ];
 
-/** A rounded rectangle as a polygon, so it can be sheared. */
-function roundedRectPoints(x: number, y: number, w: number, h: number, r: number): number[] {
-  const radius = Math.min(r, w / 2, h / 2);
-  const corners: [number, number, number][] = [
-    [x + w - radius, y + radius, -Math.PI / 2],
-    [x + w - radius, y + h - radius, 0],
-    [x + radius, y + h - radius, Math.PI / 2],
-    [x + radius, y + radius, Math.PI],
-  ];
-  return corners.flatMap(([cx, cy, start]) =>
-    [0, 1, 2, 3].flatMap((i) => {
-      const a = start + (i * Math.PI) / 6;
-      return [cx + Math.cos(a) * radius, cy + Math.sin(a) * radius];
-    }),
-  );
+/** A lower leg to dress: its outline, where a sock starts, and where the paw meets the snow. */
+interface Leg {
+  key: string;
+  rows: readonly (readonly [number, number, number])[];
+  top: number;
+  bottom: number;
+}
+
+const LEGS: readonly Leg[] = [
+  { key: 'hind', rows: HIND_LEG, top: 25, bottom: 36.9 },
+  { key: 'front', rows: FRONT_LEG, top: 24, bottom: 36 },
+];
+
+/** The leg's outline between two heights, a little wider so its black edge stays hidden. */
+function legBand(leg: Leg, from: number, to: number, c: number, grow = 0.6): Shape {
+  const inside = leg.rows.filter(([y]) => y >= from - 0.01 && y <= to + 0.01);
+  const rows = inside.length > 0 ? inside : [leg.rows.reduce((a, b) => (Math.abs(b[0] - from) < Math.abs(a[0] - from) ? b : a))];
+  const first = rows[0]!;
+  const last = rows[rows.length - 1]!;
+  const edge = [[from, first[1], first[2]] as const, ...rows, [to, last[1], last[2]] as const];
+  const bottom = to >= leg.bottom - 0.01 ? grow : 0;
+  const left = edge.flatMap(([y, l], i) => [l - grow, y + (i === edge.length - 1 ? bottom : 0)]);
+  const right = [...edge].reverse().flatMap(([y, , r], i) => [r + grow, y + (i === 0 ? bottom : 0)]);
+  return { t: 'poly', p: [...left, ...right], c };
+}
+
+/** The leg's width at a height. */
+function legAt(leg: Leg, y: number): { left: number; right: number } {
+  const row = leg.rows.reduce((a, b) => (Math.abs(b[0] - y) < Math.abs(a[0] - y) ? b : a));
+  return { left: row[1], right: row[2] };
 }
 
 /**
- * Lean a paw item along its leg: every point moves sideways in proportion to
- * how far above the paw's bottom it is, so the sole stays flat on the snow
- * while the shaft follows the leg.
+ * Something worn on the paws, shaped from the dog's own legs so it covers
+ * them. The hind and the front legs are placed one by one in the studio.
  */
-function leanAlongLeg(shapes: Shape[], bottom: number, lean: number): Shape[] {
-  if (lean === 0) return shapes;
-  const shift = (x: number, y: number) => x + (bottom - y) * lean;
-  const points = (p: number[]) => p.map((v, i) => (i % 2 === 0 ? shift(v, p[i + 1]!) : v));
-  return shapes.map((shape): Shape => {
-    switch (shape.t) {
-      case 'rect':
-        return { t: 'poly', p: points(roundedRectPoints(shape.x, shape.y, shape.w, shape.h, shape.r ?? 0)), c: shape.c, a: shape.a };
-      case 'poly':
-        return { ...shape, p: points(shape.p) };
-      case 'line':
-        return { ...shape, p: points(shape.p) };
-      default:
-        return { ...shape, x: shift(shape.x, shape.y) };
-    }
-  });
-}
-
-/**
- * Something worn on every paw, drawn from each foot's middle and bottom and
- * leaned along its leg. The hind and the front pair are placed one by one, so
- * each can be fitted to its own leg.
- */
-function onPaws(draw: (x: number, bottom: number) => Shape[]): { shapes: Shape[]; pieces: ItemPiece[] } {
-  const pieces = PAWS.map((paw) => ({ key: paw.key, shapes: leanAlongLeg(draw(paw.x, paw.bottom), paw.bottom, paw.lean) }));
+function onPaws(draw: (leg: Leg) => Shape[]): { shapes: Shape[]; pieces: ItemPiece[] } {
+  const pieces = LEGS.map((leg) => ({ key: leg.key, shapes: draw(leg) }));
   return { shapes: pieces.flatMap((piece) => piece.shapes), pieces };
 }
+
+/** A thin seam between the two hind paws, so both still show under one sock. */
+const pawSeam = (leg: Leg, c: number): Shape[] =>
+  leg.key === 'hind' ? [{ t: 'line', p: [-32.8, 29.5, -33.3, 31.5, -33.6, 33.4], w: 1, c }] : [];
 
 export const ITEMS: readonly Item[] = [
   {
@@ -350,18 +356,24 @@ export const ITEMS: readonly Item[] = [
       dog === 'alma'
         ? {
             name: 'Pörrösukat',
-            ...onPaws((x, b) => [
-              { t: 'rect', x: x - 7, y: b - 16, w: 14, h: 16, r: 5, c: LIGHT_PINK },
-              { t: 'circle', x: x - 4, y: b - 16, r: 4, c: PINK },
-              { t: 'circle', x: x + 3, y: b - 17, r: 4, c: PINK },
-            ]),
+            ...onPaws((leg) => {
+              const top = legAt(leg, leg.top);
+              return [
+                legBand(leg, leg.top, leg.bottom, LIGHT_PINK),
+                ...pawSeam(leg, PINK),
+                { t: 'circle', x: top.left + 2, y: leg.top, r: 3.2, c: PINK },
+                { t: 'circle', x: (top.left + top.right) / 2, y: leg.top - 0.8, r: 3.2, c: PINK },
+                { t: 'circle', x: top.right - 2, y: leg.top, r: 3.2, c: PINK },
+              ];
+            }),
           }
         : {
             name: 'Villasukat',
-            ...onPaws((x, b) => [
-              { t: 'rect', x: x - 7, y: b - 16, w: 14, h: 16, r: 4, c: boys(dog, RED, GREEN) },
-              { t: 'rect', x: x - 7, y: b - 13, w: 14, h: 2.5, c: WHITE },
-              { t: 'rect', x: x - 7, y: b - 8, w: 14, h: 2.5, c: WHITE },
+            ...onPaws((leg) => [
+              legBand(leg, leg.top, leg.bottom, boys(dog, RED, GREEN)),
+              legBand(leg, leg.top + 2, leg.top + 3.5, WHITE, 0.7),
+              legBand(leg, leg.top + 5.5, leg.top + 7, WHITE, 0.7),
+              ...pawSeam(leg, boys(dog, 0x8c141b, 0x0f5c2f)),
             ]),
           },
   },
@@ -513,13 +525,17 @@ export const ITEMS: readonly Item[] = [
     day: 17,
     look: (dog) => ({
       name: dog === 'alma' ? 'Taitoluistimet' : 'Luistimet',
-      ...onPaws((x, b) => [
-        // The blade rests on the snow; the boot sits on top of it.
-        { t: 'rect', x: x - 7, y: b - 15, w: 14, h: 11, r: 3, c: dog === 'alma' ? LILAC : boys(dog, RED, GREEN) },
-        { t: 'line', p: [x - 9, b - 1, x + 10, b - 1, x + 12, b - 4], w: 2, c: SILVER },
-        { t: 'line', p: [x - 3, b - 4, x - 3, b - 1], w: 1.5, c: SILVER },
-        { t: 'line', p: [x + 4, b - 4, x + 4, b - 1], w: 1.5, c: SILVER },
-      ]),
+      ...onPaws((leg) => {
+        // The boot covers the paw; the blade runs along its sole on the snow.
+        const sole = legAt(leg, leg.bottom - 1.5);
+        const y = leg.bottom + 0.4;
+        return [
+          legBand(leg, leg.top + 1, leg.bottom, dog === 'alma' ? LILAC : boys(dog, RED, GREEN)),
+          legBand(leg, leg.top + 1, leg.top + 2.5, WHITE, 0.8),
+          ...pawSeam(leg, BLACK),
+          { t: 'line', p: [sole.left - 2, y, sole.right + 2, y, sole.right + 3.5, y - 2.5], w: 1.8, c: SILVER },
+        ];
+      }),
     }),
   },
   {
@@ -603,13 +619,17 @@ export const ITEMS: readonly Item[] = [
     day: 20,
     look: (dog) => ({
       name: dog === 'alma' ? 'Kimallussaappaat' : 'Joulupukin saappaat',
-      ...onPaws((x, b) => [
-        // Santa's boots are red with a white fur top, so they show on a black dog too.
-        { t: 'rect', x: x - 7, y: b - 14, w: 16, h: 14, r: 3, c: dog === 'alma' ? PINK : RED },
-        { t: 'rect', x: x - 7, y: b - 4, w: 16, h: 4, r: 2, c: BLACK },
-        { t: 'rect', x: x - 8, y: b - 17, w: 17, h: 6, r: 3, c: WHITE },
-        ...(dog === 'alma' ? [{ t: 'circle', x: x + 2, y: b - 6, r: 1.5, c: GOLD } as Shape] : []),
-      ]),
+      ...onPaws((leg) => {
+        // Red with a black sole and a white fur top, so they show on a black dog too.
+        const cuff = legAt(leg, leg.top + 1);
+        return [
+          legBand(leg, leg.top, leg.bottom, dog === 'alma' ? PINK : RED),
+          legBand(leg, leg.bottom - 2.2, leg.bottom, BLACK, 0.7),
+          ...pawSeam(leg, BLACK),
+          legBand(leg, leg.top, leg.top + 3, WHITE, 1.2),
+          ...(dog === 'alma' ? [star((cuff.left + cuff.right) / 2, leg.top + 6, 1.8, GOLD)] : []),
+        ];
+      }),
     }),
   },
   {
