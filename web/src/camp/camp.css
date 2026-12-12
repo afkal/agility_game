@@ -1,0 +1,234 @@
+/* The new game: laid out for a phone held sideways. */
+:root {
+  --camp-night: #1e3a5f;
+  --camp-snow: #f7faff;
+  --camp-gold: #facc38;
+  --camp-red: #d91f29;
+  font-family: FiraSans-Bold, system-ui, sans-serif;
+  color: var(--camp-snow);
+  -webkit-text-size-adjust: 100%;
+}
+
+html,
+body {
+  background: #24456e;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.camp-screen {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: max(1rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
+    max(1.5rem, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 30% 0%, #3d6a9c, #24456e 60%, #1a3352);
+}
+
+.camp-split {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+}
+
+.camp-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  text-align: center;
+}
+
+.camp-side {
+  flex: 1 1 0;
+  max-width: 26rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.camp-title {
+  margin: 0;
+  font-size: clamp(2rem, 7vh, 3.4rem);
+  color: var(--camp-gold);
+  text-shadow: 0 3px 0 #9a7412;
+}
+
+.camp-title-small {
+  font-size: clamp(1.5rem, 5vh, 2.2rem);
+}
+
+.camp-lead {
+  margin: 0;
+  font-size: 1.05rem;
+  opacity: 0.9;
+}
+
+.camp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.camp-forms {
+  gap: 0.6rem;
+}
+
+.camp-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.camp-input {
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 0.6rem;
+  font-size: 1.1rem;
+  color: var(--camp-night);
+}
+
+.camp-error {
+  min-height: 1.1em;
+  margin: 0;
+  font-size: 0.85rem;
+  color: #ffb3b3;
+}
+
+.camp-button {
+  padding: 0.65rem 1.2rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--camp-red);
+  color: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.camp-button-secondary {
+  background: var(--camp-snow);
+  color: var(--camp-night);
+}
+
+.camp-button:disabled {
+  opacity: 0.6;
+}
+
+.camp-link {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--camp-snow);
+  text-decoration: underline;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.camp-pin {
+  margin: 0;
+  font-size: 2.6rem;
+  letter-spacing: 0.1em;
+  color: var(--camp-gold);
+}
+
+.camp-dog-preview {
+  align-items: center;
+}
+
+.camp-dog-picture {
+  width: min(42vh, 18rem);
+  height: auto;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+}
+
+.camp-dog-name {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.camp-dog-preview .camp-link {
+  align-self: center;
+}
+
+.camp-colours {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.camp-colour {
+  flex: 1;
+  padding: 0.55rem;
+  border: 3px solid transparent;
+  border-radius: 0.8rem;
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--camp-snow);
+  cursor: pointer;
+}
+
+.camp-colour[aria-checked='true'] {
+  border-color: var(--camp-gold);
+  background: rgba(250, 204, 56, 0.2);
+}
+
+.camp-courses {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.camp-course {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  padding: 0.9rem 1.1rem;
+  border: none;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #2f6d5a, #1f4d6e);
+  color: var(--camp-snow);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+}
+
+.camp-course-name {
+  font-size: 1.4rem;
+}
+
+.camp-course-note {
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.camp-rotate {
+  display: none;
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  .camp-rotate {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    background: #24456e;
+    text-align: center;
+  }
+
+  .camp-rotate-icon {
+    font-size: 3rem;
+  }
+}

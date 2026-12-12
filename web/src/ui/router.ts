@@ -7,7 +7,7 @@ import { dogLook } from '../game/dogs.ts';
 import { dogPicture } from './dogPicture.ts';
 import { reactionNews } from './reactions.ts';
 import { type DoorState, firstUnfinished } from '../../shared/calendar.ts';
-import { WARMUP, WINTER, levelForDay } from '../../shared/levels/registry.ts';
+import { WARMUP, levelForDay } from '../../shared/levels/registry.ts';
 import { calendarScreen } from './calendar.ts';
 import { dogCards } from './dogCards.ts';
 import { doorCard } from './doorCard.ts';
@@ -16,8 +16,8 @@ import { firstScreen, resultSaver } from './flow.ts';
 import { formatPin, registerScreen } from './register.ts';
 import { installReminder, installScreen, shouldGuideInstall } from './install.ts';
 import { MAX_NAME_LENGTH, cleanName } from '../../shared/profiles.ts';
+import { storePlayerId, storedPlayerId } from '../playerStorage.ts';
 
-const PLAYER_STORAGE = 'agility-camp.player';
 /** Set once the player closes the calendar's install reminder. */
 const INSTALL_REMINDER_CLOSED = 'agility-camp.install-reminder-closed';
 
@@ -34,23 +34,6 @@ function remember(key: string): void {
     localStorage.setItem(key, '1');
   } catch {
     // Private browsing: the reminder shows again next time.
-  }
-}
-
-function storedPlayerId(): string | null {
-  try {
-    return localStorage.getItem(PLAYER_STORAGE);
-  } catch {
-    return null;
-  }
-}
-
-function storePlayerId(id: string | null): void {
-  try {
-    if (id) localStorage.setItem(PLAYER_STORAGE, id);
-    else localStorage.removeItem(PLAYER_STORAGE);
-  } catch {
-    // Private browsing: the player is asked again next time.
   }
 }
 
@@ -254,7 +237,6 @@ export class App {
         changeDog: () => void this.showDogs(),
         showProfile: () => this.showProfile(),
         practise: () => void this.play(WARMUP.day),
-        playWinter: () => void this.play(WINTER.day),
         react: async (entry, kind) => {
           const result = await this.api.react(player.id, entry.ref, kind);
           entry.reactions = result.reactions;
@@ -317,13 +299,8 @@ export class App {
         level,
         dogId: player.dog,
         outfit: this.wardrobe?.dogs[player.dog].outfit ?? DEFAULT_OUTFIT,
-        // Warm-up runs are practice and the Winter Course is in testing: neither is saved.
-        saveResult:
-          day === WARMUP.day
-            ? async () => ({ status: 'practice' })
-            : day === WINTER.day
-              ? async () => ({ status: 'test-course' })
-              : resultSaver(this.api, player.id),
+        // Warm-up runs are practice and are not saved.
+        saveResult: day === WARMUP.day ? async () => ({ status: 'practice' }) : resultSaver(this.api, player.id),
         wearItem: async (itemId) => {
           const item = itemById(itemId)!;
           this.wardrobe = await this.api.setOutfitItem(player.id, player.dog, item.slot, item.id);

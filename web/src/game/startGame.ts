@@ -42,6 +42,10 @@ export interface StartGameOptions {
   saveResult: (result: RunResult) => Promise<SaveOutcome>;
   /** Called when the player leaves for the calendar. */
   onExit: () => void;
+  /** The dog's own name, when it is not one of the calendar's dogs. */
+  dogName?: string;
+  /** The finish screen's way back, if not to the calendar. */
+  exitLabel?: string;
 }
 
 export interface GameHandle {
@@ -258,13 +262,13 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
   }
 
   function showFinish(result: RunResult): void {
-    const dogName = dogLook(options.dogId).name;
+    const dogName = options.dogName ?? dogLook(options.dogId).name;
     const treats = options.level.treat === 'biscuit' ? 'keksiä' : 'piparia';
     const status = el('p', 'game-finish-status', 'Tallennetaan tulosta…');
     const prize = el('div', 'game-finish-prize');
     prize.hidden = true;
     const again = el('button', 'game-button', 'Pelaa uudelleen');
-    const toCalendar = el('button', 'game-button game-button-secondary', 'Takaisin kalenteriin');
+    const toCalendar = el('button', 'game-button game-button-secondary', options.exitLabel ?? 'Takaisin kalenteriin');
     const buttons = el('div', 'game-finish-buttons');
     buttons.append(again, toCalendar);
     finish.replaceChildren(

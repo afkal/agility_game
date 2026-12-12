@@ -799,3 +799,51 @@ input {
 .reaction-news-close {
   padding: 2px 8px;
 }
+
+/* The gift under the calendar: closed until door 24 is run, then it leads to the new game. */
+.gift {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 3px 10px rgba(30, 58, 95, 0.25);
+}
+
+.gift-closed {
+  background: rgba(30, 58, 95, 0.35);
+  font-size: 16px;
+}
+
+.gift-closed .gift-icon {
+  filter: grayscale(0.6);
+  opacity: 0.8;
+}
+
+.gift-open {
+  background: linear-gradient(135deg, #d91f29, #a3121b);
+  animation: door-glow 1.6s ease-in-out infinite alternate;
+}
+
+.gift-icon {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.gift-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gift-title {
+  font-size: 20px;
+}
+
+.gift-note {
+  font-size: 15px;
+  opacity: 0.92;
+}

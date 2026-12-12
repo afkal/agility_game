@@ -1,6 +1,7 @@
 // Every database query lives here, so the SQLite driver can be swapped in one
 // place.
 
+import type { CampDog } from '../shared/camp.ts';
 import { randomInt, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { type DogId, type LeaderboardEntry, PIN_LENGTH, type Player } from '../shared/profiles.ts';
@@ -69,6 +70,12 @@ export class Store {
         PRIMARY KEY (from_player, to_player, dog, date, test)
       );
       CREATE INDEX IF NOT EXISTS reactions_to ON reactions (to_player, dog, test);
+      CREATE TABLE IF NOT EXISTS camp_dogs (
+        player_id TEXT PRIMARY KEY REFERENCES players(id),
+        name TEXT NOT NULL,
+        colour TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
     `);
     // Runs from before the wardrobe did not record the dog.
     const runColumns = this.db.prepare("SELECT name FROM pragma_table_info('runs')").all() as { name: string }[];
@@ -195,6 +202,22 @@ export class Store {
    * Give a dog a reaction for the day, `date` as YYYY-MM-DD, or take back the
    * day's reaction with null. A changed reaction counts as new for the owner.
    */
+  /** The player's dog in the new game, if they have made one. */
+  campDog(playerId: string): CampDog | undefined {
+    const row = this.db.prepare('SELECT name, colour FROM camp_dogs WHERE player_id = ?').get(playerId) as CampDog | undefined;
+    return row ? { name: row.name, colour: row.colour } : undefined;
+  }
+
+  /** Make or change the player's dog in the new game. */
+  setCampDog(playerId: string, dog: CampDog): void {
+    this.db
+      .prepare(
+        `INSERT INTO camp_dogs (player_id, name, colour, created_at) VALUES (?, ?, ?, ?)
+         ON CONFLICT (player_id) DO UPDATE SET name = excluded.name, colour = excluded.colour`,
+      )
+      .run(playerId, dog.name, dog.colour, new Date().toISOString());
+  }
+
   setReaction(from: string, to: string, dog: DogId, date: string, kind: Reaction | null, test = false): void {
     if (kind === null) {
       this.db

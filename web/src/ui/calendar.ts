@@ -2,7 +2,7 @@
 
 import type { Calendar, RosterEntry } from '../api.ts';
 import { type DoorState, daysUntilFirstDoor } from '../../shared/calendar.ts';
-import { LEVELS, WARMUP, WINTER, levelForDay } from '../../shared/levels/registry.ts';
+import { WARMUP, levelForDay } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { SLOTS_TOP_DOWN, itemById } from '../../shared/wardrobe.ts';
 import { dogLook } from '../game/dogs.ts';
@@ -18,8 +18,6 @@ export interface CalendarActions {
   showProfile: () => void;
   /** Start the warm-up course straight away; it has no leaderboard. */
   practise: () => void;
-  /** Play the Winter Course. */
-  playWinter: () => void;
   /** React to a dog on the starting line for today, or take it back with null. */
   react: (entry: RosterEntry, kind: Reaction | null) => Promise<void>;
 }
@@ -56,14 +54,6 @@ export function calendarScreen(
   warmup.append(el('span', 'warmup-name', `🏁 ${WARMUP.name}`), el('span', 'warmup-note', 'vapaa harjoittelu'));
   warmup.addEventListener('click', actions.practise);
   intro.append(warmup);
-  // The Winter Course opens once every door is cleared, and in test mode before that.
-  if (winterOpen(calendar)) {
-    const winter = el('button', 'warmup winter');
-    winter.type = 'button';
-    winter.append(el('span', 'warmup-name', `❄️ ${WINTER.name}`), el('span', 'warmup-note', calendar.testMode ? 'testissä' : 'uusi rata'));
-    winter.addEventListener('click', actions.playWinter);
-    intro.append(winter);
-  }
 
   const grid = el('div', 'doors');
   const { today } = calendar;
@@ -85,7 +75,7 @@ export function calendarScreen(
     node.addEventListener('click', () => actions.openDoor(door.day, door.state));
     grid.append(node);
   }
-  screen.append(header, intro, grid);
+  screen.append(header, intro, grid, giftBox(calendar));
   if (roster && roster.length > 0) screen.append(startingLine(roster, actions.react));
   return screen;
 }
@@ -153,8 +143,24 @@ function dogCloseUp(entry: RosterEntry, react: (kind: Reaction | null) => Promis
 }
 
 /** Whether the Winter Course is open: in test mode, or once every door has a result. */
-export function winterOpen(calendar: Calendar): boolean {
-  if (calendar.testMode) return true;
-  const finished = new Set(calendar.doors.filter((d) => d.best !== null).map((d) => d.day));
-  return LEVELS.every((level) => finished.has(level.day));
+/** The gift under the calendar opens once door 24's course is run, and in test mode before that. */
+export function giftOpen(calendar: Calendar): boolean {
+  return calendar.testMode || calendar.doors.some((d) => d.day === LAST_DOOR && d.best !== null);
+}
+
+const LAST_DOOR = 24;
+
+/** A gift box under the doors. Opened, it leads to the new game. */
+function giftBox(calendar: Calendar): HTMLElement {
+  if (!giftOpen(calendar)) {
+    const box = el('div', 'gift gift-closed');
+    box.append(el('span', 'gift-icon', '🎁'), el('span', 'gift-text', `Lahja aukeaa, kun olet juossut luukun ${LAST_DOOR} radan.`));
+    return box;
+  }
+  const box = el('a', 'gift gift-open');
+  box.href = '/game/';
+  const text = el('span', 'gift-text');
+  text.append(el('strong', 'gift-title', 'Agility Camp jatkuu!'), el('span', 'gift-note', 'Uusi peli, oma koira ja uudet radat. Pelataan vaakatasossa.'));
+  box.append(el('span', 'gift-icon', '🎁'), text);
+  return box;
 }

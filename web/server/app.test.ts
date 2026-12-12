@@ -423,3 +423,38 @@ describe('static files', () => {
     expect((await call('GET', '/assets/startGame-gone.js')).status).toBe(404);
   });
 });
+
+describe('the new game', () => {
+  it('keeps a dog for each player apart from the calendar dogs, named and coloured', async () => {
+    const { call, register } = setup(december(3));
+    const player = await register('Timo', 'alma');
+    expect((await call('GET', `/api/camp/players/${player.id}`)).body).toEqual({ dog: null });
+    const made = await call('PUT', `/api/camp/players/${player.id}/dog`, { name: '  Pörrö ', colour: 'black' });
+    expect(made.body).toEqual({ dog: { name: 'Pörrö', colour: 'black' } });
+    await call('PUT', `/api/camp/players/${player.id}/dog`, { name: 'Pörrö', colour: 'white' });
+    expect((await call('GET', `/api/camp/players/${player.id}`)).body).toEqual({ dog: { name: 'Pörrö', colour: 'white' } });
+    // The calendar player and their dog are untouched.
+    expect((await call('GET', `/api/players/${player.id}`)).body.dog).toBe('alma');
+  });
+
+  it('refuses unknown players, empty names and unknown colours', async () => {
+    const { call, register } = setup(december(3));
+    const player = await register('Timo');
+    expect((await call('GET', '/api/camp/players/nobody')).status).toBe(404);
+    expect((await call('PUT', '/api/camp/players/nobody/dog', { name: 'Pörrö', colour: 'black' })).status).toBe(404);
+    expect((await call('PUT', `/api/camp/players/${player.id}/dog`, { name: ' ', colour: 'black' })).status).toBe(400);
+    expect((await call('PUT', `/api/camp/players/${player.id}/dog`, { name: 'Pörrö', colour: 'pink' })).status).toBe(400);
+  });
+
+  it('serves its own page at /game/', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'agility-static-'));
+    writeFileSync(join(root, 'index.html'), '<!doctype html><title>Joulupeli</title>');
+    mkdirSync(join(root, 'game'));
+    writeFileSync(join(root, 'game', 'index.html'), '<!doctype html><title>Agility Camp game</title>');
+    const { call } = setup(december(3), root);
+    expect((await call('GET', '/game/')).body).toContain('Agility Camp game');
+    expect((await call('GET', '/game/courses')).body).toContain('Agility Camp game');
+    expect((await call('GET', '/game')).body).toContain('Agility Camp game');
+    expect((await call('GET', '/')).body).toContain('Joulupeli');
+  });
+});

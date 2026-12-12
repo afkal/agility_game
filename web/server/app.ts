@@ -1,5 +1,6 @@
 // The HTTP app: the JSON API under /api and the built game files.
 
+import { isCoatColour } from '../shared/camp.ts';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { type CalendarDate, DOOR_COUNT, FIRST_SEASON, doorStates, helsinkiDate, lockInOrder, seasonOf } from '../shared/calendar.ts';
@@ -225,6 +226,23 @@ export function createApp(options: AppOptions): Hono {
     return c.json({ saved: true, test: testMode, score: points, best, newItem, outfit });
   });
 
+  // The new game at /game/ keeps its own dog for each player.
+  app.get('/api/camp/players/:id', (c) => {
+    const player = store.getPlayer(c.req.param('id'));
+    if (!player) return c.json({ error: 'not-found' }, 404);
+    return c.json({ dog: store.campDog(player.id) ?? null });
+  });
+
+  app.put('/api/camp/players/:id/dog', async (c) => {
+    const player = store.getPlayer(c.req.param('id'));
+    if (!player) return c.json({ error: 'not-found' }, 404);
+    const body = await c.req.json().catch(() => null);
+    const name = cleanName(body?.name);
+    if (name === null || !isCoatColour(body?.colour)) return c.json({ error: 'invalid-dog' }, 400);
+    store.setCampDog(player.id, { name, colour: body.colour });
+    return c.json({ dog: store.campDog(player.id) });
+  });
+
   app.all('/api/*', (c) => c.json({ error: 'not-found' }, 404));
 
   if (options.staticRoot) {
@@ -242,6 +260,9 @@ export function createApp(options: AppOptions): Hono {
     app.use('*', serveStatic({ root }));
     // A build file that no longer exists must fail plainly, not load the page in its place.
     app.get('/assets/*', (c) => c.text('Not found', 404));
+    // The new game is its own page.
+    app.get('/game', serveStatic({ root, path: 'game/index.html' }));
+    app.get('/game/*', serveStatic({ root, path: 'game/index.html' }));
     app.get('*', serveStatic({ root, path: 'index.html' }));
   }
 

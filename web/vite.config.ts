@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { studioPlugin } from './tools/studio-plugin.ts';
 
@@ -5,6 +6,13 @@ export default defineConfig({
   plugins: [studioPlugin()],
   build: {
     chunkSizeWarningLimit: 1600,
+    // Two pages: the Advent calendar at / and the new game at /game/.
+    rollupOptions: {
+      input: {
+        calendar: fileURLToPath(new URL('./index.html', import.meta.url)),
+        game: fileURLToPath(new URL('./game/index.html', import.meta.url)),
+      },
+    },
   },
   server: {
     proxy: { '/api': 'http://localhost:8787' },

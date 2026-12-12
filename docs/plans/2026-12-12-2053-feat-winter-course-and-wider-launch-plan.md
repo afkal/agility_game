@@ -13,6 +13,7 @@ status: draft for discussion
 - **Objective:** Grow Agility Camp from a family Advent calendar into a real game that can ship on the App Store and Google Play. The first step is the **Winter Course** (Talvirata): one large, separate test course where the family tries the next game's mechanics before wider development.
 - **Direction (decided 2026-12-12):** Fun and humour first. The game uses **generic platformer tricks**, not a simulation of real agility rules. The family has shown that developing your own dog and collecting outfit items is what hooks the children. That loop is the core of the future game. Mechanics serve it.
 - **Hard constraint:** The Advent calendar is in production until 24 December, and the Christmas Eve course after that. Nothing may change how doors 1–24 play, score or validate.
+- **Separate game (decided 2026-12-12):** the Winter Course lives in a new, separate game called **Agility Camp** at `/game/`, not inside the calendar. The new game is landscape from its first screen. It starts with a plain miniature schnauzer that the player names and colours, with no items; items and skills are earned in the new game. The calendar stays as it is, and a gift box under it, which opens once door 24 is finished, leads to the new game.
 - **Status:** Draft for discussion. The decisions marked *open* below are the user's to make before or during the matching phase.
 
 ## Product Contract
@@ -55,6 +56,8 @@ Each phase is about one working session at today's pace.
 | 1 | Golden replay test for doors 1–24 | ½ | Yes, changes nothing |
 | 2 | Hazard list, effects and pickups refactor | 1 | Yes, if Phase 1 shows no change |
 | 3 | Course rules, Winter Course shell, own scoring and stars | 1 | Test mode only |
+| 3b | The new game at `/game/`: title, sign-in, dog, courses; gift box under the calendar | 1–2 | Yes: the gift box opens only after door 24 |
+| 3c | Bring a calendar dog and its items into the new game (family beta) | 1 | Yes |
 | 4 | Upper and lower route | 1–2 | Test mode only |
 | 5 | Flip | 1 | Test mode only |
 | 6 | Turbo, then magnet and shield | 1–1½ | Test mode only |
@@ -153,10 +156,23 @@ What to add:
 - A setting on the Winter Course, so the children can compare it with the current taps.
 - A tap then gives a lower jump than today, which is a learning step. Calendar levels never get it.
 
+### Phase 3b: The new game at /game/ (first version done 2026-12-12)
+
+- **Page:** a second page in the same build, `game/index.html`, served at `/game/`. It shares the engine (`shared/`, the play scene) with the calendar and has its own screens in `src/camp/`, built for landscape: a title screen, sign-in, the dog, and the course list. In portrait it asks the player to turn the phone.
+- **Accounts:** for the family beta, the same accounts and PIN codes as the calendar. A player already signed in to the calendar on the phone is signed in to the new game too. Accounts are redone for the store release (anonymous device profile, optional Sign in with Apple or Google).
+- **The dog:** the new game's dog is stored apart from the calendar's dogs, in its own table. It is a miniature schnauzer with a name and a colour (black or white first; salt-and-pepper and black-and-silver need markings and come later), and it starts with no items.
+- **Courses:** the Winter Course is the first course. Its results are not saved yet; stars show on the finish screen.
+- **Calendar:** the Winter Course button left the calendar. A gift box under the doors opens once door 24 has a result (in test mode at once) and links to the new game; before that it says when it opens.
+
+### Phase 3c: Bring a calendar dog along (family beta)
+
+- In the new game, "Bring your dog from the Advent calendar" copies the calendar dog's name, look and won items.
+- The calendar's items become a **Christmas collection** in the new game, kept apart from its own items. The same model can later give a yearly Advent calendar, run as an event inside the new game, its own collection.
+
 ## Release Gates
 
-- **Before 24 December:** Phases 1–2, only when the golden replay test is unchanged. Phases 3–7 are visible only in test mode (`x-test-key`).
-- **After 24 December:** The Winter Course opens from the calendar for everyone, and anything touching controls is released.
+- **Before 24 December:** Phases 1–2, only when the golden replay test is unchanged. The new game can go live at `/game/` at any time: the calendar's only link to it is the gift box, which opens after door 24 (in test mode at once). Phases 4–7 are built in the new game.
+- **After 24 December:** Everyone who finishes door 24 finds the gift box and the new game. Anything touching controls is released.
 - **Never during December:** changes to scoring, cookie counts or validation of doors 1–24.
 
 ## Road to a Wider Launch
