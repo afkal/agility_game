@@ -180,36 +180,6 @@ input {
   background: rgba(250, 204, 56, 0.2);
 }
 
-.camp-courses {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.camp-course {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.2rem;
-  padding: 0.9rem 1.1rem;
-  border: none;
-  border-radius: 1rem;
-  background: linear-gradient(135deg, #2f6d5a, #1f4d6e);
-  color: var(--camp-snow);
-  text-align: left;
-  cursor: pointer;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
-}
-
-.camp-course-name {
-  font-size: 1.4rem;
-}
-
-.camp-course-note {
-  font-size: 0.9rem;
-  opacity: 0.85;
-}
-
 .camp-rotate {
   display: none;
 }
@@ -259,8 +229,12 @@ input {
 }
 
 .camp-menu > .camp-split,
-.camp-menu > .camp-page {
+.camp-menu > .camp-cards {
   flex: 1;
+}
+
+.camp-menu {
+  padding-bottom: 0;
 }
 
 .camp-bar {
@@ -277,14 +251,38 @@ input {
   text-shadow: 0 2px 0 #9a7412;
 }
 
-.camp-back {
-  padding: 0.35rem 0.9rem;
-  border: none;
+.camp-stats {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.camp-stat {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.7rem;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.15);
-  color: var(--camp-snow);
+  background: rgba(0, 0, 0, 0.25);
   font-size: 1rem;
-  cursor: pointer;
+}
+
+.camp-page {
+  flex: 1;
+}
+
+.camp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.4rem;
+}
+
+.camp-brand {
+  font-size: 1.3rem;
+  color: var(--camp-gold);
+  text-shadow: 0 2px 0 #9a7412;
 }
 
 .camp-stats {
@@ -305,47 +303,6 @@ input {
 
 .camp-main-menu {
   gap: 0.8rem;
-}
-
-.camp-menu-button {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 0.9rem 1.2rem;
-  border: none;
-  border-radius: 1rem;
-  background: linear-gradient(135deg, #2f6d5a, #1f4d6e);
-  color: var(--camp-snow);
-  font-size: 1.5rem;
-  text-align: left;
-  cursor: pointer;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
-}
-
-.camp-menu-button:active,
-.camp-course:active {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
-}
-
-.camp-menu-icon {
-  font-size: 1.8rem;
-}
-
-.camp-page {
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
-  width: min(100%, 32rem);
-  margin-inline: auto;
-}
-
-.camp-course-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  width: 100%;
 }
 
 .camp-stars {
@@ -378,4 +335,109 @@ input {
 
 .camp-menu .camp-button {
   padding: 0.5rem 1.2rem;
+}
+
+/* Cards side by side in the middle of the screen: dogs on the Dog tab, courses on the Courses tab. */
+.camp-cards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  overflow-x: auto;
+}
+
+.camp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 12rem;
+  padding: 1rem 1.4rem;
+  border: none;
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--camp-snow);
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+}
+
+.camp-card:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.camp-course-card {
+  background: linear-gradient(160deg, #2f6d5a, #1f4d6e);
+}
+
+.camp-card .camp-dog-picture {
+  width: min(34vh, 12rem);
+}
+
+.camp-card-icon {
+  font-size: 3rem;
+  line-height: 1.1;
+}
+
+.camp-card-name {
+  font-size: 1.5rem;
+}
+
+.camp-card-note {
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+/* The navigation along the bottom of every menu screen. */
+.camp-nav {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-inline: calc(-1 * max(1.5rem, env(safe-area-inset-left)));
+  padding: 0.35rem 1rem max(0.35rem, env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.camp-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 9rem;
+  justify-content: center;
+  padding: 0.4rem 1rem;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--camp-snow);
+  font-size: 1.1rem;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.camp-nav-item[aria-current='page'] {
+  background: rgba(250, 204, 56, 0.2);
+  color: var(--camp-gold);
+  opacity: 1;
+}
+
+.camp-nav-icon {
+  font-size: 1.3rem;
+}
+
+/* A menu screen is exactly the screen's height: the content area gives way, the bar and navigation stay. */
+.camp-menu {
+  height: 100dvh;
+  min-height: 0;
+  gap: 0.3rem;
+  padding-top: max(0.6rem, env(safe-area-inset-top));
+}
+
+.camp-menu > .camp-split,
+.camp-menu > .camp-cards {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.camp-menu > .camp-split {
+  align-items: center;
 }

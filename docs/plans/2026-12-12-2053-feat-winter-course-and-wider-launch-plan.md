@@ -164,9 +164,10 @@ Before this phase, one new obstacle touched about seven places: layout, builder,
 
 ### Phase 3d: Front-page menu and stats (done 2026-12-13)
 
-- **Front page:** the dog on one side, a menu on the other: Courses and Edit your dog.
-- **Courses:** a list of the new game's courses (`CAMP_COURSES`), for now only the Winter Course, each with its best stars and points.
-- **Stats:** every menu screen has a bar with a way back and, in the corner, stars earned (each course's best, out of three per course), biscuits collected and runs finished.
+- **Navigation:** a lasting navigation along the bottom with two tabs, Dog and Courses, so no screen needs a back button. The game opens on Courses.
+- **Dog tab:** the dog as a card in the middle of the screen; tapping it opens the editor (still under the Dog tab). More dogs will sit beside it later.
+- **Courses tab:** the new game's courses (`CAMP_COURSES`) as cards side by side, for now only the Winter Course in the middle, each with its best stars and points.
+- **Stats:** every menu screen has a bar on top with the game's name and, in the corner, stars earned (each course's best, out of three per course), biscuits collected and runs finished.
 - **Saving:** finished runs are saved in `camp_runs`. The server works out the points and stars itself from treats and hearts, as the calendar does.
 
 ### Phase 3c: Bring a calendar dog along (family beta) — on hold
