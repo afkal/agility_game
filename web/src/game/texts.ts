@@ -27,6 +27,7 @@ export interface GameTexts {
   treats: (count: number, treat: Treat | undefined) => string;
   hearts: (count: number) => string;
   points: (count: number) => string;
+  trickPoints: (count: number) => string;
   saved: string;
   testCourse: (course: string) => string;
   practice: string;
@@ -63,6 +64,7 @@ export const FINNISH: GameTexts = {
   treats: (count, treat) => `${count} ${treat === 'biscuit' ? 'keksiä' : 'piparia'}`,
   hearts: (count) => `${count} ${count === 1 ? 'sydän' : 'sydäntä'}`,
   points: (count) => `${count} pistettä`,
+  trickPoints: (count) => `${count} temppupistettä`,
   saved: 'Tulos tallennettu!',
   testCourse: (course) => `${course} on testissä: tulosta ei vielä tallenneta.`,
   practice: 'Vapaa harjoittelu: tulosta ei tallenneta.',
@@ -101,6 +103,7 @@ export const ENGLISH: GameTexts = {
   treats: (count, treat) => (treat === 'biscuit' ? plural(count, 'biscuit', 'biscuits') : plural(count, 'gingerbread', 'gingerbreads')),
   hearts: (count) => plural(count, 'heart', 'hearts'),
   points: (count) => plural(count, 'point', 'points'),
+  trickPoints: (count) => plural(count, 'trick point', 'trick points'),
   saved: 'Result saved!',
   testCourse: (course) => `${course} is in testing: results are not saved yet.`,
   practice: 'Practice run: results are not saved.',

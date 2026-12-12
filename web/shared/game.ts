@@ -2,6 +2,7 @@
 // moves it on. The play scene draws from this state; tests drive it directly.
 
 import { type Effect, extraReach, shielded, speedFactor, tickEffects } from './effects.ts';
+import { type Tricks, newTricks, updateTricks } from './tricks.ts';
 import {
   FALL_LIMIT,
   GROUND_TOP,
@@ -67,7 +68,7 @@ export interface Cookie {
 }
 
 /** Something that happened during an update, for sounds and visual cues. */
-export type GameEvent = 'cookie' | 'checkpoint' | 'heartLost' | 'gameOver' | 'finish' | 'knockedOff';
+export type GameEvent = 'cookie' | 'checkpoint' | 'heartLost' | 'gameOver' | 'finish' | 'knockedOff' | 'flip';
 
 export interface GameState {
   layout: CourseLayout;
@@ -108,6 +109,8 @@ export interface GameState {
   phase: 'playing' | 'finished' | 'over';
   /** Power-ups running on the dog. */
   effects: Effect[];
+  /** Flips and trick points, on courses that have tricks; null elsewhere. */
+  tricks: Tricks | null;
   /** Events from the latest update. */
   events: GameEvent[];
 }
@@ -117,8 +120,8 @@ export interface GameInput {
   jump: boolean;
 }
 
-/** A fresh run of the course: three hearts, no cookies, dog at the start. */
-export function newGame(layout: CourseLayout, speed: number): GameState {
+/** A fresh run of the course: three hearts, no cookies, dog at the start. `tricks` switches flips on. */
+export function newGame(layout: CourseLayout, speed: number, tricks = false): GameState {
   const startSurface = surfaceAt(layout, layout.startX) ?? GROUND_TOP;
   return {
     layout,
@@ -141,6 +144,7 @@ export function newGame(layout: CourseLayout, speed: number): GameState {
     snowballs: [],
     phase: 'playing',
     effects: [],
+    tricks: tricks ? newTricks() : null,
     events: [],
   };
 }
@@ -186,7 +190,10 @@ export function update(state: GameState, input: GameInput, rawDt: number): void 
   runReindeer(state, dt);
   const previousX = state.dog.body.center.x;
   if (input.jump) state.dog.jumpBuffer = JUMP_BUFFER_TIME;
+  const airJumpedBefore = state.dog.airJumped;
+  const speedBefore = state.dog.body.velocity.y;
   moveDog(state.dog, state.scroll, speed, state.solids, dt, state.layout);
+  if (state.tricks && updateTricks(state.tricks, state.dog, state.layout, airJumpedBefore, speedBefore, dt)) state.events.push('flip');
   spawnDueSnowballs(state);
   moveSnowballs(state, dt);
   trackCheckpoints(state);

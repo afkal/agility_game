@@ -477,6 +477,16 @@ describe('the new game', () => {
     expect((await run({ treats: cookieCount(WINTER) + 1 })).status).toBe(400);
     expect((await run({ hearts: 0 })).status).toBe(400);
     expect((await run({ playerId: 'nobody' })).status).toBe(400);
+    expect((await run({ tricks: 150 })).status).toBe(400);
+    expect((await run({ tricks: -100 })).status).toBe(400);
+  });
+
+  it('counts trick points towards the points and the third star', async () => {
+    const { call, register } = setup(december(3));
+    const player = await register('Timo');
+    // A heart lost, but 300 trick points still earn the third star.
+    const res = await call('POST', '/api/camp/runs', { playerId: player.id, course: WINTER.day, treats: 0, hearts: 2, tricks: 300 });
+    expect(res.body).toMatchObject({ points: 300 + 100, stars: 2 });
   });
 
   it('serves its own page at /game/', async () => {

@@ -25,6 +25,8 @@ export interface RunResult {
   score: number;
   /** Stars, on test courses that give them. */
   stars?: Stars;
+  /** Trick points, on courses with tricks. */
+  tricks?: number;
 }
 
 /** What happened to a finished run's result. */
@@ -106,10 +108,10 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     coat: options.coat,
     outfit: options.outfit,
     isPaused: () => portrait.matches || !finish.hidden || !pauseScreen.hidden || !countdown.hidden,
-    onFinish: (gingerbread, hearts) => {
+    onFinish: (gingerbread, hearts, tricks) => {
       finishedAt = performance.now();
       pauseButton.hidden = true;
-      showFinish(runResult(options.level, gingerbread, hearts));
+      showFinish(runResult(options.level, gingerbread, hearts, tricks));
     },
     sounds,
     onGameOver: () => {
@@ -280,7 +282,15 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     buttons.append(again, toCalendar);
     finish.replaceChildren(
       el('h2', 'game-finish-title', result.day === 24 ? t.merryChristmas(dogName) : t.wellDone(dogName)),
-      el('p', 'game-finish-score', `${t.treats(result.gingerbread, options.level.treat)} · ${t.hearts(result.hearts)}`),
+      el(
+        'p',
+        'game-finish-score',
+        [
+          t.treats(result.gingerbread, options.level.treat),
+          t.hearts(result.hearts),
+          ...(options.level.rules?.tricks ? [t.trickPoints(result.tricks ?? 0)] : []),
+        ].join(' · '),
+      ),
       el('p', 'game-finish-points', t.points(result.score)),
       ...(result.stars ? [starRow(result.stars, options.level, t)] : []),
       prize,
@@ -337,10 +347,10 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
 }
 
 /** The result of a finished run: calendar points, or points and stars on a test course. */
-export function runResult(level: Level, gingerbread: number, hearts: number): RunResult {
+export function runResult(level: Level, gingerbread: number, hearts: number, tricks = 0): RunResult {
   if (!level.stars) return { day: level.day, gingerbread, hearts, score: score(gingerbread, hearts) };
-  const stars = starsFor({ treats: gingerbread, treatTotal: cookieCount(level), tricks: 0, hearts }, level.stars);
-  return { day: level.day, gingerbread, hearts, score: stars.points, stars };
+  const stars = starsFor({ treats: gingerbread, treatTotal: cookieCount(level), tricks, hearts }, level.stars);
+  return { day: level.day, gingerbread, hearts, tricks, score: stars.points, stars };
 }
 
 /** Three stars, each with what it was for. */

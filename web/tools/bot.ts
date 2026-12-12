@@ -77,7 +77,7 @@ function survivalPlan(state: GameState): number[] | null {
  */
 export function survivalRun(level: Level, onFrame?: (state: GameState, frame: number) => void) {
   const layout = level.build();
-  const state = newGame(layout, level.speed);
+  const state = newGame(layout, level.speed, Boolean(level.rules?.tricks));
   const taps: number[] = [];
   const problems: string[] = [];
   let plan: number[] = [];

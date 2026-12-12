@@ -78,7 +78,7 @@ export interface Api {
   /** The player's dog in the new game (null before they have made one) and their stars and totals. */
   campProfile(playerId: string): Promise<{ dog: CampDog | null; stats: CampStats }>;
   /** Save a finished run in the new game; resolves to the player's new stats. */
-  postCampRun(run: { playerId: string; course: number; treats: number; hearts: number }): Promise<{ stats: CampStats }>;
+  postCampRun(run: { playerId: string; course: number; treats: number; hearts: number; tricks: number }): Promise<{ stats: CampStats }>;
   /** Make or change the player's dog in the new game. */
   setCampDog(playerId: string, dog: CampDog): Promise<CampDog>;
 }

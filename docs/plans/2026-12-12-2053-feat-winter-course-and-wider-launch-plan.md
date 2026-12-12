@@ -13,6 +13,7 @@ status: draft for discussion
 - **Objective:** Grow Agility Camp from a family Advent calendar into a real game that can ship on the App Store and Google Play. The first step is the **Winter Course** (Talvirata): one large, separate test course where the family tries the next game's mechanics before wider development.
 - **Direction (decided 2026-12-12):** Fun and humour first. The game uses **generic platformer tricks**, not a simulation of real agility rules. The family has shown that developing your own dog and collecting outfit items is what hooks the children. That loop is the core of the future game. Mechanics serve it.
 - **Hard constraint:** The Advent calendar is in production until 24 December, and the Christmas Eve course after that. Nothing may change how doors 1–24 play, score or validate.
+- **Landscape (2026-12-13):** the new game's turn-your-phone prompt is part of the page, so it shows from the first moment on every upright screen; Android gets a 'Play sideways' button, and the home-screen install opens in landscape.
 - **English (decided 2026-12-13):** the new game aims at an international audience, so its screens are in English: the camp screens, and the pause, finish and game-over screens through `src/game/texts.ts` (`ENGLISH`). The calendar stays Finnish (`FINNISH`). The course is the Winter Course.
 - **Separate game (decided 2026-12-12):** the Winter Course lives in a new, separate game called **Agility Camp** at `/game/`, not inside the calendar. The new game is landscape from its first screen. It starts with a plain miniature schnauzer that the player names and colours, with no items; items and skills are earned in the new game. The calendar stays as it is, and a gift box under it, which opens once door 24 is finished, leads to the new game.
 - **Status:** Draft for discussion. The decisions marked *open* below are the user's to make before or during the matching phase.
@@ -60,7 +61,7 @@ Each phase is about one working session at today's pace.
 | 3b | The new game at `/game/`: title, sign-in, dog, courses; gift box under the calendar | 1–2 | Yes: the gift box opens only after door 24 |
 | 3c | Bring a calendar dog and its items into the new game (family beta) — on hold | 1 | Yes |
 | 4 | Upper and lower route (done) | 1–2 | In the new game |
-| 5 | Flip | 1 | Test mode only |
+| 5 | Flip (done) | 1 | In the new game |
 | 6 | Turbo, then magnet and shield | 1–1½ | Test mode only |
 | 7 | Hold-to-jump-higher experiment (setting) | ½ | Test mode only |
 
@@ -135,12 +136,13 @@ Before this phase, one new obstacle touched about seven places: layout, builder,
 - **Tests:** `tools/winter.test.ts` runs the survival bot on the whole course (no heart lost) and on the ground route alone, and checks that each upper route has more treats than the ground under it.
 - **Treat check:** `npm run check:cookies -- 100` finds every biscuit reachable. For an upper route's cookie it now climbs from where the route starts, up to six landings deep.
 
-### Phase 5: Flip
+### Phase 5: Flip (done 2026-12-13)
 
-- Detection happens at the moment of the air jump: `|vy| < FLIP_THRESHOLD`. The existing `AIR_JUMP_LATEST_FALL` already bounds when a second jump is possible.
-- The hitbox does not rotate, so a flip through a ring is physically fine. The rotation is drawing only.
-- Trick points, a chain multiplier before landing, a sound and a dizzy reaction.
-- Open: whether a third tap exists for chained flips, or the chain only spans the second jump and landing on platforms.
+- **Rule:** a second jump taken while the dog's vertical speed is under `FLIP_WINDOW` (220), near the top of the first jump, is a flip (`shared/tricks.ts`). Only courses with `rules.tricks` have flips; the Winter Course does, calendar doors never.
+- **Points:** each flip is worth 100 times its place in the chain: 100, 200, 300… The chain lasts until the dog stands on the snowy ground again, so landing on branches keeps it going: the upper routes are where chains happen. Trick points add to the run's points and count towards the third star (all hearts, or 300 trick points).
+- **Look:** the picture turns once round, forwards, in half a second; the hitbox never turns. A "+100" (or "+200 ×2") rises above the dog with a chime. The third flip in a chain leaves the dog dizzy, with stars circling its head.
+- **Saving:** the finish screen shows trick points, and the server checks them (whole flips only, never on a course without tricks) before counting them.
+- **Answered:** no third tap; a chain is made of second jumps between landings on raised things.
 
 ### Phase 6: Power-ups
 

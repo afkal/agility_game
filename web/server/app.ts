@@ -2,6 +2,7 @@
 
 import { type CampStats, isCoatColour, isCollarColour } from '../shared/camp.ts';
 import { starsFor } from '../shared/stars.ts';
+import { FLIP_POINTS } from '../shared/tricks.ts';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { type CalendarDate, DOOR_COUNT, FIRST_SEASON, doorStates, helsinkiDate, lockInOrder, seasonOf } from '../shared/calendar.ts';
@@ -28,6 +29,9 @@ const released = new Set(LEVELS.map((level) => level.day));
 
 /** In test mode every dog may wear every item, so all of them can be tried in play. */
 const ALL_ITEMS = ITEMS.map((item) => item.id);
+
+/** More trick points than any run could flip its way to. */
+const MAX_TRICK_POINTS = 100_000;
 
 /** Wrong sign-in codes allowed from one address before it has to wait. */
 const MAX_FAILED_SIGN_INS = 10;
@@ -250,11 +254,15 @@ export function createApp(options: AppOptions): Hono {
     const level = CAMP_COURSES.find((l) => l.day === body?.course);
     if (!level?.stars) return c.json({ error: 'unknown-course' }, 400);
     const { treats, hearts } = body;
+    // Trick points come in whole flips; a course without tricks has none.
+    const tricks = body?.tricks ?? 0;
     const total = cookieCount(level);
     const valid =
       Number.isInteger(treats) && treats >= 0 && treats <= total && Number.isInteger(hearts) && hearts >= 1 && hearts <= STARTING_HEARTS;
-    if (!valid) return c.json({ error: 'invalid-run' }, 400);
-    const result = starsFor({ treats, treatTotal: total, tricks: 0, hearts }, level.stars);
+    const validTricks =
+      Number.isInteger(tricks) && tricks >= 0 && tricks <= MAX_TRICK_POINTS && tricks % FLIP_POINTS === 0 && (tricks === 0 || level.rules?.tricks === true);
+    if (!valid || !validTricks) return c.json({ error: 'invalid-run' }, 400);
+    const result = starsFor({ treats, treatTotal: total, tricks, hearts }, level.stars);
     const stars = result.earned.filter(Boolean).length;
     store.addCampRun({ playerId: player.id, course: level.day, treats, hearts, points: result.points, stars });
     return c.json({ points: result.points, stars, stats: campStats(player.id) });

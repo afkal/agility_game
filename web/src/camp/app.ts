@@ -335,7 +335,7 @@ export class CampApp {
         outfit: outfitOf(dog.collar),
         saveResult: async (result) => {
           try {
-            const saved = await this.api.postCampRun({ playerId: player.id, course: level.day, treats: result.gingerbread, hearts: result.hearts });
+            const saved = await this.api.postCampRun({ playerId: player.id, course: level.day, treats: result.gingerbread, hearts: result.hearts, tricks: result.tricks ?? 0 });
             this.stats = saved.stats;
             return { status: 'saved' };
           } catch {

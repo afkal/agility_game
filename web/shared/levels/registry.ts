@@ -98,7 +98,7 @@ export const WINTER: Level = {
   build: winterCourse,
   mood: 'aurora',
   treat: 'biscuit',
-  rules: {},
+  rules: { tricks: true },
   stars: { treatShare: 0.8, trickPoints: 300 },
 };
 

@@ -1,6 +1,7 @@
 // The play scene: runs the rules every frame and draws their state. It owns
 // no game rules of its own.
 
+import { DIZZY_CHAIN, FLIP_POINTS, FLIP_TIME } from '../../shared/tricks.ts';
 import type { CoatColour } from '../../shared/camp.ts';
 import Phaser from 'phaser';
 import { REINDEER_WIDTH, DOG_HALF_SIZE, ELF_BALL_RADIUS, GROUND_TOP, WEAVE_POLE_SPACING, SEESAW_LENGTH, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
@@ -28,7 +29,8 @@ export interface PlaySceneOptions {
   outfit: Outfit;
   /** True while the run should stand still, such as with the phone upright. */
   isPaused: () => boolean;
-  onFinish: (gingerbread: number, hearts: number) => void;
+  /** The run reached the finish, with its treats, hearts left and trick points. */
+  onFinish: (gingerbread: number, hearts: number, tricks: number) => void;
   /** The last heart is gone; the player decides whether to try again. */
   onGameOver: () => void;
   /** Sounds, on the doors that have them. */
@@ -101,6 +103,11 @@ export class PlayScene extends Phaser.Scene {
   private lastDogX: number | null = null;
   private wasGrounded = true;
   private puffs: Puff[] = [];
+  /** Trick-point texts rising from the dog after flips. */
+  private cheers: { text: Phaser.GameObjects.Text; age: number }[] = [];
+  private dizzyStars: Phaser.GameObjects.Graphics | null = null;
+  /** Seconds the dog stays dizzy after a chain of flips. */
+  private dizzyTime = 0;
   private cameraY: number | null = null;
   private backdrops: Backdrop[] = [];
   private hud!: Hud;
@@ -144,7 +151,7 @@ export class PlayScene extends Phaser.Scene {
       // A new view size jumps straight to the right height instead of easing there.
       this.cameraY = null;
     });
-    this.state = newGame(this.options.level.build(), this.options.level.speed);
+    this.state = newGame(this.options.level.build(), this.options.level.speed, Boolean(this.options.level.rules?.tricks));
 
     if (mood === 'village') this.christmasEve = new ChristmasEve(this, this.state.layout);
     this.createBackdrop();
@@ -204,7 +211,7 @@ export class PlayScene extends Phaser.Scene {
 
   /** Start the level again from the beginning. */
   restart(): void {
-    this.state = newGame(this.state.layout, this.state.speed);
+    this.state = newGame(this.state.layout, this.state.speed, this.state.tricks !== null);
     for (const piece of this.confetti) piece.piece.destroy();
     this.confetti = [];
     this.jumpQueued = false;
@@ -229,9 +236,10 @@ export class PlayScene extends Phaser.Scene {
       if (this.state.events.includes('finish')) {
         this.celebrate();
         const { gingerbread, hearts } = this.state;
+        const tricks = this.state.tricks?.points ?? 0;
         // On Christmas Eve the result waits for the finale, which a tap skips.
-        if (this.christmasEve) this.finale = new Finale(this, () => this.options.onFinish(gingerbread, hearts), this.options.sounds);
-        else this.options.onFinish(gingerbread, hearts);
+        if (this.christmasEve) this.finale = new Finale(this, () => this.options.onFinish(gingerbread, hearts, tricks), this.options.sounds);
+        else this.options.onFinish(gingerbread, hearts, tricks);
       }
       if (this.state.events.includes('gameOver')) this.options.onGameOver();
     }
@@ -495,7 +503,10 @@ export class PlayScene extends Phaser.Scene {
     const airTilt = Math.max(-1, Math.min(1, velocity.y / JUMP_VELOCITY)) * MAX_AIR_TILT;
     const target = state.dog.groundAngle ?? airTilt;
     this.tilt += (target - this.tilt) * Math.min(dt * TILT_RATE, 1);
-    this.dogPicture.setRotation(-this.tilt + step.wobble);
+    // A flip turns the picture once round, forwards; the body box never turns.
+    const flipTime = state.tricks?.flipTime ?? null;
+    const flip = flipTime === null ? 0 : Math.PI * 2 * easeFlip(flipTime / FLIP_TIME);
+    this.dogPicture.setRotation(-this.tilt + step.wobble + flip);
     // Inside a tunnel the dog shows through it as a faint shadow, like the cookies there.
     const crawling = state.dog.crawling;
     this.dog.setDepth(crawling ? 12 : 10);
@@ -503,6 +514,9 @@ export class PlayScene extends Phaser.Scene {
     this.dog.setAlpha((crawling ? DOG_IN_TUNNEL_ALPHA : 1) * blink);
 
     if (state.events.includes('knockedOff')) this.puff(body.center.x, art.sy(body.center.y), 10);
+    if (state.events.includes('flip') && state.tricks) this.flipCheer(state.tricks.chain, body.center.x, art.sy(body.center.y + 110));
+    this.updateCheers(dt, body.center.x);
+    this.updateDizzy(body.center.x, art.sy(body.center.y + 48));
     this.mood.followDog(body.center.x - camera.scrollX, art.sy(body.center.y) - camera.scrollY);
 
     const flagsReached = state.checkpointsReached.filter(Boolean).length + (state.phase === 'finished' ? 1 : 0);
@@ -654,6 +668,47 @@ export class PlayScene extends Phaser.Scene {
   }
 
   /** Kick up `count` little clouds of snow at a point on the ground. */
+  /** "+100", "+200 ×2"… rising from the dog after a flip; the third in a chain makes it dizzy. */
+  private flipCheer(chain: number, x: number, y: number): void {
+    const text = chain > 1 ? `+${FLIP_POINTS * chain}  ×${chain}` : `+${FLIP_POINTS}`;
+    const cheer = this.add
+      .text(x, y, text, { fontFamily: 'FiraSans-Bold, sans-serif', fontSize: chain > 1 ? '40px' : '34px', color: '#facc38', stroke: '#1e3a5f', strokeThickness: 6 })
+      .setOrigin(0.5)
+      .setDepth(30);
+    this.cheers.push({ text: cheer, age: 0 });
+    this.options.sounds?.chime();
+    if (chain >= DIZZY_CHAIN) this.dizzyTime = DIZZY_SECONDS;
+  }
+
+  /** The texts keep up with the dog as they rise, so they stay above it. */
+  private updateCheers(dt: number, dogX: number): void {
+    for (const cheer of this.cheers) {
+      cheer.age += dt;
+      cheer.text.x = dogX;
+      cheer.text.y -= 70 * dt;
+      cheer.text.setAlpha(Math.max(0, 1 - cheer.age / CHEER_SECONDS));
+    }
+    for (const cheer of this.cheers.filter((c) => c.age >= CHEER_SECONDS)) cheer.text.destroy();
+    this.cheers = this.cheers.filter((c) => c.age < CHEER_SECONDS);
+  }
+
+  /** Little stars circling the dog's head for a moment after a chain of flips. */
+  private updateDizzy(x: number, y: number): void {
+    this.dizzyStars ??= this.add.graphics().setDepth(31);
+    const g = this.dizzyStars;
+    g.clear();
+    if (this.dizzyTime <= 0) return;
+    this.dizzyTime -= this.game.loop.delta / 1000;
+    g.setAlpha(Math.min(1, this.dizzyTime / 0.4));
+    for (let i = 0; i < 3; i++) {
+      const angle = this.elapsed * 6 + (i * Math.PI * 2) / 3;
+      const sx = x + 18 + Math.cos(angle) * 34;
+      const sy = y + Math.sin(angle) * 10;
+      g.fillStyle(0xfacc38, 1);
+      g.fillPoints(starPoints(sx, sy, 9, 4) as Phaser.Math.Vector2[], true);
+    }
+  }
+
   private puff(x: number, y: number, count: number): void {
     for (let i = 0; i < count; i++) {
       let p = this.puffs.find((candidate) => !candidate.image.visible);
@@ -689,4 +744,26 @@ export class PlayScene extends Phaser.Scene {
       if (c.piece.y > WORLD_HEIGHT + 20) c.piece.y = -20;
     }
   }
+}
+
+/** Seconds a trick-point text takes to rise and fade. */
+const CHEER_SECONDS = 1.1;
+/** Seconds the dizzy stars circle the dog's head. */
+const DIZZY_SECONDS = 1.6;
+
+/** A flip starts fast and settles as it comes round. */
+function easeFlip(t: number): number {
+  const p = Math.min(Math.max(t, 0), 1);
+  return 1 - (1 - p) ** 2;
+}
+
+/** The points of a five-pointed star around (x, y). */
+function starPoints(x: number, y: number, outer: number, inner: number): Phaser.Types.Math.Vector2Like[] {
+  const points: Phaser.Types.Math.Vector2Like[] = [];
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    points.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r });
+  }
+  return points;
 }
