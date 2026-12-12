@@ -31,19 +31,33 @@ describe('flips', () => {
     expect(state.tricks!.points).toBe(0);
   });
 
-  it('a third tap in the air is a flip, worth trick points, and does not change the flight', () => {
+  it('a third tap in the air is a flip, worth trick points, and the dog hangs while it turns', () => {
     const state = run(true);
     const plain = run(true);
     doubleJump(state);
     doubleJump(plain);
-    wait(state, (s) => s.dog.body.velocity.y < 0);
-    wait(plain, (s) => s.dog.body.velocity.y < 0);
+    wait(state, (s) => s.dog.body.velocity.y < -200);
+    wait(plain, (s) => s.dog.body.velocity.y < -200);
     tap(state);
     update(plain, { jump: false }, DT);
     expect(state.events).toContain('flip');
     expect(state.tricks).toMatchObject({ points: FLIP_POINTS, chain: 1, flipped: true });
-    expect(state.dog.body.center.y).toBeCloseTo(plain.dog.body.center.y);
-    expect(state.dog.body.velocity.y).toBeCloseTo(plain.dog.body.velocity.y);
+    // The flip caught the fall, and halfway through it the dog is still higher than without it.
+    for (let t = 0; t < FLIP_TIME / 2; t += DT) {
+      update(state, { jump: false }, DT);
+      update(plain, { jump: false }, DT);
+    }
+    expect(state.dog.body.center.y).toBeGreaterThan(plain.dog.body.center.y + 30);
+    expect(state.dog.body.velocity.y).toBeGreaterThan(plain.dog.body.velocity.y);
+  });
+
+  it('after the flip, gravity is back to full', () => {
+    const state = run(true);
+    doubleJump(state);
+    tap(state);
+    expect(state.dog.gravityScale).toBeLessThan(1);
+    for (let t = 0; t < FLIP_TIME + DT; t += DT) update(state, { jump: false }, DT);
+    expect(state.dog.gravityScale).toBe(1);
   });
 
   it('flips once per time in the air', () => {
