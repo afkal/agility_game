@@ -11,7 +11,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "server": "node server/main.ts",
-    "check:cookies": "node tools/cookie-reach.ts"
+    "check:cookies": "node tools/cookie-reach.ts",
+    "make:jump-sprite": "node tools/jump-sprite.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
