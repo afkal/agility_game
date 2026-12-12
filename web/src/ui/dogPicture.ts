@@ -79,7 +79,7 @@ function fitViewBox(parts: readonly OutfitPart[]): string {
  * The dog's eye, open, and shut for a moment every few seconds. Each picture
  * keeps its own beat, so dogs side by side do not blink together.
  */
-function eyes(dog: DogId): SVGGElement {
+function eyes(): SVGGElement {
   const period = (3.2 + Math.random() * 2.5).toFixed(2);
   const delay = `-${(Math.random() * 5).toFixed(2)}s`;
   const blink = (shapes: SVGElement[], values: string) => {
@@ -98,7 +98,7 @@ function eyes(dog: DogId): SVGGElement {
     return group;
   };
   const group = svg('g', { class: 'dog-eye' });
-  group.append(blink(eyeShapes(dog, true).map(shapeElement), '1;0;1'), blink(eyeShapes(dog, false).map(shapeElement), '0;1;0'));
+  group.append(blink(eyeShapes(true).map(shapeElement), '1;0;1'), blink(eyeShapes(false).map(shapeElement), '0;1;0'));
   return group;
 }
 
@@ -146,6 +146,6 @@ export function dogPicture(
     ensureWhiteDogFilter();
     image.setAttribute('filter', `url(#${WHITE_DOG_FILTER})`);
   }
-  root.append(image, eyes(dog), ...parts.map(partElement));
+  root.append(image, eyes(), ...parts.map(partElement));
   return root;
 }

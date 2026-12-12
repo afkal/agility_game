@@ -373,7 +373,7 @@ export class PlayScene extends Phaser.Scene {
 
   private drawEye(open: boolean): void {
     this.eye.clear();
-    drawOutfit(this.eye, eyeShapes(this.options.dogId, open));
+    drawOutfit(this.eye, eyeShapes(open));
   }
 
   /** Shut the eye for a moment every few seconds. */
