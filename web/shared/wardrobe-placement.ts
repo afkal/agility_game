@@ -108,4 +108,10 @@ export const PLACEMENTS: Placements = {
     elmo: { dx: -0.5, dy: 6, scale: 1, rotation: 0 },
     laku: { dx: -0.5, dy: 6, scale: 1, rotation: 0 },
   },
+  'wool-socks:front': {
+    alma: { dx: 0, dy: 0, scale: 1.15, rotation: 0 },
+  },
+  'wool-socks:hind': {
+    alma: { dx: 0, dy: 0, scale: 1.11, rotation: 0 },
+  },
 };
