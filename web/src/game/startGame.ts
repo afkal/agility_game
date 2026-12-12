@@ -7,7 +7,7 @@ import type { Level } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { score } from '../../shared/score.ts';
 import type { Outfit } from '../../shared/wardrobe.ts';
-import { dogPicture } from '../ui/dogPicture.ts';
+import { dogPicture, itemPicture } from '../ui/dogPicture.ts';
 import { el } from '../dom.ts';
 import { dogLook } from './dogs.ts';
 import { PlayScene } from './PlayScene.ts';
@@ -25,16 +25,16 @@ export interface RunResult {
 /** What happened to a finished run's result. */
 export interface SaveOutcome {
   status: 'saved' | 'saved-test' | 'practice' | 'failed';
-  /** Name of the item this run won for the dog, the first time it finishes the door. */
-  newItem?: string;
-  /** The dog's outfit after the run, with a won item already on. */
-  outfit?: Outfit;
+  /** The item this run won for the dog, the first time it finishes the door. */
+  newItem?: { id: string; name: string };
 }
 
 export interface StartGameOptions {
   level: Level;
   dogId: DogId;
   outfit: Outfit;
+  /** Put a won item on the dog; resolves to its new outfit. */
+  wearItem?: (itemId: string) => Promise<Outfit>;
   /** Called when the dog reaches the finish; resolves when saving is done. */
   saveResult: (result: RunResult) => Promise<SaveOutcome>;
   /** Called when the player leaves for the calendar. */
@@ -225,6 +225,35 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     toCalendar.addEventListener('click', exit);
   }
 
+  /** The newly won item on its own, with a button to put it on straight away. */
+  function showPrize(prize: HTMLElement, item: { id: string; name: string }): void {
+    const picture = el('div', 'game-prize-picture');
+    picture.append(itemPicture(item.id, options.dogId, 'game-prize-item'));
+    const text = el('div', 'game-prize-text');
+    const note = el('p', 'game-prize-note', 'Löydät sen koiran vaatekaapista.');
+    text.append(el('p', 'game-prize-title', '🎁 Uusi varuste!'), el('p', 'game-prize-name', item.name), note);
+    if (options.wearItem) {
+      const wear = el('button', 'game-button game-prize-wear', 'Pue päälle');
+      wear.addEventListener('click', async () => {
+        wear.disabled = true;
+        try {
+          const outfit = await options.wearItem!(item.id);
+          // The dog shows it on, and the next try on this course runs in it.
+          picture.replaceChildren(dogPicture(options.dogId, outfit, 'game-prize-dog'));
+          scene.setOutfit(outfit);
+          wear.textContent = 'Puettu ✓';
+          note.textContent = 'Vaihda varusteita koiran vaatekaapissa.';
+        } catch {
+          wear.disabled = false;
+          note.textContent = 'Pukeminen ei onnistunut. Yritä uudelleen.';
+        }
+      });
+      text.append(wear);
+    }
+    prize.replaceChildren(picture, text);
+    prize.hidden = false;
+  }
+
   function showFinish(result: RunResult): void {
     const dogName = dogLook(options.dogId).name;
     const status = el('p', 'game-finish-status', 'Tallennetaan tulosta…');
@@ -248,15 +277,7 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     const save = async () => {
       status.textContent = 'Tallennetaan tulosta…';
       const outcome = await options.saveResult(result).catch((): SaveOutcome => ({ status: 'failed' }));
-      if (outcome.newItem && outcome.outfit) {
-        prize.replaceChildren(
-          dogPicture(options.dogId, outcome.outfit, 'game-prize-dog'),
-          el('p', '', `🎁 Uusi varuste: ${outcome.newItem}!`),
-        );
-        prize.hidden = false;
-        // The next try on this course already shows the new item.
-        scene.setOutfit(outcome.outfit);
-      }
+      if (outcome.newItem) showPrize(prize, outcome.newItem);
       if (outcome.status === 'saved') {
         status.textContent = 'Tulos tallennettu!';
       } else if (outcome.status === 'practice') {

@@ -1,8 +1,8 @@
 // The dogs' wardrobe: what each dog can wear and when it is won.
 //
 // Every dog starts with a collar. Finishing a door's course with a dog wins
-// that door's item for that dog, and the dog puts it on straight away, so
-// running the same course again with another dog is worth it. Elmo and Laku
+// that door's item for that dog, ready in its wardrobe, so running the same
+// course again with another dog is worth it. Elmo and Laku
 // get the same items in their own colours; Alma gets her own, girlier ones.
 //
 // Items are drawn from simple shapes in the dog picture's own coordinates: a
@@ -35,9 +35,17 @@ export type Shape =
   | { t: 'poly'; p: number[]; c: number; a?: number }
   | { t: 'line'; p: number[]; w: number; c: number };
 
+/** A part of an item placed on its own, such as the socks on one pair of paws. */
+export interface ItemPiece {
+  key: string;
+  shapes: Shape[];
+}
+
 export interface ItemLook {
   name: string;
   shapes: Shape[];
+  /** Parts placed one by one, each around its own centre; together they are `shapes`. */
+  pieces?: ItemPiece[];
 }
 
 export interface Item {
@@ -94,8 +102,8 @@ const FLAME = 0xffb347;
  * about 37 degrees; the front leg stands straight).
  */
 const PAWS = [
-  { x: -38.5, bottom: 36.8, lean: 0.745 },
-  { x: 16, bottom: 35.9, lean: 0 },
+  { key: 'hind', x: -38.5, bottom: 36.8, lean: 0.745 },
+  { key: 'front', x: 16, bottom: 35.9, lean: 0 },
 ];
 
 /** A rounded rectangle as a polygon, so it can be sheared. */
@@ -138,9 +146,15 @@ function leanAlongLeg(shapes: Shape[], bottom: number, lean: number): Shape[] {
   });
 }
 
-/** Something worn on every paw, drawn from each foot's middle and bottom and leaned along its leg. */
-const onPaws = (draw: (x: number, bottom: number) => Shape[]): Shape[] =>
-  PAWS.flatMap((paw) => leanAlongLeg(draw(paw.x, paw.bottom), paw.bottom, paw.lean));
+/**
+ * Something worn on every paw, drawn from each foot's middle and bottom and
+ * leaned along its leg. The hind and the front pair are placed one by one, so
+ * each can be fitted to its own leg.
+ */
+function onPaws(draw: (x: number, bottom: number) => Shape[]): { shapes: Shape[]; pieces: ItemPiece[] } {
+  const pieces = PAWS.map((paw) => ({ key: paw.key, shapes: leanAlongLeg(draw(paw.x, paw.bottom), paw.bottom, paw.lean) }));
+  return { shapes: pieces.flatMap((piece) => piece.shapes), pieces };
+}
 
 export const ITEMS: readonly Item[] = [
   {
@@ -336,7 +350,7 @@ export const ITEMS: readonly Item[] = [
       dog === 'alma'
         ? {
             name: 'Pörrösukat',
-            shapes: onPaws((x, b) => [
+            ...onPaws((x, b) => [
               { t: 'rect', x: x - 7, y: b - 16, w: 14, h: 16, r: 5, c: LIGHT_PINK },
               { t: 'circle', x: x - 4, y: b - 16, r: 4, c: PINK },
               { t: 'circle', x: x + 3, y: b - 17, r: 4, c: PINK },
@@ -344,7 +358,7 @@ export const ITEMS: readonly Item[] = [
           }
         : {
             name: 'Villasukat',
-            shapes: onPaws((x, b) => [
+            ...onPaws((x, b) => [
               { t: 'rect', x: x - 7, y: b - 16, w: 14, h: 16, r: 4, c: boys(dog, RED, GREEN) },
               { t: 'rect', x: x - 7, y: b - 13, w: 14, h: 2.5, c: WHITE },
               { t: 'rect', x: x - 7, y: b - 8, w: 14, h: 2.5, c: WHITE },
@@ -499,7 +513,7 @@ export const ITEMS: readonly Item[] = [
     day: 17,
     look: (dog) => ({
       name: dog === 'alma' ? 'Taitoluistimet' : 'Luistimet',
-      shapes: onPaws((x, b) => [
+      ...onPaws((x, b) => [
         // The blade rests on the snow; the boot sits on top of it.
         { t: 'rect', x: x - 7, y: b - 15, w: 14, h: 11, r: 3, c: dog === 'alma' ? LILAC : boys(dog, RED, GREEN) },
         { t: 'line', p: [x - 9, b - 1, x + 10, b - 1, x + 12, b - 4], w: 2, c: SILVER },
@@ -589,7 +603,7 @@ export const ITEMS: readonly Item[] = [
     day: 20,
     look: (dog) => ({
       name: dog === 'alma' ? 'Kimallussaappaat' : 'Joulupukin saappaat',
-      shapes: onPaws((x, b) => [
+      ...onPaws((x, b) => [
         // Santa's boots are red with a white fur top, so they show on a black dog too.
         { t: 'rect', x: x - 7, y: b - 14, w: 16, h: 14, r: 3, c: dog === 'alma' ? PINK : RED },
         { t: 'rect', x: x - 7, y: b - 4, w: 16, h: 4, r: 2, c: BLACK },
@@ -683,13 +697,15 @@ export function resolveOutfit(stored: Outfit, unlocked: readonly string[]): Outf
 /**
  * How an item is moved, scaled and turned from where its shapes are drawn, to
  * sit right on one dog. Turning and scaling happen around the item's centre;
- * `rotation` is in degrees.
+ * `rotation` is in degrees, and `width`, when set, stretches or narrows it
+ * across on top of `scale`.
  */
 export interface Placement {
   dx: number;
   dy: number;
   scale: number;
   rotation: number;
+  width?: number;
 }
 
 export type Placements = Record<string, Partial<Record<DogId, Placement>>>;
@@ -702,6 +718,12 @@ export function placementOf(itemId: string, dog: DogId, placements: Placements =
 
 /** The middle of the box around some shapes: the point an item turns and scales around. */
 export function shapesCentre(shapes: readonly Shape[]): { x: number; y: number } {
+  const box = shapesBox(shapes);
+  return { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+}
+
+/** The box around some shapes, lines' widths included. */
+export function shapesBox(shapes: readonly Shape[]): { x: number; y: number; w: number; h: number } {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -726,12 +748,14 @@ export function shapesCentre(shapes: readonly Shape[]): { x: number; y: number }
       for (let i = 0; i < s.p.length; i += 2) add(s.p[i]!, s.p[i + 1]!);
     }
   }
-  return shapes.length === 0 ? { x: 0, y: 0 } : { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
+  return shapes.length === 0 ? { x: 0, y: 0, w: 0, h: 0 } : { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
 }
 
-/** One worn item, ready to draw: its shapes, the point they turn around, and its placement. */
+/** One worn item or piece of one, ready to draw: its shapes, the point they turn around, and its placement. */
 export interface OutfitPart {
   itemId: string;
+  /** What its placement is stored under: the item's id, or `item:piece` for a piece. */
+  key: string;
   shapes: Shape[];
   centre: { x: number; y: number };
   placement: Placement;
@@ -743,7 +767,18 @@ export function outfitParts(outfit: Outfit, dog: DogId, placements: Placements =
     const id = outfit[slot];
     const item = id ? itemById(id) : undefined;
     if (!item) return [];
-    const shapes = item.look(dog).shapes;
-    return [{ itemId: item.id, shapes, centre: shapesCentre(shapes), placement: placementOf(item.id, dog, placements) }];
+    const look = item.look(dog);
+    const pieces = look.pieces?.map((piece) => ({ key: pieceKey(item.id, piece.key), shapes: piece.shapes })) ?? [{ key: item.id, shapes: look.shapes }];
+    return pieces.map(({ key, shapes }) => ({ itemId: item.id, key, shapes, centre: shapesCentre(shapes), placement: placementOf(key, dog, placements) }));
   });
+}
+
+/** Where a piece's placement is stored. */
+export function pieceKey(itemId: string, piece: string): string {
+  return `${itemId}:${piece}`;
+}
+
+/** Horizontal and vertical scale of a placement. */
+export function placementScale(p: Placement): { x: number; y: number } {
+  return { x: p.scale * (p.width ?? 1), y: p.scale };
 }

@@ -10,7 +10,7 @@ import type { DogId } from '../../shared/profiles.ts';
 import { leftEdge } from '../../shared/player.ts';
 import * as art from './art.ts';
 import { addWhiteDogTexture, dogLook, drawOutfit } from './dogs.ts';
-import { type Outfit, outfitParts } from '../../shared/wardrobe.ts';
+import { type Outfit, outfitParts, placementScale } from '../../shared/wardrobe.ts';
 import { Hud } from './hud.ts';
 import { ChristmasEve, Finale } from './christmasEve.ts';
 import { MoodEffects } from './moods.ts';
@@ -181,7 +181,8 @@ export class PlayScene extends Phaser.Scene {
       const g = this.add.graphics().setPosition(-centre.x, -centre.y);
       drawOutfit(g, part.shapes);
       const item = this.add.container(centre.x + p.dx, centre.y + p.dy, [g]);
-      item.setRotation((p.rotation * Math.PI) / 180).setScale(p.scale);
+      const scale = placementScale(p);
+      item.setRotation((p.rotation * Math.PI) / 180).setScale(scale.x, scale.y);
       this.outfitLayer.add(item);
     }
   }

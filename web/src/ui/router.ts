@@ -2,7 +2,7 @@
 
 import type { Api, Calendar, Player, RosterEntry, Wardrobe } from '../api.ts';
 import { DOG_IDS, type DogId } from '../../shared/profiles.ts';
-import { ALWAYS_WORN, DEFAULT_OUTFIT, ITEMS, type Outfit, SLOTS_TOP_DOWN, SLOT_NAMES } from '../../shared/wardrobe.ts';
+import { ALWAYS_WORN, DEFAULT_OUTFIT, ITEMS, type Outfit, SLOTS_TOP_DOWN, SLOT_NAMES, itemById } from '../../shared/wardrobe.ts';
 import { dogLook } from '../game/dogs.ts';
 import { dogPicture } from './dogPicture.ts';
 import { type DoorState, firstUnfinished } from '../../shared/calendar.ts';
@@ -304,6 +304,11 @@ export class App {
         outfit: this.wardrobe?.dogs[player.dog].outfit ?? DEFAULT_OUTFIT,
         // Warm-up runs are practice and are not saved.
         saveResult: day === WARMUP.day ? async () => ({ status: 'practice' }) : resultSaver(this.api, player.id),
+        wearItem: async (itemId) => {
+          const item = itemById(itemId)!;
+          this.wardrobe = await this.api.setOutfitItem(player.id, player.dog, item.slot, item.id);
+          return this.wardrobe.dogs[player.dog].outfit;
+        },
         onExit: () => void this.showCalendar(),
       });
     } catch {

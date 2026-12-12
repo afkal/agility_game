@@ -16,6 +16,15 @@ describe('outfit studio save', () => {
     expect(source).toContain('export const PLACEMENTS: Placements = {');
   });
 
+  it('writes a width only where an item is stretched or narrowed', () => {
+    const source = placementSource({
+      'wool-socks:front': { elmo: { dx: 0, dy: 0, scale: 1, rotation: 0, width: 0.75 } },
+      'wool-socks:hind': { elmo: { dx: 1, dy: 0, scale: 1, rotation: 0, width: 1 } },
+    });
+    expect(source).toContain("  'wool-socks:front': {\n    elmo: { dx: 0, dy: 0, scale: 1, rotation: 0, width: 0.75 },\n  },");
+    expect(source).toContain("    elmo: { dx: 1, dy: 0, scale: 1, rotation: 0 },");
+  });
+
   it('writes an empty table when nothing is moved', () => {
     expect(placementSource({})).toContain('export const PLACEMENTS: Placements = {};');
   });

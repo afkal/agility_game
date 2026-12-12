@@ -9,15 +9,16 @@ import type { Plugin } from 'vite';
 const TARGET = fileURLToPath(new URL('../shared/wardrobe-placement.ts', import.meta.url));
 const ROUND = (n: number) => Math.round(n * 100) / 100;
 
-type Placement = { dx: number; dy: number; scale: number; rotation: number };
+type Placement = { dx: number; dy: number; scale: number; rotation: number; width?: number };
 
 function isPlacement(value: unknown): value is Placement {
   const p = value as Placement;
   return (
     typeof p === 'object' &&
     p !== null &&
-    [p.dx, p.dy, p.scale, p.rotation].every((n) => typeof n === 'number' && Number.isFinite(n)) &&
-    p.scale > 0
+    [p.dx, p.dy, p.scale, p.rotation, p.width ?? 1].every((n) => typeof n === 'number' && Number.isFinite(n)) &&
+    p.scale > 0 &&
+    (p.width ?? 1) > 0
   );
 }
 
@@ -26,12 +27,13 @@ export function placementSource(placements: Record<string, Record<string, Placem
   const lines: string[] = [];
   for (const item of Object.keys(placements).sort()) {
     const dogs = Object.entries(placements[item]!)
-      .filter(([, p]) => p.dx !== 0 || p.dy !== 0 || p.scale !== 1 || p.rotation !== 0)
+      .filter(([, p]) => p.dx !== 0 || p.dy !== 0 || p.scale !== 1 || p.rotation !== 0 || (p.width ?? 1) !== 1)
       .sort(([a], [b]) => a.localeCompare(b));
     if (dogs.length === 0) continue;
     lines.push(`  '${item}': {`);
     for (const [dog, p] of dogs) {
-      lines.push(`    ${dog}: { dx: ${ROUND(p.dx)}, dy: ${ROUND(p.dy)}, scale: ${ROUND(p.scale)}, rotation: ${ROUND(p.rotation)} },`);
+      const width = (p.width ?? 1) !== 1 ? `, width: ${ROUND(p.width!)}` : '';
+      lines.push(`    ${dog}: { dx: ${ROUND(p.dx)}, dy: ${ROUND(p.dy)}, scale: ${ROUND(p.scale)}, rotation: ${ROUND(p.rotation)}${width} },`);
     }
     lines.push('  },');
   }

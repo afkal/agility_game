@@ -132,7 +132,7 @@ describe('runs and leaderboards', () => {
       score: 330,
       best: 330,
       newItem: { id: 'santa-hat', name: 'Tonttulakki' },
-      outfit: { neck: 'collar', head: 'santa-hat' },
+      outfit: { neck: 'collar' },
     });
   });
 
@@ -199,6 +199,7 @@ describe('starting line', () => {
     const timo = await register('Timo', 'laku');
     await register('Eveliina', 'alma');
     await postRun(timo.id, 5, 3);
+    await call('PUT', `/api/players/${timo.id}/outfit`, { dog: 'laku', slot: 'head', item: 'santa-hat' });
     const { body } = await call('GET', '/api/roster');
     expect(body.players).toEqual([
       { name: 'Timo', dog: 'laku', outfit: { neck: 'collar', head: 'santa-hat' }, star: false },
@@ -267,12 +268,12 @@ describe('wardrobe', () => {
     expect(body.dogs.alma.outfit).toEqual({ neck: 'collar' });
   });
 
-  it('wins a door item once, for the dog that finished it, and puts it on', async () => {
+  it('wins a door item once, for the dog that finished it, without putting it on', async () => {
     const { call, register, postRun } = setup(december(3));
     const player = await register('Timo', 'laku');
     const first = (await postRun(player.id, 5, 3)).body;
     expect(first.newItem).toEqual({ id: 'santa-hat', name: 'Tonttulakki' });
-    expect(first.outfit).toEqual({ neck: 'collar', head: 'santa-hat' });
+    expect(first.outfit).toEqual({ neck: 'collar' });
     expect((await postRun(player.id, 6, 3)).body.newItem).toBeNull();
     const { body } = await call('GET', `/api/players/${player.id}/wardrobe`);
     expect(body.dogs.laku.unlocked).toContain('santa-hat');

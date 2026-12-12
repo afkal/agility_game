@@ -73,10 +73,15 @@ export const PLACEMENTS: Placements = {
     elmo: { dx: 3.5, dy: 0, scale: 0.95, rotation: -30 },
     laku: { dx: 3.5, dy: 0, scale: 0.95, rotation: -30 },
   },
-  'santa-boots': {
-    alma: { dx: -1.5, dy: 0, scale: 1.02, rotation: 0 },
-    elmo: { dx: -1.5, dy: 0, scale: 1.02, rotation: 0 },
-    laku: { dx: -1.5, dy: 0, scale: 1.02, rotation: 0 },
+  'santa-boots:front': {
+    alma: { dx: -0.98, dy: -0.01, scale: 1.02, rotation: 0 },
+    elmo: { dx: -0.98, dy: -0.01, scale: 1.02, rotation: 0 },
+    laku: { dx: -0.98, dy: -0.01, scale: 1.02, rotation: 0 },
+  },
+  'santa-boots:hind': {
+    alma: { dx: -1.93, dy: 0.01, scale: 1.02, rotation: 0 },
+    elmo: { dx: -1.93, dy: 0.01, scale: 1.02, rotation: 0 },
+    laku: { dx: -1.93, dy: 0.01, scale: 1.02, rotation: 0 },
   },
   'santa-hat': {
     alma: { dx: -3.5, dy: 2.5, scale: 1, rotation: 0 },
@@ -93,10 +98,15 @@ export const PLACEMENTS: Placements = {
     elmo: { dx: -6.5, dy: 2, scale: 0.97, rotation: 31 },
     laku: { dx: -6.5, dy: 2, scale: 0.97, rotation: 31 },
   },
-  'skates': {
-    alma: { dx: -2, dy: 0.5, scale: 1.11, rotation: 0 },
-    elmo: { dx: -2, dy: 0.5, scale: 1.11, rotation: 0 },
-    laku: { dx: -2, dy: 0.5, scale: 1.11, rotation: 0 },
+  'skates:front': {
+    alma: { dx: 0.96, dy: 0.45, scale: 1.11, rotation: 0 },
+    elmo: { dx: 0.96, dy: 0.45, scale: 1.11, rotation: 0 },
+    laku: { dx: 0.96, dy: 0.45, scale: 1.11, rotation: 0 },
+  },
+  'skates:hind': {
+    alma: { dx: -4.74, dy: 0.55, scale: 1.11, rotation: 0 },
+    elmo: { dx: -4.74, dy: 0.55, scale: 1.11, rotation: 0 },
+    laku: { dx: -4.74, dy: 0.55, scale: 1.11, rotation: 0 },
   },
   'star-band': {
     alma: { dx: 0, dy: 7.5, scale: 1, rotation: -3 },
@@ -118,9 +128,14 @@ export const PLACEMENTS: Placements = {
     elmo: { dx: -0.5, dy: 6, scale: 1, rotation: 0 },
     laku: { dx: -0.5, dy: 6, scale: 1, rotation: 0 },
   },
-  'wool-socks': {
-    alma: { dx: -1, dy: 0, scale: 1.06, rotation: 0 },
-    elmo: { dx: -1, dy: 0, scale: 1.06, rotation: 0 },
-    laku: { dx: -1, dy: 0, scale: 1.06, rotation: 0 },
+  'wool-socks:front': {
+    alma: { dx: 0.53, dy: -0.03, scale: 1.06, rotation: 0 },
+    elmo: { dx: 0.57, dy: -0.03, scale: 1.06, rotation: 0 },
+    laku: { dx: 0.57, dy: -0.03, scale: 1.06, rotation: 0 },
+  },
+  'wool-socks:hind': {
+    alma: { dx: -2.26, dy: 0.03, scale: 1.06, rotation: 0 },
+    elmo: { dx: -2.34, dy: 0.03, scale: 1.06, rotation: 0 },
+    laku: { dx: -2.34, dy: 0.03, scale: 1.06, rotation: 0 },
   },
 };

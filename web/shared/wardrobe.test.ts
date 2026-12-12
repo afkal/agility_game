@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DOG_IDS } from './profiles.ts';
-import { DEFAULT_OUTFIT, ITEMS, NO_PLACEMENT, itemForDay, outfitParts, resolveOutfit, shapesCentre, unlockedItems } from './wardrobe.ts';
+import { DEFAULT_OUTFIT, ITEMS, NO_PLACEMENT, itemForDay, outfitParts, placementScale, resolveOutfit, shapesCentre, unlockedItems } from './wardrobe.ts';
 
 describe('wardrobe', () => {
   it('has one item for each of doors 1 to 24, with a look for every dog', () => {
@@ -51,5 +51,16 @@ describe('wardrobe', () => {
       expect(Math.min(...xs)).toBeLessThan(-20);
       expect(Math.max(...xs)).toBeGreaterThan(0);
     }
+  });
+
+  it('places the hind and the front paws one by one, each around its own centre', () => {
+    const front = { dx: 1, dy: 0, scale: 0.8, rotation: 0, width: 0.7 };
+    const parts = outfitParts({ paws: 'wool-socks' }, 'elmo', { 'wool-socks:front': { elmo: front } });
+    expect(parts.map((p) => p.key)).toEqual(['wool-socks:hind', 'wool-socks:front']);
+    expect(parts[0]!.placement).toEqual(NO_PLACEMENT);
+    expect(parts[1]!.placement).toEqual(front);
+    expect(parts[0]!.centre.x).toBeLessThan(-20);
+    expect(parts[1]!.centre.x).toBeGreaterThan(0);
+    expect(placementScale(front)).toEqual({ x: 0.8 * 0.7, y: 0.8 });
   });
 });

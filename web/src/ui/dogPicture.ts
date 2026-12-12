@@ -2,7 +2,7 @@
 // same shapes with Phaser, so the dog looks the same in both.
 
 import type { DogId } from '../../shared/profiles.ts';
-import { type Outfit, type OutfitPart, type Placements, type Shape, outfitParts } from '../../shared/wardrobe.ts';
+import { type Outfit, type OutfitPart, type Placements, type Shape, itemById, outfitParts, placementScale, shapesBox } from '../../shared/wardrobe.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const hex = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
@@ -77,12 +77,29 @@ function fitViewBox(parts: readonly OutfitPart[]): string {
 /** One item as an SVG group, moved, turned and scaled into its place on the dog. */
 export function partElement(part: OutfitPart): SVGGElement {
   const { centre, placement: p } = part;
+  const scale = placementScale(p);
   const group = svg('g', {
-    transform: `translate(${centre.x + p.dx} ${centre.y + p.dy}) rotate(${p.rotation}) scale(${p.scale}) translate(${-centre.x} ${-centre.y})`,
+    transform: `translate(${centre.x + p.dx} ${centre.y + p.dy}) rotate(${p.rotation}) scale(${scale.x} ${scale.y}) translate(${-centre.x} ${-centre.y})`,
     'data-item': part.itemId,
+    'data-part': part.key,
   });
   group.append(...part.shapes.map(shapeElement));
   return group;
+}
+
+/**
+ * An item on its own, as a dog would wear it, filling a square picture. Paw
+ * items show one pair, the front one.
+ */
+export function itemPicture(itemId: string, dog: DogId, className: string): SVGSVGElement {
+  const look = itemById(itemId)!.look(dog);
+  const shapes = look.pieces?.find((p) => p.key === 'front')?.shapes ?? look.shapes;
+  const box = shapesBox(shapes);
+  const size = Math.max(box.w, box.h) * 1.2 + 4;
+  const viewBox = `${box.x + box.w / 2 - size / 2} ${box.y + box.h / 2 - size / 2} ${size} ${size}`;
+  const root = svg('svg', { viewBox, class: className, 'aria-hidden': 'true' });
+  root.append(...shapes.map(shapeElement));
+  return root;
 }
 
 /** The dog picture with its outfit drawn on top. The studio passes its unsaved placements. */
