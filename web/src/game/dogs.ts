@@ -48,36 +48,6 @@ export function dogLook(id: unknown): DogLook {
   return LOOKS[isDogId(id) ? id : DEFAULT_DOG];
 }
 
-/** Add a white copy of the loaded black silhouette as the 'dog-white' texture. */
-export function addWhiteDogTexture(scene: Phaser.Scene): void {
-  if (scene.textures.exists('dog-white')) return;
-  const source = scene.textures.get('dog-black').getSourceImage() as HTMLImageElement;
-  const tinted = (color: string) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = source.width;
-    canvas.height = source.height;
-    const ctx = canvas.getContext('2d')!;
-    ctx.drawImage(source, 0, 0);
-    ctx.globalCompositeOperation = 'source-in';
-    ctx.fillStyle = color;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    return canvas;
-  };
-  const outline = tinted('#4a5a72');
-  const white = tinted('#f4f6fa');
-  const result = document.createElement('canvas');
-  result.width = source.width;
-  result.height = source.height;
-  const ctx = result.getContext('2d')!;
-  const width = Math.max(2, Math.round(source.width / 120));
-  for (let i = 0; i < 8; i++) {
-    const angle = (i * Math.PI) / 4;
-    ctx.drawImage(outline, Math.cos(angle) * width, Math.sin(angle) * width);
-  }
-  ctx.drawImage(white, 0, 0);
-  scene.textures.addCanvas('dog-white', result);
-}
-
 /** A rectangle in the dog picture's own units: 150 across, centred on (0, 0), y down. */
 interface Rect {
   x0: number;
@@ -107,45 +77,86 @@ export const DOG_LEGS: readonly DogLeg[] = [
 /** Picture units across the silhouette image. */
 const PICTURE_UNITS = 150;
 
-/** The texture of a dog picture's body or one of its legs. */
-export function dogPartTexture(texture: DogLook['texture'], part: 'body' | DogLeg['key']): string {
-  return `${texture}-${part}`;
+/** The texture of a dog picture's body or one of its legs, as its fill or its outline. */
+export function dogPartTexture(texture: DogLook['texture'], part: 'body' | DogLeg['key'], layer: 'fill' | 'outline' = 'fill'): string {
+  return `${texture}-${part}-${layer}`;
 }
 
-/** Cut a loaded dog texture into a body and swinging legs, once per texture. */
+/** Whether the dog has an outline drawn around it: the white dog does, so it shows against the snow. */
+export function hasOutline(texture: DogLook['texture']): boolean {
+  return texture === 'dog-white';
+}
+
+/**
+ * The dog's fill and, for the white dog, its outline, as separate pictures
+ * made from the loaded black silhouette. Keeping them apart lets every
+ * outline be drawn behind every fill, so where a leg meets the body the
+ * outline of one never cuts across the other.
+ */
+function dogLayers(scene: Phaser.Scene, texture: DogLook['texture']): { fill: CanvasImageSource; outline?: HTMLCanvasElement; size: number } {
+  const source = scene.textures.get('dog-black').getSourceImage() as HTMLImageElement;
+  if (!hasOutline(texture)) return { fill: source, size: source.width };
+  const tinted = (color: string) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = source.width;
+    canvas.height = source.height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(source, 0, 0);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    return canvas;
+  };
+  const line = tinted('#4a5a72');
+  const outline = document.createElement('canvas');
+  outline.width = source.width;
+  outline.height = source.height;
+  const ctx = outline.getContext('2d')!;
+  const width = Math.max(2, Math.round(source.width / 120));
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4;
+    ctx.drawImage(line, Math.cos(angle) * width, Math.sin(angle) * width);
+  }
+  return { fill: tinted('#f4f6fa'), outline, size: source.width };
+}
+
+/** Cut a dog picture into a body and swinging legs, once per texture. */
 export function addDogPartTextures(scene: Phaser.Scene, texture: DogLook['texture']): void {
   if (scene.textures.exists(dogPartTexture(texture, 'body'))) return;
-  const source = scene.textures.get(texture).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
-  const k = source.width / PICTURE_UNITS;
+  const layers = dogLayers(scene, texture);
+  const k = layers.size / PICTURE_UNITS;
   const px = (r: Rect): [number, number, number, number] => [
     (r.x0 + PICTURE_UNITS / 2) * k,
     (r.y0 + PICTURE_UNITS / 2) * k,
     (r.x1 - r.x0) * k,
     (r.y1 - r.y0) * k,
   ];
-  const canvas = () => {
-    const c = document.createElement('canvas');
-    c.width = source.width;
-    c.height = source.height;
-    return c;
+  const cut = (layer: 'fill' | 'outline', image: CanvasImageSource) => {
+    const canvas = () => {
+      const c = document.createElement('canvas');
+      c.width = layers.size;
+      c.height = layers.size;
+      return c;
+    };
+    const body = canvas();
+    const bodyCtx = body.getContext('2d')!;
+    bodyCtx.drawImage(image, 0, 0);
+    for (const leg of DOG_LEGS) bodyCtx.clearRect(...px(leg.cut));
+    scene.textures.addCanvas(dogPartTexture(texture, 'body', layer), body);
+
+    for (const leg of DOG_LEGS) {
+      const c = canvas();
+      const ctx = c.getContext('2d')!;
+      ctx.beginPath();
+      ctx.rect(...px(leg.cut));
+      ctx.rect(...px(leg.overlap));
+      ctx.clip();
+      ctx.drawImage(image, 0, 0);
+      scene.textures.addCanvas(dogPartTexture(texture, leg.key, layer), c);
+    }
   };
-
-  const body = canvas();
-  const bodyCtx = body.getContext('2d')!;
-  bodyCtx.drawImage(source, 0, 0);
-  for (const leg of DOG_LEGS) bodyCtx.clearRect(...px(leg.cut));
-  scene.textures.addCanvas(dogPartTexture(texture, 'body'), body);
-
-  for (const leg of DOG_LEGS) {
-    const c = canvas();
-    const ctx = c.getContext('2d')!;
-    ctx.beginPath();
-    ctx.rect(...px(leg.cut));
-    ctx.rect(...px(leg.overlap));
-    ctx.clip();
-    ctx.drawImage(source, 0, 0);
-    scene.textures.addCanvas(dogPartTexture(texture, leg.key), c);
-  }
+  cut('fill', layers.fill);
+  if (layers.outline) cut('outline', layers.outline);
 }
 
 /** Leg angles in radians, clockwise on screen: front legs reach forward below zero, hind legs back above it. */

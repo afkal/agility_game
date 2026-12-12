@@ -9,7 +9,7 @@ import type { Level } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { leftEdge } from '../../shared/player.ts';
 import * as art from './art.ts';
-import { addDogPartTextures, addWhiteDogTexture, DOG_LEGS, type DogLeg, dogLook, dogPartTexture, drawOutfit, legPose, type LegPose } from './dogs.ts';
+import { addDogPartTextures, DOG_LEGS, type DogLeg, dogLook, dogPartTexture, drawOutfit, hasOutline, legPose, type LegPose } from './dogs.ts';
 import { BLINK_TIME, eyeShapes, nextBlinkIn } from '../../shared/eyes.ts';
 import { type Outfit, outfitParts, placementScale } from '../../shared/wardrobe.ts';
 import { Hud } from './hud.ts';
@@ -122,7 +122,6 @@ export class PlayScene extends Phaser.Scene {
   }
 
   create(): void {
-    addWhiteDogTexture(this);
     this.makeTextures();
     const mood = this.options.level.mood;
     const skies = {
@@ -366,16 +365,27 @@ export class PlayScene extends Phaser.Scene {
     const part = (texture: string, x = 0, y = 0) =>
       this.add.image(x, y, texture).setDisplaySize(DOG_PICTURE_SIZE, DOG_PICTURE_SIZE);
     // The legs swing around their joints, behind the body so the joints stay hidden.
+    const outlined = hasOutline(look.texture);
     this.legs = DOG_LEGS.map((leg) => {
       const paws = this.add.container(-leg.pivot.x, -leg.pivot.y);
-      const picture = part(dogPartTexture(look.texture, leg.key), -leg.pivot.x, -leg.pivot.y);
-      return { key: leg.key, paws, container: this.add.container(leg.pivot.x, leg.pivot.y, [picture, paws]) };
+      const legPart = (layer: 'fill' | 'outline') => part(dogPartTexture(look.texture, leg.key, layer), -leg.pivot.x, -leg.pivot.y);
+      return {
+        key: leg.key,
+        paws,
+        container: this.add.container(leg.pivot.x, leg.pivot.y, [legPart('fill'), paws]),
+        outline: outlined ? this.add.container(leg.pivot.x, leg.pivot.y, [legPart('outline')]) : null,
+      };
     });
+    // Every outline goes behind every fill, so no outline cuts across a joint.
+    const outlines = outlined
+      ? [...this.legs.map((l) => l.outline!), part(dogPartTexture(look.texture, 'body', 'outline'))]
+      : [];
     this.outfitLayer = this.add.container(0, 0);
     this.dressDog(this.options.outfit);
     this.eye = this.add.graphics();
     this.drawEye(true);
     this.dogPicture = this.add.container(0, -2, [
+      ...outlines,
       ...this.legs.map((l) => l.container),
       part(dogPartTexture(look.texture, 'body')),
       this.eye,
@@ -385,7 +395,12 @@ export class PlayScene extends Phaser.Scene {
   }
 
   /** The swinging legs, each with the paw items worn on it. */
-  private legs: { key: DogLeg['key']; container: Phaser.GameObjects.Container; paws: Phaser.GameObjects.Container }[] = [];
+  private legs: {
+    key: DogLeg['key'];
+    container: Phaser.GameObjects.Container;
+    paws: Phaser.GameObjects.Container;
+    outline: Phaser.GameObjects.Container | null;
+  }[] = [];
   private legAngles: LegPose = { front: 0, hind: 0 };
 
   /** The dog's eye, open or shut. */
@@ -510,7 +525,10 @@ export class PlayScene extends Phaser.Scene {
     const ease = Math.min(dt * LEG_RATE, 1);
     this.legAngles.front += (target.front - this.legAngles.front) * ease;
     this.legAngles.hind += (target.hind - this.legAngles.hind) * ease;
-    for (const leg of this.legs) leg.container.setRotation(this.legAngles[leg.key]);
+    for (const leg of this.legs) {
+      leg.container.setRotation(this.legAngles[leg.key]);
+      leg.outline?.setRotation(this.legAngles[leg.key]);
+    }
   }
 
   private animateRun(dt: number): { wobble: number } {
