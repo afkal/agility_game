@@ -751,10 +751,14 @@ const CHEER_SECONDS = 1.1;
 /** Seconds the dizzy stars circle the dog's head. */
 const DIZZY_SECONDS = 1.6;
 
-/** A flip starts fast and settles as it comes round. */
+/**
+ * A flip eases in and out, turning evenly through the middle. A flip that
+ * started fast tipped the nose straight down on the way down from a jump and
+ * looked like a dive, though the dog flies exactly the same path either way.
+ */
 function easeFlip(t: number): number {
   const p = Math.min(Math.max(t, 0), 1);
-  return 1 - (1 - p) ** 2;
+  return p * p * (3 - 2 * p);
 }
 
 /** The points of a five-pointed star around (x, y). */
