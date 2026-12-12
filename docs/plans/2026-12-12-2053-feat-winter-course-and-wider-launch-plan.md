@@ -62,11 +62,24 @@ Each phase is about one working session at today's pace.
 
 Flip comes before turbo because it does not affect course design. Turbo does.
 
-### Phase 1: Golden replay test
+### Phase 1: Golden replay test (done 2026-12-12)
 
-- For each door, the bot from `tools/cookie-reach.ts` plays a fixed input sequence. A digest of the game state is recorded at each step: dog position, scroll, hearts, cookies and events.
-- The digests are committed. Any later change to shared code must reproduce them exactly.
-- This is the safety net that makes refactoring shared code during December possible. The door 11 cookie change (52 → 51 on 11 December) is the kind of drift it catches.
+- `tools/replays.json` holds two tapes for every door, the warm-up included:
+  - the survival bot's taps, which finish the course without losing a heart
+  - an idle run with no taps
+- `tools/replays.test.ts` replays each tape and checks three things:
+  - the course itself is unchanged, as a fingerprint of its layout
+  - each second of the run is unchanged, from the dog's position and speed, the view, hearts, cookies, checkpoints and events
+  - the end of the run is unchanged
+- **Probes:** from the start of every second, a probe also plays on for 3 s without taps. The dog then runs into whatever lies ahead, so every obstacle and hazard on the course is covered, not only the ones the bot touches.
+- **Verified:** the test failed for every real change tried:
+  - removing a cookie from door 11
+  - snowmen no longer costing a heart: 23 of 50 runs failed
+  - gravity raised from 1800 to 1801: 30 of 50 runs failed
+  - cookies made bigger
+  
+  A builder change that moved no cookie on any course passed.
+- **Re-recording:** `npm run record:replays` records the tapes again. Run it only when a course is meant to play differently, and say so in the commit. The survival bot now lives in `tools/bot.ts`, shared with `npm run check:cookies`.
 
 ### Phase 2: Structure for growth
 

@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "server": "node server/main.ts",
     "check:cookies": "node tools/cookie-reach.ts",
-    "make:jump-sprite": "node tools/jump-sprite.ts"
+    "make:jump-sprite": "node tools/jump-sprite.ts",
+    "record:replays": "node tools/record-replays.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
