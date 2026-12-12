@@ -9,7 +9,7 @@ import type { Level } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { leftEdge } from '../../shared/player.ts';
 import * as art from './art.ts';
-import { addWhiteDogTexture, dogLook, drawOutfit } from './dogs.ts';
+import { addDogPartTextures, addWhiteDogTexture, DOG_LEGS, type DogLeg, dogLook, dogPartTexture, drawOutfit, legPose, type LegPose } from './dogs.ts';
 import { BLINK_TIME, eyeShapes, nextBlinkIn } from '../../shared/eyes.ts';
 import { type Outfit, outfitParts, placementScale } from '../../shared/wardrobe.ts';
 import { Hud } from './hud.ts';
@@ -54,6 +54,8 @@ const REINDEER_LOOK_SCALE = 1.35;
 const SNOWMAN_LOOK_SCALE = 1.3;
 /** Distance the dog covers in one running step, for the bounce and snow puffs. */
 const STRIDE = 75;
+/** How quickly the legs turn towards their pose, per second. */
+const LEG_RATE = 18;
 /** How high the dog bounces on each step. */
 const STEP_BOUNCE = 6;
 /** How long a puff of kicked-up snow lasts, in seconds. */
@@ -172,6 +174,7 @@ export class PlayScene extends Phaser.Scene {
   /** Dress the dog in a new outfit, such as one with a just-won item. */
   setOutfit(outfit: Outfit): void {
     this.outfitLayer.removeAll(true);
+    for (const leg of this.legs) leg.paws.removeAll(true);
     this.dressDog(outfit);
   }
 
@@ -184,7 +187,9 @@ export class PlayScene extends Phaser.Scene {
       const item = this.add.container(centre.x + p.dx, centre.y + p.dy, [g]);
       const scale = placementScale(p);
       item.setRotation((p.rotation * Math.PI) / 180).setScale(scale.x, scale.y);
-      this.outfitLayer.add(item);
+      // Socks and boots go with the legs they are on.
+      const leg = this.legs.find((l) => part.key.endsWith(`:${l.key}`) && outfit.paws === part.itemId);
+      (leg ? leg.paws : this.outfitLayer).add(item);
     }
   }
 
@@ -357,14 +362,31 @@ export class PlayScene extends Phaser.Scene {
 
   private createDog(): void {
     const look = dogLook(this.options.dogId);
-    const picture = this.add.image(0, 0, look.texture).setDisplaySize(DOG_PICTURE_SIZE, DOG_PICTURE_SIZE);
+    addDogPartTextures(this, look.texture);
+    const part = (texture: string, x = 0, y = 0) =>
+      this.add.image(x, y, texture).setDisplaySize(DOG_PICTURE_SIZE, DOG_PICTURE_SIZE);
+    // The legs swing around their joints, behind the body so the joints stay hidden.
+    this.legs = DOG_LEGS.map((leg) => {
+      const paws = this.add.container(-leg.pivot.x, -leg.pivot.y);
+      const picture = part(dogPartTexture(look.texture, leg.key), -leg.pivot.x, -leg.pivot.y);
+      return { key: leg.key, paws, container: this.add.container(leg.pivot.x, leg.pivot.y, [picture, paws]) };
+    });
     this.outfitLayer = this.add.container(0, 0);
     this.dressDog(this.options.outfit);
     this.eye = this.add.graphics();
     this.drawEye(true);
-    this.dogPicture = this.add.container(0, -2, [picture, this.eye, this.outfitLayer]);
+    this.dogPicture = this.add.container(0, -2, [
+      ...this.legs.map((l) => l.container),
+      part(dogPartTexture(look.texture, 'body')),
+      this.eye,
+      this.outfitLayer,
+    ]);
     this.dog = this.add.container(0, 0, [this.dogPicture]).setDepth(10);
   }
+
+  /** The swinging legs, each with the paw items worn on it. */
+  private legs: { key: DogLeg['key']; container: Phaser.GameObjects.Container; paws: Phaser.GameObjects.Container }[] = [];
+  private legAngles: LegPose = { front: 0, hind: 0 };
 
   /** The dog's eye, open or shut. */
   private eye!: Phaser.GameObjects.Graphics;
@@ -481,6 +503,16 @@ export class PlayScene extends Phaser.Scene {
    * little on every step and kicks up snow behind it, with a bigger puff on
    * landing. Returns the small rock of the body to add to its tilt.
    */
+  /** Turn the legs towards their pose: stretched out in a jump, galloping on the run. */
+  private swingLegs(dt: number, phase: number, running: boolean): void {
+    const dog = this.state.dog;
+    const target = legPose({ airborne: !dog.body.grounded && !dog.crawling, running: running && !dog.crawling, phase });
+    const ease = Math.min(dt * LEG_RATE, 1);
+    this.legAngles.front += (target.front - this.legAngles.front) * ease;
+    this.legAngles.hind += (target.hind - this.legAngles.hind) * ease;
+    for (const leg of this.legs) leg.container.setRotation(this.legAngles[leg.key]);
+  }
+
   private animateRun(dt: number): { wobble: number } {
     const body = this.state.dog.body;
     const grounded = body.grounded;
@@ -502,6 +534,7 @@ export class PlayScene extends Phaser.Scene {
     const lift = stepping ? Math.abs(Math.sin(phase)) : 0;
     const squash = stepping ? Math.cos(2 * phase) * 0.025 : 0;
     this.dogPicture.y = -2 - lift * STEP_BOUNCE;
+    this.swingLegs(dt, phase, stepping && moved > 0);
     this.dogPicture.setScale(1 + squash, 1 - squash);
 
     for (const p of this.puffs) {
