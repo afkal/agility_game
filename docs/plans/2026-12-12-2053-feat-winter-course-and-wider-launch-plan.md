@@ -1,0 +1,162 @@
+---
+title: Winter Course and the Road to a Wider Launch - Plan
+type: feat
+date: 2026-12-12
+topic: winter-course-and-wider-launch
+status: draft for discussion
+---
+
+# Winter Course and the Road to a Wider Launch - Plan
+
+## Goal Capsule
+
+- **Objective:** Grow Agility Camp from a family Advent calendar into a real game that can ship on the App Store and Google Play. The first step is the **Winter Course** (Talvirata): one large, separate test course where the family tries the next game's mechanics before wider development.
+- **Direction (decided 2026-12-12):** Fun and humour first. The game uses **generic platformer tricks**, not a simulation of real agility rules. The family has shown that developing your own dog and collecting outfit items is what hooks the children. That loop is the core of the future game. Mechanics serve it.
+- **Hard constraint:** The Advent calendar is in production until 24 December, and the Christmas Eve course after that. Nothing may change how doors 1–24 play, score or validate.
+- **Status:** Draft for discussion. The decisions marked *open* below are the user's to make before or during the matching phase.
+
+## Product Contract
+
+### What the Winter Course is
+
+- One long course, separate from the calendar. It is opened from the calendar the same way as the warm-up, once all 24 doors are cleared.
+- Its own points and stars. It is not on the calendar leaderboard and its results are not saved yet.
+- It mixes the best of the current obstacles with the new mechanics below, so the children can tell which ones are fun.
+- It is always finishable on the lower route. A course test checks this.
+
+### New mechanics to try
+
+1. **Upper and lower route.** Some stretches have a safe ground route and a harder upper route (branches, roofs, gift mountains, platforms). The upper route has more and better treats.
+2. **Power-ups.** First a **turbo** you collect: about 4 s at about ×1.4 speed, with a clear visual effect. The view speeds up with the dog. Magnet and shield follow later on the same mechanism.
+3. **Flip.** A second jump made near the top of the first jump (vertical speed close to zero, threshold tunable) makes the dog do a 360° flip. Flips give trick points, and flips chained before landing give a multiplier. The controls do not change. A flip through a ring is a bonus, not a fault.
+4. **Humour.** Every mechanic gets a funny reaction from the dog: a dizzy wobble after three flips, ears flapping in the turbo, a proud pose after an upper-route stretch. This is cheap and it is the brand.
+
+### Scoring and stars
+
+- Points = treats + tricks + hearts left.
+- Three stars: reaching the finish, a treat share (e.g. 80 %), and either no heart lost or a trick-point target. All thresholds are tunable.
+- Stars show on the finish screen only.
+
+### Acceptance
+
+- The Winter Course is finishable on the lower route alone. The test strips the upper route and runs the bot.
+- Tests cover the turbo's effect on pace and the flip detection threshold.
+- A regression test proves doors 1–24 play exactly as before (see Phase 1).
+- All existing tests stay green.
+
+## Planning Contract
+
+### Phases
+
+Each phase is about one working session at today's pace.
+
+| # | Phase | Size | Releasable before 24 Dec? |
+|---|---|---|---|
+| 1 | Golden replay test for doors 1–24 | ½ | Yes, changes nothing |
+| 2 | Hazard list, effects and pickups refactor | 1 | Yes, if Phase 1 shows no change |
+| 3 | Course rules, Winter Course shell, own scoring and stars | 1 | Test mode only |
+| 4 | Upper and lower route | 1–2 | Test mode only |
+| 5 | Flip | 1 | Test mode only |
+| 6 | Turbo, then magnet and shield | 1–1½ | Test mode only |
+| 7 | Hold-to-jump-higher experiment (setting) | ½ | Test mode only |
+
+Flip comes before turbo because it does not affect course design. Turbo does.
+
+### Phase 1: Golden replay test
+
+- For each door, the bot from `tools/cookie-reach.ts` plays a fixed input sequence. A digest of the game state is recorded at each step: dog position, scroll, hearts, cookies and events.
+- The digests are committed. Any later change to shared code must reproduce them exactly.
+- This is the safety net that makes refactoring shared code during December possible. The door 11 cookie change (52 → 51 on 11 December) is the kind of drift it catches.
+
+### Phase 2: Structure for growth
+
+Today one new obstacle touches about seven places: layout, builder, game state, art, PlayScene, sound and the bot. `checkHazards` is a single `||` chain of eight checks. `CourseLayout` has about twenty arrays.
+
+- **Hazard list:** each hazard becomes a function `(state, dogBox) => boolean` in a list. Grace time and a future shield wrap the list once, instead of each check.
+- **Effects:** `GameState.effects: { kind, timeLeft }[]`. An effect modifies fixed hook points:
+  - pace: a multiplier in `paceOf`, which today can only slow down
+  - pickup radius: in `collectCookies`
+  - hazards: a shield skips the list
+  
+  A new power-up is then one file.
+- **Pickups:** `cookies: Vec2[]` becomes `pickups: { x, y, kind }[]`, so treats, turbo and later power-ups share collection, drawing and the bot.
+- **Not yet:** full obstacle modules that bundle logic and drawing. Wait until it is clear which obstacles stay.
+
+### Phase 3: Course rules and the Winter Course shell
+
+- `Level.rules?: { tricks?, powerUps?, holdJump? }`. Calendar levels leave it empty, so every new code path is off for them.
+- The Winter Course is a new level outside `registry` days 1–24, reached like the warm-up.
+- It has its own scoring function next to `shared/score.ts`, and stars on the finish screen.
+- Server: no saving. If results are saved later, they go in a separate table, because trick points cannot be validated server-side.
+
+### Phase 4: Upper and lower route
+
+What the physics already supports:
+- `ledge`: a one-way platform (branches) you land on from above and jump up through.
+- `box`: solid, such as tables and gift mountains.
+- `ramp`: walkable slopes.
+- Height fits without a vertical camera. A first jump rises about 178 units and a double jump about 295. The view has about 700 units above the ground.
+- Falling from the upper route to the lower one already works.
+
+What to add:
+- A builder helper, `b.splitRoute(from, to, upper => …)`, that builds the upper route as its own layer.
+- A course test that builds the course **without** that layer and runs the bot. This checks lower-route finishability directly.
+- The bot also checks that the upper-route treats can be reached.
+
+### Phase 5: Flip
+
+- Detection happens at the moment of the air jump: `|vy| < FLIP_THRESHOLD`. The existing `AIR_JUMP_LATEST_FALL` already bounds when a second jump is possible.
+- The hitbox does not rotate, so a flip through a ring is physically fine. The rotation is drawing only.
+- Trick points, a chain multiplier before landing, a sound and a dizzy reaction.
+- Open: whether a third tap exists for chained flips, or the chain only spans the second jump and landing on platforms.
+
+### Phase 6: Power-ups
+
+- Turbo: a pace multiplier through the effects hook. The scroll and the dog speed up together.
+- Jump distance grows with speed. A course with turbo must be designed for it: place turbo before long, easy stretches. The bot also runs the course with turbo active from every turbo pickup.
+- Magnet and shield then reuse the same hooks.
+
+### Phase 7: Hold to jump higher
+
+- Variable jump height: releasing early cuts the upward speed.
+- A setting on the Winter Course, so the children can compare it with the current taps.
+- A tap then gives a lower jump than today, which is a learning step. Calendar levels never get it.
+
+## Release Gates
+
+- **Before 24 December:** Phases 1–2, only when the golden replay test is unchanged. Phases 3–7 are visible only in test mode (`x-test-key`).
+- **After 24 December:** The Winter Course opens from the calendar for everyone, and anything touching controls is released.
+- **Never during December:** changes to scoring, cookie counts or validation of doors 1–24.
+
+## Road to a Wider Launch
+
+These decisions shape the architecture, so they are listed now even though building them comes later.
+
+### Core loop (decided direction)
+
+Run courses → earn treats and items → dress up and develop your own dog → show it to friends. The family has validated this loop. Everything below serves it.
+
+### Open decisions
+
+1. **Your own dog.** Today's dogs are drawn from the family's own dogs. A wider game needs players to create their own dog (breed or body shape, colours, ears, tail, name). Outfit items must then fit every body shape. The measured-leg approach used for socks and boots (HIND_LEG / FRONT_LEG) is a start. This is the biggest art decision.
+2. **Audience.** Children only (App Store Kids category: no third-party analytics or ads, a parental gate) or everyone. It decides what social features are possible.
+3. **Social model.** The family PIN generalises to a **camp**: a private group joined with an invite code, with its own leaderboard and reactions. It is safe without moderation, and it fits the name.
+4. **Worlds instead of a calendar.** The Winter Course becomes the first world, then spring, summer and autumn. Seasonal events such as an Advent calendar return each year as limited-time content.
+5. **Earning model.** Paid upfront, free with a one-time unlock, or free. No ads and no energy timers in a children's game.
+6. **Content pipeline.** 24 hand-coded courses do not scale to a full game. A course editor, or semi-generated courses that the bot verifies, builds on the existing studio and bot.
+
+### Technical path
+
+- Wrap the existing web and Phaser game with Capacitor for iOS and Android.
+- Courses ship inside the app and play offline. Apple rejects thin web wrappers, and offline play is better for children anyway.
+- The server stays for camps, leaderboards and reactions. Accounts move from PIN and secret id to an anonymous device profile, with an optional Sign in with Apple or Google.
+- Beta through TestFlight and Play internal testing, with a few families outside your own.
+
+### Suggested milestones
+
+1. Winter Course test (this plan, December–January).
+2. Decide the audience, your own dog and the earning model from what the Winter Course shows.
+3. Own-dog editor and outfits that fit any dog.
+4. Capacitor build, offline courses and the camp model.
+5. First world with 20–30 courses, then a closed beta.
+6. Store release.
