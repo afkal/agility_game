@@ -201,10 +201,13 @@ describe('starting line', () => {
     await postRun(timo.id, 5, 3);
     await call('PUT', `/api/players/${timo.id}/outfit`, { dog: 'laku', slot: 'head', item: 'santa-hat' });
     const { body } = await call('GET', '/api/roster');
+    const none = { heart: 0, cookie: 0, star: 0, tree: 0 };
     expect(body.players).toEqual([
-      { name: 'Timo', dog: 'laku', outfit: { neck: 'collar', head: 'santa-hat' }, star: false },
-      { name: 'Eveliina', dog: 'alma', outfit: { neck: 'collar' }, star: false },
+      { ref: expect.any(String), name: 'Timo', dog: 'laku', outfit: { neck: 'collar', head: 'santa-hat' }, star: false, reactions: none, mine: null, self: false },
+      { ref: expect.any(String), name: 'Eveliina', dog: 'alma', outfit: { neck: 'collar' }, star: false, reactions: none, mine: null, self: false },
     ]);
+    expect(JSON.stringify(body)).not.toContain(timo.id);
+    expect(JSON.stringify(body)).not.toContain(timo.pin);
   });
 
   it('shows the test-mode outfits in test mode', async () => {
@@ -214,6 +217,76 @@ describe('starting line', () => {
     await call('PUT', `/api/players/${player.id}/outfit`, { dog: 'elmo', slot: 'head', item: 'antlers' }, test);
     expect((await call('GET', '/api/roster', undefined, test)).body.players[0].outfit).toEqual({ neck: 'collar', head: 'antlers' });
     expect((await call('GET', '/api/roster')).body.players[0].outfit).toEqual({ neck: 'collar' });
+  });
+});
+
+describe('reactions', () => {
+  it('lets a player give each other dog one reaction a day, changeable that day', async () => {
+    const { call, register } = setup(december(3));
+    const timo = await register('Timo', 'laku');
+    const eveliina = await register('Eveliina', 'alma');
+    const roster = async (viewer: string) => (await call('GET', `/api/roster?player=${viewer}`)).body.players;
+    const almaRef = (await roster(timo.id))[1].ref;
+    expect((await roster(timo.id))[0].self).toBe(true);
+
+    expect((await call('PUT', '/api/reactions', { from: timo.id, to: almaRef, kind: 'heart' })).body).toEqual({
+      reactions: { heart: 1, cookie: 0, star: 0, tree: 0 },
+      mine: 'heart',
+    });
+    // A second one the same day replaces the first.
+    await call('PUT', '/api/reactions', { from: timo.id, to: almaRef, kind: 'cookie' });
+    const seen = (await roster(timo.id))[1];
+    expect(seen.reactions).toEqual({ heart: 0, cookie: 1, star: 0, tree: 0 });
+    expect(seen.mine).toBe('cookie');
+    // Others see the count but not who gave it.
+    expect((await roster(eveliina.id))[1].mine).toBeNull();
+
+    await call('PUT', '/api/reactions', { from: timo.id, to: almaRef, kind: null });
+    expect((await roster(timo.id))[1].reactions.cookie).toBe(0);
+  });
+
+  it('counts each day apart and refuses reacting to your own dog or with an unknown reaction', async () => {
+    const days = [3, 4];
+    let day = days[0]!;
+    const store = new Store(':memory:');
+    const app = createApp({ store, now: () => new Date(december(day)), testKey: TEST_KEY });
+    const call = async (method: string, path: string, body?: unknown) => {
+      const res = await app.request(path, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+      return { status: res.status, body: await res.json() };
+    };
+    const timo = (await call('POST', '/api/players', { name: 'Timo', dog: 'laku' })).body;
+    await call('POST', '/api/players', { name: 'Eveliina', dog: 'alma' });
+    const [own, alma] = (await call('GET', `/api/roster?player=${timo.id}`)).body.players;
+    await call('PUT', '/api/reactions', { from: timo.id, to: alma.ref, kind: 'star' });
+    day = days[1]!;
+    expect((await call('PUT', '/api/reactions', { from: timo.id, to: alma.ref, kind: 'star' })).body.reactions.star).toBe(2);
+    expect((await call('PUT', '/api/reactions', { from: timo.id, to: own.ref, kind: 'star' })).status).toBe(400);
+    expect((await call('PUT', '/api/reactions', { from: timo.id, to: alma.ref, kind: 'thumb' })).status).toBe(400);
+    expect((await call('PUT', '/api/reactions', { from: 'nobody', to: alma.ref, kind: 'star' })).status).toBe(404);
+  });
+
+  it('tells the owner once about new reactions to their dogs', async () => {
+    const { call, register } = setup(december(3));
+    const timo = await register('Timo', 'laku');
+    const eveliina = await register('Eveliina', 'alma');
+    const aino = await register('Aino', 'elmo');
+    const almaRef = (await call('GET', '/api/roster')).body.players[1].ref;
+    await call('PUT', '/api/reactions', { from: timo.id, to: almaRef, kind: 'heart' });
+    await call('PUT', '/api/reactions', { from: aino.id, to: almaRef, kind: 'heart' });
+    const news = (await call('POST', `/api/players/${eveliina.id}/reactions/news`)).body.news;
+    expect(news).toEqual([{ dog: 'alma', kind: 'heart', count: 2 }]);
+    expect((await call('POST', `/api/players/${eveliina.id}/reactions/news`)).body.news).toEqual([]);
+  });
+
+  it('keeps test-mode reactions apart from real ones', async () => {
+    const { call, register } = setup(december(3));
+    const timo = await register('Timo', 'laku');
+    await register('Eveliina', 'alma');
+    const test = { 'x-test-key': TEST_KEY };
+    const almaRef = (await call('GET', '/api/roster')).body.players[1].ref;
+    await call('PUT', '/api/reactions', { from: timo.id, to: almaRef, kind: 'tree' }, test);
+    expect((await call('GET', '/api/roster', undefined, test)).body.players[1].reactions.tree).toBe(1);
+    expect((await call('GET', '/api/roster')).body.players[1].reactions.tree).toBe(0);
   });
 });
 

@@ -7,6 +7,8 @@ import { STARTING_HEARTS } from '../shared/constants.ts';
 import { LEVELS, WARMUP, cookieCount, levelForDay } from '../shared/levels/registry.ts';
 import { DOG_IDS, type DogId, cleanName, cleanPin, isDogId } from '../shared/profiles.ts';
 import { ITEMS, type Outfit, SLOTS, type Slot, itemById, itemForDay, resolveOutfit, unlockedItems } from '../shared/wardrobe.ts';
+import { createHash } from 'node:crypto';
+import { isReaction } from '../shared/reactions.ts';
 import { score } from '../shared/score.ts';
 import type { Store } from './db.ts';
 
@@ -139,16 +141,44 @@ export function createApp(options: AppOptions): Hono {
 
   // Who has joined, with their dog as it is dressed, for the calendar's starting line.
   // In test mode the dogs wear what they wear in test mode, as everywhere else there.
+  // Each dog shows its reactions; with `?player=` also the one that player gave it today.
   app.get('/api/roster', (c) => {
     const testMode = isTest(c.req.header('x-test-key'));
     const season = seasonFor(helsinkiDate(now()), testMode);
+    const viewer = store.getPlayer(c.req.query('player') ?? '');
+    const date = dateKey(helsinkiDate(now()));
     const players = store.listPlayers().map((p) => ({
+      ref: playerRef(p.id),
       name: p.name,
       dog: p.dog,
       outfit: wardrobeOf(p.id, testMode).dogs[p.dog].outfit,
       star: season !== null && store.finishedDoors(p.id, season, testMode).has(DOOR_COUNT),
+      reactions: store.reactionCounts(p.id, p.dog, testMode),
+      mine: viewer && viewer.id !== p.id ? store.reactionOf(viewer.id, p.id, p.dog, date, testMode) : null,
+      self: viewer?.id === p.id,
     }));
     return c.json({ players });
+  });
+
+  // React to another player's dog, as it is now, for today; `kind: null` takes it back.
+  app.put('/api/reactions', async (c) => {
+    const body = await c.req.json().catch(() => null);
+    const from = store.getPlayer(typeof body?.from === 'string' ? body.from : '');
+    const to = store.listPlayers().find((p) => playerRef(p.id) === body?.to);
+    const kind = body?.kind ?? null;
+    if (!from || !to) return c.json({ error: 'not-found' }, 404);
+    if (from.id === to.id || (kind !== null && !isReaction(kind))) return c.json({ error: 'invalid-reaction' }, 400);
+    const testMode = isTest(c.req.header('x-test-key'));
+    const date = dateKey(helsinkiDate(now()));
+    store.setReaction(from.id, to.id, to.dog, date, kind, testMode);
+    return c.json({ reactions: store.reactionCounts(to.id, to.dog, testMode), mine: kind });
+  });
+
+  // Reactions the player's dogs have had since the player last asked.
+  app.post('/api/players/:id/reactions/news', (c) => {
+    const id = c.req.param('id');
+    if (!store.getPlayer(id)) return c.json({ error: 'not-found' }, 404);
+    return c.json({ news: store.takeNewReactions(id, isTest(c.req.header('x-test-key'))) });
   });
 
   app.get('/api/levels/:day/leaderboard', (c) => {
@@ -226,4 +256,17 @@ function seasonFor(today: CalendarDate, testMode: boolean): number | null {
 /** The caller's address when the server runs on Node without a proxy in front. */
 function clientAddress(env: unknown): string | undefined {
   return (env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming?.socket?.remoteAddress;
+}
+
+/**
+ * How the starting line names a player to react to. Player ids work as keys
+ * to their accounts, so they never leave the server; this is derived from one
+ * and cannot be turned back.
+ */
+function playerRef(id: string): string {
+  return createHash('sha256').update(`reaction:${id}`).digest('hex').slice(0, 16);
+}
+
+function dateKey(date: CalendarDate): string {
+  return `${date.year}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`;
 }

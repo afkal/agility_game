@@ -3,6 +3,7 @@
 
 import type { CalendarDate, DoorState } from '../shared/calendar.ts';
 import type { DogId, LeaderboardEntry, Player } from '../shared/profiles.ts';
+import { type Reaction, type ReactionCounts, noReactions } from '../shared/reactions.ts';
 import type { Outfit, Slot } from '../shared/wardrobe.ts';
 
 export type { LeaderboardEntry, Player };
@@ -22,11 +23,25 @@ export interface Calendar {
 
 /** Someone who has joined, with their dog as it is dressed. */
 export interface RosterEntry {
+  /** Names the player when reacting to their dog; not their id. */
+  ref: string;
   name: string;
   dog: DogId;
   outfit: Outfit;
   /** Has run the whole calendar, up to Christmas Eve. */
   star: boolean;
+  /** The reactions the dog has had. */
+  reactions: ReactionCounts;
+  /** The reaction the asking player gave this dog today. */
+  mine: Reaction | null;
+  /** The asking player's own dog. */
+  self: boolean;
+}
+
+export interface ReactionNews {
+  dog: DogId;
+  kind: Reaction;
+  count: number;
 }
 
 /** For each dog: the items it has won and what it wears. */
@@ -51,7 +66,12 @@ export interface Api {
   leaderboard(day: number): Promise<LeaderboardEntry[]>;
   postRun(run: RunPost): Promise<{ saved: boolean; test?: boolean; newItem?: { id: string; name: string } | null; outfit?: Outfit }>;
   wardrobe(playerId: string): Promise<Wardrobe>;
-  roster(): Promise<RosterEntry[]>;
+  /** Everyone on the starting line, with the reactions `playerId` gave today. */
+  roster(playerId?: string): Promise<RosterEntry[]>;
+  /** React to a dog on the starting line for today, or take it back with null. */
+  react(playerId: string, to: string, kind: Reaction | null): Promise<{ reactions: ReactionCounts; mine: Reaction | null }>;
+  /** Reactions the player's dogs have had since last asked. */
+  reactionNews(playerId: string): Promise<ReactionNews[]>;
   /** Put an item on a dog, or take the slot's item off with null. */
   setOutfitItem(playerId: string, dog: DogId, slot: Slot, item: string | null): Promise<Wardrobe>;
 }
@@ -120,7 +140,17 @@ export const api: Api = {
   leaderboard: async (day) => (await call<{ entries: LeaderboardEntry[] }>('GET', `/api/levels/${day}/leaderboard`)).entries,
   postRun: (run) => call('POST', '/api/runs', run),
   wardrobe: (playerId) => call('GET', `/api/players/${encodeURIComponent(playerId)}/wardrobe`),
-  roster: async () => (await call<{ players: RosterEntry[] }>('GET', '/api/roster')).players,
+  roster: async (playerId) => {
+    const { players } = await call<{ players: Partial<RosterEntry>[] }>(
+      'GET',
+      `/api/roster${playerId ? `?player=${encodeURIComponent(playerId)}` : ''}`,
+    );
+    // A server from before reactions sends none; the dogs then show without them.
+    return players.map((p) => ({ ref: '', reactions: noReactions(), mine: null, self: true, ...p }) as RosterEntry);
+  },
+  react: (playerId, to, kind) => call('PUT', '/api/reactions', { from: playerId, to, kind }),
+  reactionNews: async (playerId) =>
+    (await call<{ news: ReactionNews[] }>('POST', `/api/players/${encodeURIComponent(playerId)}/reactions/news`)).news,
   setOutfitItem: (playerId, dog, slot, item) =>
     call('PUT', `/api/players/${encodeURIComponent(playerId)}/outfit`, { dog, slot, item }),
 };

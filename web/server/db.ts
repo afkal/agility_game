@@ -4,6 +4,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { type DogId, type LeaderboardEntry, PIN_LENGTH, type Player } from '../shared/profiles.ts';
+import { type Reaction, type ReactionCounts, isReaction, noReactions } from '../shared/reactions.ts';
 import type { Outfit, Slot } from '../shared/wardrobe.ts';
 
 /** Christmas Eve's door: finishing it earns the golden star. */
@@ -57,6 +58,17 @@ export class Store {
         item TEXT NOT NULL,
         PRIMARY KEY (player_id, dog, slot)
       );
+      CREATE TABLE IF NOT EXISTS reactions (
+        from_player TEXT NOT NULL REFERENCES players(id),
+        to_player TEXT NOT NULL REFERENCES players(id),
+        dog TEXT NOT NULL,
+        date TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        test INTEGER NOT NULL DEFAULT 0,
+        seen INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (from_player, to_player, dog, date, test)
+      );
+      CREATE INDEX IF NOT EXISTS reactions_to ON reactions (to_player, dog, test);
     `);
     // Runs from before the wardrobe did not record the dog.
     const runColumns = this.db.prepare("SELECT name FROM pragma_table_info('runs')").all() as { name: string }[];
@@ -177,6 +189,53 @@ export class Store {
     this.db
       .prepare('INSERT INTO outfits (player_id, dog, slot, item) VALUES (?, ?, ?, ?) ON CONFLICT (player_id, dog, slot) DO UPDATE SET item = excluded.item')
       .run(playerId, dog, slot, item);
+  }
+
+  /**
+   * Give a dog a reaction for the day, `date` as YYYY-MM-DD, or take back the
+   * day's reaction with null. A changed reaction counts as new for the owner.
+   */
+  setReaction(from: string, to: string, dog: DogId, date: string, kind: Reaction | null, test = false): void {
+    if (kind === null) {
+      this.db
+        .prepare('DELETE FROM reactions WHERE from_player = ? AND to_player = ? AND dog = ? AND date = ? AND test = ?')
+        .run(from, to, dog, date, test ? 1 : 0);
+      return;
+    }
+    this.db
+      .prepare(
+        `INSERT INTO reactions (from_player, to_player, dog, date, kind, test) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (from_player, to_player, dog, date, test) DO UPDATE SET kind = excluded.kind, seen = 0`,
+      )
+      .run(from, to, dog, date, kind, test ? 1 : 0);
+  }
+
+  /** How many of each reaction a player's dog has had, over all days. */
+  reactionCounts(to: string, dog: DogId, test = false): ReactionCounts {
+    const rows = this.db
+      .prepare('SELECT kind, COUNT(*) AS count FROM reactions WHERE to_player = ? AND dog = ? AND test = ? GROUP BY kind')
+      .all(to, dog, test ? 1 : 0) as { kind: string; count: number }[];
+    const counts = noReactions();
+    for (const row of rows) if (isReaction(row.kind)) counts[row.kind] = row.count;
+    return counts;
+  }
+
+  /** The reaction one player has given another's dog on the day, if any. */
+  reactionOf(from: string, to: string, dog: DogId, date: string, test = false): Reaction | null {
+    const row = this.db
+      .prepare('SELECT kind FROM reactions WHERE from_player = ? AND to_player = ? AND dog = ? AND date = ? AND test = ?')
+      .get(from, to, dog, date, test ? 1 : 0) as { kind: string } | undefined;
+    return row && isReaction(row.kind) ? row.kind : null;
+  }
+
+  /** Reactions the player's dogs have had since the player last looked, which now count as seen. */
+  takeNewReactions(to: string, test = false): { dog: DogId; kind: Reaction; count: number }[] {
+    const t = test ? 1 : 0;
+    const rows = this.db
+      .prepare('SELECT dog, kind, COUNT(*) AS count FROM reactions WHERE to_player = ? AND test = ? AND seen = 0 GROUP BY dog, kind')
+      .all(to, t) as { dog: DogId; kind: string; count: number }[];
+    this.db.prepare('UPDATE reactions SET seen = 1 WHERE to_player = ? AND test = ? AND seen = 0').run(to, t);
+    return rows.filter((row): row is { dog: DogId; kind: Reaction; count: number } => isReaction(row.kind));
   }
 
   /** The player's best score per day in the season, from real or from test runs. */

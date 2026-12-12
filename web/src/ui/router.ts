@@ -5,6 +5,7 @@ import { DOG_IDS, type DogId } from '../../shared/profiles.ts';
 import { ALWAYS_WORN, DEFAULT_OUTFIT, ITEMS, type Outfit, SLOTS_TOP_DOWN, SLOT_NAMES, itemById } from '../../shared/wardrobe.ts';
 import { dogLook } from '../game/dogs.ts';
 import { dogPicture } from './dogPicture.ts';
+import { reactionNews } from './reactions.ts';
 import { type DoorState, firstUnfinished } from '../../shared/calendar.ts';
 import { WARMUP, levelForDay } from '../../shared/levels/registry.ts';
 import { calendarScreen } from './calendar.ts';
@@ -238,7 +239,7 @@ export class App {
       const [calendar, wardrobe, roster] = await Promise.all([
         this.api.calendar(player.id),
         this.api.wardrobe(player.id).catch(() => null),
-        this.api.roster().catch(() => null),
+        this.api.roster(player.id).catch(() => null),
       ]);
       this.calendar = calendar;
       this.wardrobe = wardrobe;
@@ -253,8 +254,21 @@ export class App {
         changeDog: () => void this.showDogs(),
         showProfile: () => this.showProfile(),
         practise: () => void this.play(WARMUP.day),
+        react: async (entry, kind) => {
+          const result = await this.api.react(player.id, entry.ref, kind);
+          entry.reactions = result.reactions;
+          entry.mine = result.mine;
+        },
       }),
     );
+    // Reactions others gave the player's dogs since last time; asking marks them seen.
+    void this.api
+      .reactionNews(player.id)
+      .then((news) => {
+        const note = reactionNews(news, () => note?.remove());
+        if (note) this.root.querySelector('.calendar-header')?.after(note);
+      })
+      .catch(() => undefined);
     if (shouldGuideInstall() && !remembered(INSTALL_REMINDER_CLOSED)) {
       const reminder = installReminder(player.pin, () => {
         remember(INSTALL_REMINDER_CLOSED);

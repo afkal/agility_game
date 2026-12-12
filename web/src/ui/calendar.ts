@@ -9,6 +9,8 @@ import { dogLook } from '../game/dogs.ts';
 import { button, el } from '../dom.ts';
 import { dogPicture } from './dogPicture.ts';
 import { doorDisplay } from './flow.ts';
+import { reactionButtons, reactionTally } from './reactions.ts';
+import type { Reaction } from '../../shared/reactions.ts';
 
 export interface CalendarActions {
   openDoor: (day: number, state: DoorState) => void;
@@ -16,6 +18,8 @@ export interface CalendarActions {
   showProfile: () => void;
   /** Start the warm-up course straight away; it has no leaderboard. */
   practise: () => void;
+  /** React to a dog on the starting line for today, or take it back with null. */
+  react: (entry: RosterEntry, kind: Reaction | null) => Promise<void>;
 }
 
 export function calendarScreen(
@@ -72,24 +76,36 @@ export function calendarScreen(
     grid.append(node);
   }
   screen.append(header, intro, grid);
-  if (roster && roster.length > 0) screen.append(startingLine(roster));
+  if (roster && roster.length > 0) screen.append(startingLine(roster, actions.react));
   return screen;
 }
 
 /** Everyone who has joined, each with their dog as it is dressed. */
-function startingLine(roster: RosterEntry[]): HTMLElement {
+function startingLine(roster: RosterEntry[], react: CalendarActions['react']): HTMLElement {
   const section = el('section', 'starting-line');
   section.append(el('h2', 'starting-line-title', `Lähtöviivalla (${roster.length})`));
   const list = el('ul', 'starting-line-list');
   for (const entry of roster) {
     const item = el('li', 'starting-line-player');
     // Tapping a dog shows it bigger, in all its gear.
-    const open = button('starting-line-open', '', () => section.append(dogCloseUp(entry)));
+    let tally = reactionTally(entry.reactions);
+    const open = button('starting-line-open', '', () =>
+      section.append(
+        dogCloseUp(entry, async (kind) => {
+          await react(entry, kind);
+          // The counts under the dog follow along.
+          const fresh = reactionTally(entry.reactions);
+          tally.replaceWith(fresh);
+          tally = fresh;
+        }),
+      ),
+    );
     open.setAttribute('aria-label', `${entry.name} ja ${dogLook(entry.dog).name} isompana`);
     open.append(
       dogPicture(entry.dog, entry.outfit, 'starting-line-dog'),
       el('span', 'starting-line-name', entry.star ? `${entry.name} ⭐` : entry.name),
       el('span', 'starting-line-dog-name', dogLook(entry.dog).name),
+      tally,
     );
     item.append(open);
     list.append(item);
@@ -99,7 +115,7 @@ function startingLine(roster: RosterEntry[]): HTMLElement {
 }
 
 /** A player's dog, big, with the names of what it wears. */
-function dogCloseUp(entry: RosterEntry): HTMLElement {
+function dogCloseUp(entry: RosterEntry, react: (kind: Reaction | null) => Promise<void>): HTMLElement {
   const backdrop = el('div', 'card-backdrop');
   const card = el('div', 'card dog-close-up');
   card.setAttribute('role', 'dialog');
@@ -116,6 +132,7 @@ function dogCloseUp(entry: RosterEntry): HTMLElement {
     el('p', 'dog-close-up-dog', dogLook(entry.dog).name),
     dogPicture(entry.dog, entry.outfit, 'dog-close-up-picture'),
     gear,
+    reactionButtons(entry, react),
     button('secondary', 'Sulje', close),
   );
   backdrop.append(card);
