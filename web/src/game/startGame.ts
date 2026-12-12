@@ -1,6 +1,7 @@
 // Starts a level in a host element: the Phaser canvas plus the HTML parts
 // around it (back button, rotate prompt and finish screen).
 
+import type { CoatColour } from '../../shared/camp.ts';
 import Phaser from 'phaser';
 import { WORLD_WIDTH } from '../../shared/constants.ts';
 import { cookieCount, type Level, levelTitle } from '../../shared/levels/registry.ts';
@@ -35,6 +36,8 @@ export interface SaveOutcome {
 export interface StartGameOptions {
   level: Level;
   dogId: DogId;
+  /** The coat colour, when it is not the calendar dog's own. */
+  coat?: CoatColour;
   outfit: Outfit;
   /** Put a won item on the dog; resolves to its new outfit. */
   wearItem?: (itemId: string) => Promise<Outfit>;
@@ -96,6 +99,7 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
   const scene = new PlayScene({
     level: options.level,
     dogId: options.dogId,
+    coat: options.coat,
     outfit: options.outfit,
     isPaused: () => portrait.matches || !finish.hidden || !pauseScreen.hidden || !countdown.hidden,
     onFinish: (gingerbread, hearts) => {

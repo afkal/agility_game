@@ -3,10 +3,10 @@
 // colours, and starts with no items.
 
 /** Coat colours to choose from. Salt-and-pepper and black-and-silver need markings and come later. */
-export const COAT_COLOURS = ['black', 'white'] as const;
+export const COAT_COLOURS = ['black', 'grey', 'white'] as const;
 export type CoatColour = (typeof COAT_COLOURS)[number];
 
-export const COAT_NAMES: Record<CoatColour, string> = { black: 'Musta', white: 'Valkoinen' };
+export const COAT_NAMES: Record<CoatColour, string> = { black: 'Musta', grey: 'Harmaa', white: 'Valkoinen' };
 
 /** Collar colours to choose from, with their colour values. */
 export const COLLAR_COLOURS = {

@@ -1,6 +1,7 @@
 // The play scene: runs the rules every frame and draws their state. It owns
 // no game rules of its own.
 
+import type { CoatColour } from '../../shared/camp.ts';
 import Phaser from 'phaser';
 import { REINDEER_WIDTH, DOG_HALF_SIZE, ELF_BALL_RADIUS, GROUND_TOP, WEAVE_POLE_SPACING, SEESAW_LENGTH, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
 import { dogWalkParts, gapsOf, hurdleBox, reindeerBox, seesawRamp } from '../../shared/course.ts';
@@ -9,7 +10,7 @@ import { type Level, levelTitle } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { leftEdge } from '../../shared/player.ts';
 import * as art from './art.ts';
-import { addWhiteDogTextures, DOG_LEGS, type DogLeg, dogLook, dogTexture, drawOutfit, legPose } from './dogs.ts';
+import { addCoatTextures, DOG_LEGS, type DogLeg, type DogLook, dogLook, dogTexture, drawOutfit, legPose } from './dogs.ts';
 import { BLINK_TIME, eyeShapes, nextBlinkIn } from '../../shared/eyes.ts';
 import { type Outfit, outfitParts, placementScale } from '../../shared/wardrobe.ts';
 import { Hud } from './hud.ts';
@@ -21,6 +22,8 @@ import { Snow } from './snow.ts';
 export interface PlaySceneOptions {
   level: Level;
   dogId: DogId;
+  /** The coat colour, when it is not the calendar dog's own. */
+  coat?: CoatColour;
   /** What the dog wears. */
   outfit: Outfit;
   /** True while the run should stand still, such as with the phone upright. */
@@ -123,7 +126,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   create(): void {
-    addWhiteDogTextures(this);
+    addCoatTextures(this);
     this.makeTextures();
     const mood = this.options.level.mood;
     const skies = {
@@ -169,6 +172,12 @@ export class PlayScene extends Phaser.Scene {
         this.options.sounds?.unlock();
       });
     }
+  }
+
+  /** The dog's look, in its chosen coat. */
+  private look(): DogLook {
+    const look = dogLook(this.options.dogId);
+    return this.options.coat ? { ...look, texture: `dog-${this.options.coat}` } : look;
   }
 
   /** Dress the dog in a new outfit, such as one with a just-won item. */
@@ -363,8 +372,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private createDog(): void {
-    const look = dogLook(this.options.dogId);
-    this.picture = this.add.image(0, 0, dogTexture(look, false)).setDisplaySize(DOG_PICTURE_SIZE, DOG_PICTURE_SIZE);
+    this.picture = this.add.image(0, 0, dogTexture(this.look(), false)).setDisplaySize(DOG_PICTURE_SIZE, DOG_PICTURE_SIZE);
     // Paw items turn with the legs they are on when the dog shows its jump picture.
     this.legs = DOG_LEGS.map((leg) => {
       const paws = this.add.container(-leg.pivot.x, -leg.pivot.y);
@@ -508,7 +516,7 @@ export class PlayScene extends Phaser.Scene {
     const jumping = this.airTime > JUMP_PICTURE_DELAY && !dog.crawling;
     if (jumping === this.jumping) return;
     this.jumping = jumping;
-    this.picture.setTexture(dogTexture(dogLook(this.options.dogId), jumping)).setDisplaySize(DOG_PICTURE_SIZE, DOG_PICTURE_SIZE);
+    this.picture.setTexture(dogTexture(this.look(), jumping)).setDisplaySize(DOG_PICTURE_SIZE, DOG_PICTURE_SIZE);
     const pose = legPose(jumping);
     for (const leg of this.legs) leg.container.setRotation(pose[leg.key]);
   }

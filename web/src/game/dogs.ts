@@ -4,10 +4,13 @@
 import type Phaser from 'phaser';
 import { DEFAULT_DOG, type DogId, isDogId } from '../../shared/profiles.ts';
 import type { Shape } from '../../shared/wardrobe.ts';
+import type { CoatColour } from '../../shared/camp.ts';
+
+export type DogTexture = `dog-${CoatColour}`;
 
 export interface DogLook {
   name: string;
-  texture: 'dog-black' | 'dog-white';
+  texture: DogTexture;
 }
 
 const LOOKS: Record<DogId, DogLook> = {
@@ -99,15 +102,25 @@ export function dogTexture(look: DogLook, jumping: boolean): string {
   return jumping ? `${look.texture}-jump` : look.texture;
 }
 
-/** Add white copies of the loaded black silhouettes, standing and in a jump. */
-export function addWhiteDogTextures(scene: Phaser.Scene): void {
-  for (const [black, white] of [['dog-black', 'dog-white'], ['dog-black-jump', 'dog-white-jump']] as const) {
-    if (!scene.textures.exists(white)) scene.textures.addCanvas(white, whiteDog(scene.textures.get(black).getSourceImage() as HTMLImageElement));
+/** The light coats: a fill and an outline that shows against the snow. Black needs neither. */
+export const COAT_TINTS: Record<Exclude<CoatColour, 'black'>, { body: string; edge: string }> = {
+  white: { body: '#f4f6fa', edge: '#4a5a72' },
+  grey: { body: '#9ba4b1', edge: '#3a4352' },
+};
+
+/** Add white and grey copies of the loaded black silhouettes, standing and in a jump. */
+export function addCoatTextures(scene: Phaser.Scene): void {
+  for (const [coat, tint] of Object.entries(COAT_TINTS)) {
+    for (const pose of ['', '-jump']) {
+      const key = `dog-${coat}${pose}`;
+      const black = scene.textures.get(`dog-black${pose}`).getSourceImage() as HTMLImageElement;
+      if (!scene.textures.exists(key)) scene.textures.addCanvas(key, tintedDog(black, tint.body, tint.edge));
+    }
   }
 }
 
-/** A white dog with a dark outline, made from a black silhouette, so it shows against the snow. */
-function whiteDog(source: HTMLImageElement): HTMLCanvasElement {
+/** A light dog with a dark outline, made from a black silhouette. */
+function tintedDog(source: HTMLImageElement, body: string, edge: string): HTMLCanvasElement {
   const tinted = (color: string) => {
     const canvas = document.createElement('canvas');
     canvas.width = source.width;
@@ -119,8 +132,8 @@ function whiteDog(source: HTMLImageElement): HTMLCanvasElement {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     return canvas;
   };
-  const outline = tinted('#4a5a72');
-  const white = tinted('#f4f6fa');
+  const outline = tinted(edge);
+  const fill = tinted(body);
   const result = document.createElement('canvas');
   result.width = source.width;
   result.height = source.height;
@@ -130,6 +143,6 @@ function whiteDog(source: HTMLImageElement): HTMLCanvasElement {
     const angle = (i * Math.PI) / 4;
     ctx.drawImage(outline, Math.cos(angle) * width, Math.sin(angle) * width);
   }
-  ctx.drawImage(white, 0, 0);
+  ctx.drawImage(fill, 0, 0);
   return result;
 }

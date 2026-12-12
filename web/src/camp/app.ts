@@ -24,7 +24,7 @@ import { formatPin } from '../ui/register.ts';
 const CONNECTION_ERROR = 'Yhteys palvelimeen ei onnistunut. Yritä uudelleen.';
 
 /** The calendar dog whose picture shows a coat colour, until the new game draws its own dogs. */
-const PICTURE_OF: Record<CoatColour, DogId> = { black: 'elmo', white: 'alma' };
+const PICTURE_OF: Record<CoatColour, DogId> = { black: 'elmo', grey: 'elmo', white: 'alma' };
 
 /** The dog wears only its collar: everything else is earned in the game. */
 const outfitOf = (collar: CollarColour): Outfit => ({ neck: collarItemId(collar) });
@@ -165,7 +165,7 @@ export class CampApp {
     let collar: CollarColour = this.dog?.collar ?? DEFAULT_COLLAR;
     const screen = el('div', 'camp-screen camp-split');
     const preview = el('div', 'camp-side camp-dog-preview');
-    const picture = () => preview.replaceChildren(dogPicture(PICTURE_OF[colour], outfitOf(collar), 'camp-dog-picture'));
+    const picture = () => preview.replaceChildren(dogPicture(PICTURE_OF[colour], outfitOf(collar), 'camp-dog-picture', undefined, undefined, colour));
     picture();
 
     const form = el('form', 'camp-side camp-panel');
@@ -246,7 +246,7 @@ export class CampApp {
     const side = el('div', 'camp-side camp-dog-preview');
     const edit = el('button', 'camp-link', 'Muokkaa koiraa');
     edit.addEventListener('click', () => this.showDogMaker());
-    side.append(dogPicture(PICTURE_OF[dog.colour], outfitOf(dog.collar), 'camp-dog-picture'), el('p', 'camp-dog-name', dog.name), edit);
+    side.append(dogPicture(PICTURE_OF[dog.colour], outfitOf(dog.collar), 'camp-dog-picture', undefined, undefined, dog.colour), el('p', 'camp-dog-name', dog.name), edit);
 
     const main = el('div', 'camp-side');
     main.append(el('h1', 'camp-title', 'Agility Camp'));
@@ -272,6 +272,7 @@ export class CampApp {
       startGame(host, {
         level,
         dogId: PICTURE_OF[dog.colour],
+        coat: dog.colour,
         dogName: dog.name,
         outfit: outfitOf(dog.collar),
         saveResult: async () => ({ status: 'test-course' }),

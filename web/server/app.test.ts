@@ -431,8 +431,8 @@ describe('the new game', () => {
     expect((await call('GET', `/api/camp/players/${player.id}`)).body).toEqual({ dog: null });
     const made = await call('PUT', `/api/camp/players/${player.id}/dog`, { name: '  Pörrö ', colour: 'black', collar: 'blue' });
     expect(made.body).toEqual({ dog: { name: 'Pörrö', colour: 'black', collar: 'blue' } });
-    await call('PUT', `/api/camp/players/${player.id}/dog`, { name: 'Pörrö', colour: 'white', collar: 'pink' });
-    expect((await call('GET', `/api/camp/players/${player.id}`)).body).toEqual({ dog: { name: 'Pörrö', colour: 'white', collar: 'pink' } });
+    await call('PUT', `/api/camp/players/${player.id}/dog`, { name: 'Pörrö', colour: 'grey', collar: 'pink' });
+    expect((await call('GET', `/api/camp/players/${player.id}`)).body).toEqual({ dog: { name: 'Pörrö', colour: 'grey', collar: 'pink' } });
     // The calendar player and their dog are untouched.
     expect((await call('GET', `/api/players/${player.id}`)).body.dog).toBe('alma');
   });
