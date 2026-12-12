@@ -10,24 +10,8 @@
   -webkit-text-size-adjust: 100%;
 }
 
-/* The sky stays put behind the page. Safari ignores a fixed background and
-   repeats the gradient below a long page, so it is a fixed layer instead, and
-   the page around it (seen when scrolling past either end) is the sky's light end. */
-html {
-  background: #cfe4fa;
-}
-
-body {
-  min-height: 100%;
-}
-
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(#73adeb, #cfe4fa);
-}
+/* One plain sky colour (set in fonts.css): Safari shows the page's own
+   background past either end when scrolling, so a gradient never matches there. */
 
 #app {
   min-height: 100vh;

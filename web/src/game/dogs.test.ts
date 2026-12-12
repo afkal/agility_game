@@ -16,21 +16,12 @@ describe('dog looks', () => {
 
 describe('legPose', () => {
   it('stretches the front legs forward and the hind legs back in the air', () => {
-    const pose = legPose({ airborne: true, running: false, phase: 0 });
+    const pose = legPose(true);
     expect(pose.front).toBeLessThan(0);
     expect(pose.hind).toBeGreaterThan(0);
   });
 
-  it('stands straight when not running', () => {
-    expect(legPose({ airborne: false, running: false, phase: 1 })).toEqual({ front: 0, hind: 0 });
-  });
-
-  it('swings both pairs out and then back under the body in a gallop', () => {
-    const out = legPose({ airborne: false, running: true, phase: Math.PI / 2 });
-    const under = legPose({ airborne: false, running: true, phase: -Math.PI / 2 });
-    expect(out.front).toBeLessThan(0);
-    expect(out.hind).toBeGreaterThan(0);
-    expect(under.front).toBeGreaterThan(0);
-    expect(under.hind).toBeLessThan(0);
+  it('stands straight on the ground', () => {
+    expect(legPose(false)).toEqual({ front: 0, hind: 0 });
   });
 });

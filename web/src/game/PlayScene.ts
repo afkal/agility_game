@@ -503,10 +503,10 @@ export class PlayScene extends Phaser.Scene {
    * little on every step and kicks up snow behind it, with a bigger puff on
    * landing. Returns the small rock of the body to add to its tilt.
    */
-  /** Turn the legs towards their pose: stretched out in a jump, galloping on the run. */
-  private swingLegs(dt: number, phase: number, running: boolean): void {
+  /** Turn the legs towards their pose: stretched out in a jump, straight on the ground. */
+  private swingLegs(dt: number): void {
     const dog = this.state.dog;
-    const target = legPose({ airborne: !dog.body.grounded && !dog.crawling, running: running && !dog.crawling, phase });
+    const target = legPose(!dog.body.grounded && !dog.crawling);
     const ease = Math.min(dt * LEG_RATE, 1);
     this.legAngles.front += (target.front - this.legAngles.front) * ease;
     this.legAngles.hind += (target.hind - this.legAngles.hind) * ease;
@@ -534,7 +534,7 @@ export class PlayScene extends Phaser.Scene {
     const lift = stepping ? Math.abs(Math.sin(phase)) : 0;
     const squash = stepping ? Math.cos(2 * phase) * 0.025 : 0;
     this.dogPicture.y = -2 - lift * STEP_BOUNCE;
-    this.swingLegs(dt, phase, stepping && moved > 0);
+    this.swingLegs(dt);
     this.dogPicture.setScale(1 + squash, 1 - squash);
 
     for (const p of this.puffs) {

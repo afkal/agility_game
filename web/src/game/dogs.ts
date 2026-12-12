@@ -156,19 +156,9 @@ export interface LegPose {
 
 /** In the air the dog stretches out, front paws forward and hind paws back. */
 const AIR_POSE: LegPose = { front: -0.85, hind: 0.6 };
-/** How far the legs swing each way in a gallop. */
-const GALLOP_FRONT = 0.5;
-const GALLOP_HIND = 0.4;
+const STANDING: LegPose = { front: 0, hind: 0 };
 
-/**
- * Where the legs should be: stretched out in the air, swinging in a gallop at
- * `phase` (radians, half a turn a stride) while running, and straight when
- * standing, sliding or crawling.
- */
-export function legPose(state: { airborne: boolean; running: boolean; phase: number }): LegPose {
-  if (state.airborne) return AIR_POSE;
-  if (!state.running) return { front: 0, hind: 0 };
-  // Both pairs reach out together, then gather under the body.
-  const s = Math.sin(state.phase);
-  return { front: -GALLOP_FRONT * s, hind: GALLOP_HIND * s };
+/** Where the legs should be: stretched out in a jump, straight otherwise. */
+export function legPose(airborne: boolean): LegPose {
+  return airborne ? AIR_POSE : STANDING;
 }
