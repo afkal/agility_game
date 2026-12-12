@@ -507,6 +507,10 @@ export class PlayScene extends Phaser.Scene {
     const flipTime = state.tricks?.flipTime ?? null;
     const flip = flipTime === null ? 0 : Math.PI * 2 * easeFlip(flipTime / FLIP_TIME);
     this.dogPicture.setRotation(-this.tilt + step.wobble + flip);
+    // The dog is long and low: turned on end it reaches further down than in
+    // the air, which looked like a faster fall. Lift it by that much, so its
+    // lowest point keeps to the jump's path.
+    this.dogPicture.y -= flipLift(flip);
     // Inside a tunnel the dog shows through it as a faint shadow, like the cookies there.
     const crawling = state.dog.crawling;
     this.dog.setDepth(crawling ? 12 : 10);
@@ -750,6 +754,15 @@ export class PlayScene extends Phaser.Scene {
 const CHEER_SECONDS = 1.1;
 /** Seconds the dizzy stars circle the dog's head. */
 const DIZZY_SECONDS = 1.6;
+
+/** Half the width and height of the dog in its jump picture, in world units. */
+const DOG_ART_HALF = { x: 48, y: 32 };
+
+/** How much further down the turned dog reaches than the level one, at `angle` into a flip. */
+function flipLift(angle: number): number {
+  const reach = DOG_ART_HALF.x * Math.abs(Math.sin(angle)) + DOG_ART_HALF.y * Math.abs(Math.cos(angle));
+  return reach - DOG_ART_HALF.y;
+}
 
 /**
  * A flip eases in and out, turning evenly through the middle. A flip that
