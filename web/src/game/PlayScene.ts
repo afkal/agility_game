@@ -105,7 +105,7 @@ export class PlayScene extends Phaser.Scene {
   private wasGrounded = true;
   private puffs: Puff[] = [];
   /** Trick-point texts rising from the dog after flips. */
-  private cheers: { text: Phaser.GameObjects.Text; age: number }[] = [];
+  private cheers: { text: Phaser.GameObjects.Text; age: number; dx: number }[] = [];
   private dizzyStars: Phaser.GameObjects.Graphics | null = null;
   /** Seconds the dog stays dizzy after a chain of flips. */
   private dizzyTime = 0;
@@ -682,21 +682,27 @@ export class PlayScene extends Phaser.Scene {
     if (chain >= DIZZY_CHAIN) this.dizzyTime = DIZZY_SECONDS;
   }
 
-  /** Points rising from the dog and fading. */
+  /**
+   * Points rising from the dog and fading. High up there is no room above
+   * the dog on a phone, so then they show beside it, below the hearts.
+   */
   private cheer(text: string, size: number, x: number, y: number): void {
+    const top = this.cameras.main.scrollY + CHEER_TOP;
+    const dx = y < top ? CHEER_BESIDE : 0;
     const cheer = this.add
-      .text(x, y, text, { fontFamily: 'FiraSans-Bold, sans-serif', fontSize: `${size}px`, color: '#facc38', stroke: '#1e3a5f', strokeThickness: size > 30 ? 6 : 5 })
+      .text(x + dx, Math.max(y, top), text, { fontFamily: 'FiraSans-Bold, sans-serif', fontSize: `${size}px`, color: '#facc38', stroke: '#1e3a5f', strokeThickness: size > 30 ? 6 : 5 })
       .setOrigin(0.5)
       .setDepth(30);
-    this.cheers.push({ text: cheer, age: 0 });
+    this.cheers.push({ text: cheer, age: 0, dx });
   }
 
   /** The texts keep up with the dog as they rise, so they stay above it. */
   private updateCheers(dt: number, dogX: number): void {
     for (const cheer of this.cheers) {
       cheer.age += dt;
-      cheer.text.x = dogX;
-      cheer.text.y -= 70 * dt;
+      cheer.text.x = dogX + cheer.dx;
+      // They rise, but never out of sight above the view.
+      cheer.text.y = Math.max(cheer.text.y - 70 * dt, this.cameras.main.scrollY + CHEER_TOP - 30);
       cheer.text.setAlpha(Math.max(0, 1 - cheer.age / CHEER_SECONDS));
     }
     for (const cheer of this.cheers.filter((c) => c.age >= CHEER_SECONDS)) cheer.text.destroy();
@@ -757,6 +763,10 @@ export class PlayScene extends Phaser.Scene {
   }
 }
 
+/** The highest a points text starts in the view, below the hearts. */
+const CHEER_TOP = 120;
+/** How far ahead of the dog a points text shows when there is no room above it. */
+const CHEER_BESIDE = 150;
 /** Seconds a trick-point text takes to rise and fade. */
 const CHEER_SECONDS = 1.1;
 /** Seconds the dizzy stars circle the dog's head. */
