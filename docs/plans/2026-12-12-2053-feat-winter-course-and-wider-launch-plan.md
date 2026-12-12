@@ -81,18 +81,25 @@ Flip comes before turbo because it does not affect course design. Turbo does.
   A builder change that moved no cookie on any course passed.
 - **Re-recording:** `npm run record:replays` records the tapes again. Run it only when a course is meant to play differently, and say so in the commit. The survival bot now lives in `tools/bot.ts`, shared with `npm run check:cookies`.
 
-### Phase 2: Structure for growth
+### Phase 2: Structure for growth (done 2026-12-12)
 
-Today one new obstacle touches about seven places: layout, builder, game state, art, PlayScene, sound and the bot. `checkHazards` is a single `||` chain of eight checks. `CourseLayout` has about twenty arrays.
+Before this phase, one new obstacle touched about seven places: layout, builder, game state, art, PlayScene, sound and the bot. `checkHazards` was a single `||` chain of eight checks.
 
-- **Hazard list:** each hazard becomes a function `(state, dogBox) => boolean` in a list. Grace time and a future shield wrap the list once, instead of each check.
-- **Effects:** `GameState.effects: { kind, timeLeft }[]`. An effect modifies fixed hook points:
-  - pace: a multiplier in `paceOf`, which today can only slow down
-  - pickup radius: in `collectCookies`
-  - hazards: a shield skips the list
+- **Hazard list (done):** `HAZARDS` in `shared/game.ts` is a list of `{ kind, hurts }`.
+  - `fall` always counts.
+  - `edge` (left behind by the view) waits out the respawn grace.
+  - `hit` waits out the grace and is shrugged off by a shield.
   
-  A new power-up is then one file.
-- **Pickups:** `cookies: Vec2[]` becomes `pickups: { x, y, kind }[]`, so treats, turbo and later power-ups share collection, drawing and the bot.
+  A new obstacle that can hurt the dog adds one entry.
+- **Effects (done):** `shared/effects.ts` holds `EFFECTS` with turbo (×1.4 for 4 s), magnet (+120 reach for 6 s) and shield (5 s), and `GameState.effects` holds the running ones. They act through three hooks:
+  - the run's speed, for the view and the dog together, in `update`
+  - the reach for treats, in `collectCookies`
+  - the shield, in the hazard check
+  
+  With no effect running, the factors are exactly 1 and 0, so calendar doors are unchanged. Nothing grants an effect yet; Phase 6 adds the power-up pickups.
+- **Treat look (done, decided 2026-12-12):** courses outside the calendar use bone-shaped dog biscuits instead of gingerbread men. `Level.treat: 'gingerbread' | 'biscuit'` defaults to gingerbread, and the Winter Course sets `biscuit`.
+- **Pickups (changed):** the layout's `cookies` list stays as it is, because renaming it would change every door's course fingerprint for no gain in play. Power-up pickups get their own layout list in Phase 6.
+- **Proof:** all golden replays are unchanged, and new tests cover turbo pace, running out, magnet reach and shield versus fall.
 - **Not yet:** full obstacle modules that bundle logic and drawing. Wait until it is clear which obstacles stay.
 
 ### Phase 3: Course rules and the Winter Course shell

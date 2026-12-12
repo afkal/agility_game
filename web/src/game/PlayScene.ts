@@ -234,7 +234,9 @@ export class PlayScene extends Phaser.Scene {
   private makeTextures(): void {
     const g = this.make.graphics({}, false);
     const cookie = COOKIE_RADIUS * 2.4;
-    art.drawGingerbreadMan(g, cookie, cookie / 2 + 4, cookie / 2 + 4);
+    // The treats are gingerbread men in the calendar and dog biscuits elsewhere.
+    if (this.options.level.treat === 'biscuit') art.drawDogBiscuit(g, cookie, cookie / 2 + 4, cookie / 2 + 4);
+    else art.drawGingerbreadMan(g, cookie, cookie / 2 + 4, cookie / 2 + 4);
     g.generateTexture('cookie', cookie + 8, cookie + 8);
     g.clear();
     art.drawSnowball(g, SNOWBALL_RADIUS, SNOWBALL_RADIUS + 2, SNOWBALL_RADIUS + 2);

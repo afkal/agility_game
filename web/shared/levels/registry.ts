@@ -21,7 +21,11 @@ export interface Level {
   speed: number;
   build: () => CourseLayout;
   mood?: Mood;
+  /** What the treats look like: gingerbread men in the calendar (the default), dog biscuits elsewhere. */
+  treat?: Treat;
 }
+
+export type Treat = 'gingerbread' | 'biscuit';
 
 export { doorSpeed };
 

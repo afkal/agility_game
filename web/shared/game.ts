@@ -1,6 +1,7 @@
 // One run of a level: the state the rules keep and the per-frame update that
 // moves it on. The play scene draws from this state; tests drive it directly.
 
+import { type Effect, extraReach, shielded, speedFactor, tickEffects } from './effects.ts';
 import {
   FALL_LIMIT,
   GROUND_TOP,
@@ -105,6 +106,8 @@ export interface GameState {
   snowballs: Snowball[];
   /** `over` once the last heart is lost; the player chooses whether to try again. */
   phase: 'playing' | 'finished' | 'over';
+  /** Power-ups running on the dog. */
+  effects: Effect[];
   /** Events from the latest update. */
   events: GameEvent[];
 }
@@ -137,6 +140,7 @@ export function newGame(layout: CourseLayout, speed: number): GameState {
     pendingSnowballs: [...layout.snowballs],
     snowballs: [],
     phase: 'playing',
+    effects: [],
     events: [],
   };
 }
@@ -171,15 +175,18 @@ export function update(state: GameState, input: GameInput, rawDt: number): void 
   const dt = Math.min(rawDt, MAX_FRAME_DELTA);
   if (dt <= 0) return;
 
+  // Power-ups such as turbo change the speed of the whole run, view and dog together.
+  state.effects = tickEffects(state.effects, dt);
+  const speed = state.speed * speedFactor(state.effects);
   // The view slows down with the dog on ice, in a gust or in the weave poles.
-  state.scroll += paceOf(state.dog, state.speed, state.layout) * dt;
+  state.scroll += paceOf(state.dog, speed, state.layout) * dt;
   tipSeesaws(state, dt);
   dropIcicles(state, dt);
   throwSnowballs(state, dt);
   runReindeer(state, dt);
   const previousX = state.dog.body.center.x;
   if (input.jump) state.dog.jumpBuffer = JUMP_BUFFER_TIME;
-  moveDog(state.dog, state.scroll, state.speed, state.solids, dt, state.layout);
+  moveDog(state.dog, state.scroll, speed, state.solids, dt, state.layout);
   spawnDueSnowballs(state);
   moveSnowballs(state, dt);
   trackCheckpoints(state);
@@ -235,53 +242,83 @@ function trackCheckpoints(state: GameState): void {
 }
 
 /**
- * Lose a heart if the dog fell, got caught by the edge, hit a snowball or
- * knocked over a snowman. Returns true when that was the last heart.
+ * Something on the course that can cost the dog a heart. `fall` always
+ * counts; `edge` (being left behind by the view) waits out the respawn
+ * protection; `hit` (something hitting the dog) also waits it out and is
+ * shrugged off by a shield.
  */
+interface Hazard {
+  kind: 'fall' | 'edge' | 'hit';
+  hurts: (state: GameState, dogBox: Aabb, previousX: number) => boolean;
+}
+
+/** Every hazard on the course. A new obstacle that can hurt the dog adds itself here. */
+const HAZARDS: readonly Hazard[] = [
+  { kind: 'fall', hurts: (state) => state.dog.body.center.y < FALL_LIMIT },
+  { kind: 'edge', hurts: (state, dogBox) => dogBox.min.x < leftEdge(state.scroll) },
+  {
+    kind: 'hit',
+    hurts: (state, dogBox) =>
+      state.snowballs.some((ball) => {
+        const half = ball.radius - SNOWBALL_HIT_SHRINK;
+        return overlaps(aabbFromCenter({ x: ball.x, y: ball.y }, { x: half, y: half }), dogBox);
+      }),
+  },
+  {
+    kind: 'hit',
+    hurts: (state, dogBox) =>
+      state.layout.snowmen.some((snowman) => {
+        const box = snowmanBox(snowman);
+        box.min.x += SNOWMAN_HIT_SHRINK;
+        box.max.x -= SNOWMAN_HIT_SHRINK;
+        return overlaps(box, dogBox);
+      }),
+  },
+  {
+    kind: 'hit',
+    hurts: (state, dogBox) =>
+      state.layout.fallingIcicles.some((icicle, i) => overlaps(fallingIcicleBox(icicle.x, state.icicleDrops[i]!.drop), dogBox)),
+  },
+  {
+    kind: 'hit',
+    hurts: (state, dogBox, previousX) =>
+      state.layout.rings.some((x) => previousX < x && state.dog.body.center.x >= x && !throughRing(dogBox)),
+  },
+  {
+    kind: 'hit',
+    hurts: (state, dogBox) =>
+      state.layout.reindeer.some((r, i) => {
+        const time = state.reindeerTimes[i];
+        return time !== null && time !== undefined && overlaps(reindeerBox(r, time), dogBox);
+      }),
+  },
+  {
+    kind: 'hit',
+    hurts: (state, dogBox) =>
+      state.layout.elfThrows.some((t, i) => {
+        const time = state.elfTimes[i];
+        if (time === null || time === undefined) return false;
+        const progress = time / elfFlightTime(t);
+        if (progress >= 1) return overlaps(snowLumpBox(t.x), dogBox);
+        if (progress < 1 - ELF_HIT_SHARE) return false;
+        const ball = elfBallAt(t, progress);
+        return overlaps(aabbFromCenter(ball, { x: ELF_BALL_RADIUS, y: ELF_BALL_RADIUS }), dogBox);
+      }),
+  },
+];
+
+/** Whether a hazard of this kind can hurt the dog right now. */
+function exposed(state: GameState, kind: Hazard['kind']): boolean {
+  if (kind === 'fall') return true;
+  if (state.grace > 0) return false;
+  return kind === 'edge' || !shielded(state.effects);
+}
+
+/** Lose a heart if any hazard hurt the dog. Returns true when that was the last heart. */
 function checkHazards(state: GameState, dt: number, previousX: number): boolean {
   state.grace = Math.max(state.grace - dt, 0);
   const dogBox = bodyBox(state.dog.body);
-  const fell = state.dog.body.center.y < FALL_LIMIT;
-  const protectedNow = state.grace > 0;
-  const caughtByEdge = !protectedNow && dogBox.min.x < leftEdge(state.scroll);
-  const hitSnowball =
-    !protectedNow &&
-    state.snowballs.some((ball) => {
-      const half = ball.radius - SNOWBALL_HIT_SHRINK;
-      return overlaps(aabbFromCenter({ x: ball.x, y: ball.y }, { x: half, y: half }), dogBox);
-    });
-  const hitSnowman =
-    !protectedNow &&
-    state.layout.snowmen.some((snowman) => {
-      const box = snowmanBox(snowman);
-      box.min.x += SNOWMAN_HIT_SHRINK;
-      box.max.x -= SNOWMAN_HIT_SHRINK;
-      return overlaps(box, dogBox);
-    });
-  const hitIcicles =
-    !protectedNow &&
-    state.layout.fallingIcicles.some(
-        (icicle, i) => overlaps(fallingIcicleBox(icicle.x, state.icicleDrops[i]!.drop), dogBox),
-      );
-  const hitRing = !protectedNow && state.layout.rings.some((x) => previousX < x && state.dog.body.center.x >= x && !throughRing(dogBox));
-  const hitReindeer =
-    !protectedNow &&
-    state.layout.reindeer.some((r, i) => {
-      const time = state.reindeerTimes[i];
-      return time !== null && time !== undefined && overlaps(reindeerBox(r, time), dogBox);
-    });
-  const hitElfSnow =
-    !protectedNow &&
-    state.layout.elfThrows.some((t, i) => {
-      const time = state.elfTimes[i];
-      if (time === null || time === undefined) return false;
-      const progress = time / elfFlightTime(t);
-      if (progress >= 1) return overlaps(snowLumpBox(t.x), dogBox);
-      if (progress < 1 - ELF_HIT_SHARE) return false;
-      const ball = elfBallAt(t, progress);
-      return overlaps(aabbFromCenter(ball, { x: ELF_BALL_RADIUS, y: ELF_BALL_RADIUS }), dogBox);
-    });
-  if (!(fell || caughtByEdge || hitSnowball || hitSnowman || hitIcicles || hitRing || hitReindeer || hitElfSnow)) return false;
+  if (!HAZARDS.some((h) => exposed(state, h.kind) && h.hurts(state, dogBox, previousX))) return false;
 
   state.hearts = Math.max(state.hearts - 1, 0);
   if (state.hearts === 0) {
@@ -461,9 +498,11 @@ export function seesawTip(state: GameState, i: number): number {
 
 function collectCookies(state: GameState): void {
   const dogBox = bodyBox(state.dog.body);
+  // A magnet reaches treats further away.
+  const reach = COOKIE_RADIUS + extraReach(state.effects);
   for (const cookie of state.cookies) {
     if (cookie.taken) continue;
-    const box = aabbFromCenter(cookie, { x: COOKIE_RADIUS, y: COOKIE_RADIUS });
+    const box = aabbFromCenter(cookie, { x: reach, y: reach });
     if (overlaps(box, dogBox)) {
       cookie.taken = true;
       state.gingerbread += 1;

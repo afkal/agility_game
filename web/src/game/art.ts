@@ -47,6 +47,8 @@ export const DARK_PINE = 0x0f572e;
 export const GOLD = 0xfacc38;
 export const GINGERBREAD = 0xbd6e30;
 export const ICING = 0xfffaf0;
+const BISCUIT = 0xd9a45c;
+const BISCUIT_EDGE = 0xa86f35;
 export const HEART_RED = 0xeb2e4d;
 const ICE = 0x9edbf2;
 const DEEP_WATER = 0x3d78b3;
@@ -480,6 +482,36 @@ export function drawGingerbreadMan(g: G, height: number, cx = 0, cy = 0): void {
   g.fillStyle(ICING, 1);
   for (const x of [-2.5, 2.5]) g.fillCircle(cx + x * s, cy - 13.5 * s, 1.2 * s);
   for (const y of [-2, 3]) g.fillCircle(cx, cy + y * s, 1.5 * s);
+}
+
+/**
+ * A bone-shaped dog biscuit of the given width, tilted a little, centred on
+ * (0, 0) in screen coordinates: the treat on courses outside the calendar.
+ */
+export function drawDogBiscuit(g: G, width: number, cx = 0, cy = 0): void {
+  const s = width / 40;
+  const tilt = -0.35;
+  const at = (x: number, y: number) => ({ x: cx + (x * Math.cos(tilt) - y * Math.sin(tilt)) * s, y: cy + (x * Math.sin(tilt) + y * Math.cos(tilt)) * s });
+  const bone = (grow: number, color: number) => {
+    g.fillStyle(color, 1);
+    for (const [x, y] of [[-14, -4.5], [-14, 4.5], [14, -4.5], [14, 4.5]] as const) {
+      const p = at(x, y);
+      g.fillCircle(p.x, p.y, (5.5 + grow) * s);
+    }
+    const shaft = [at(-14, -3.5 - grow), at(14, -3.5 - grow), at(14, 3.5 + grow), at(-14, 3.5 + grow)];
+    g.fillPoints(shaft as Phaser.Math.Vector2[], true);
+  };
+  bone(1.3, BISCUIT_EDGE);
+  bone(0, BISCUIT);
+  // Baked dots, as on a real biscuit.
+  g.fillStyle(BISCUIT_EDGE, 1);
+  for (const [x, y] of [[-6, -1], [0, 1.5], [6, -1]] as const) {
+    const p = at(x, y);
+    g.fillCircle(p.x, p.y, 1.1 * s);
+  }
+  g.fillStyle(0xf3d9a8, 1);
+  const shine = at(-14, -5.5);
+  g.fillCircle(shine.x, shine.y, 1.8 * s);
 }
 
 /** A snowball centred on (0, 0), with marks so the rolling shows. */
