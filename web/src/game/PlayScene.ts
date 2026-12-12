@@ -10,6 +10,7 @@ import type { DogId } from '../../shared/profiles.ts';
 import { leftEdge } from '../../shared/player.ts';
 import * as art from './art.ts';
 import { addWhiteDogTexture, dogLook, drawOutfit } from './dogs.ts';
+import { BLINK_TIME, eyeShapes, nextBlinkIn } from '../../shared/eyes.ts';
 import { type Outfit, outfitParts, placementScale } from '../../shared/wardrobe.ts';
 import { Hud } from './hud.ts';
 import { ChristmasEve, Finale } from './christmasEve.ts';
@@ -276,7 +277,12 @@ export class PlayScene extends Phaser.Scene {
     for (const [x0, x1] of gapsOf(layout)) art.drawPond(chunkAt(x0), x0, x1);
     for (const x of layout.hurdles) art.drawHurdle(chunkAt(x), hurdleBox(x));
     for (const branch of layout.branches) art.drawBranch(chunkAt(branch.x0), branch);
-    for (const x of layout.rings) art.drawRing(chunkAt(x), x);
+    // The near half of each ring goes in front of the dog, so it jumps through, not past.
+    const ringFronts = this.add.graphics().setDepth(11);
+    for (const x of layout.rings) {
+      art.drawRing(chunkAt(x), x);
+      art.drawRingFront(ringFronts, x);
+    }
     for (const x of layout.seesaws) art.drawSeesawBase(chunkAt(x), x);
     for (const icicle of layout.fallingIcicles) art.drawEave(chunkAt(icicle.x), icicle.x);
     this.icicleGraphics = this.add.graphics().setDepth(3);
@@ -354,11 +360,35 @@ export class PlayScene extends Phaser.Scene {
     const picture = this.add.image(0, 0, look.texture).setDisplaySize(DOG_PICTURE_SIZE, DOG_PICTURE_SIZE);
     this.outfitLayer = this.add.container(0, 0);
     this.dressDog(this.options.outfit);
-    this.dogPicture = this.add.container(0, -2, [picture, this.outfitLayer]);
+    this.eye = this.add.graphics();
+    this.drawEye(true);
+    this.dogPicture = this.add.container(0, -2, [picture, this.eye, this.outfitLayer]);
     this.dog = this.add.container(0, 0, [this.dogPicture]).setDepth(10);
   }
 
+  /** The dog's eye, open or shut. */
+  private eye!: Phaser.GameObjects.Graphics;
+  /** Seconds into the run of the next blink. */
+  private nextBlink = nextBlinkIn();
+
+  private drawEye(open: boolean): void {
+    this.eye.clear();
+    drawOutfit(this.eye, eyeShapes(this.options.dogId, open));
+  }
+
+  /** Shut the eye for a moment every few seconds. */
+  private blink(): void {
+    const shut = this.elapsed >= this.nextBlink && this.elapsed < this.nextBlink + BLINK_TIME;
+    if (shut !== this.eyeShut) {
+      this.eyeShut = shut;
+      this.drawEye(!shut);
+    }
+    if (this.elapsed >= this.nextBlink + BLINK_TIME) this.nextBlink = this.elapsed + nextBlinkIn();
+  }
+  private eyeShut = false;
+
   private render(dt: number): void {
+    this.blink();
     const { state } = this;
     const camera = this.cameras.main;
     camera.scrollX = leftEdge(state.scroll);

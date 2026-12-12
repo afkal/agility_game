@@ -309,30 +309,80 @@ input {
 
 .leaderboard {
   margin: 0;
-  padding-left: 28px;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
 .leaderboard-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(30, 58, 95, 0.06);
   font-size: 18px;
 }
 
-.leaderboard-row > span {
-  display: inline-flex;
+.leaderboard-top {
+  padding: 10px 12px;
+  box-shadow: 0 2px 6px rgba(30, 58, 95, 0.12);
 }
 
-.leaderboard-row {
-  display: list-item;
+.leaderboard-place-1 {
+  background: linear-gradient(90deg, #ffe58a, #fff6cf);
+}
+
+.leaderboard-place-2 {
+  background: linear-gradient(90deg, #e3e9f1, #f5f8fb);
+}
+
+.leaderboard-place-3 {
+  background: linear-gradient(90deg, #f3cfa9, #fbeee0);
+}
+
+.leaderboard-place {
+  flex: none;
+  width: 32px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+  color: rgba(30, 58, 95, 0.7);
+}
+
+.leaderboard-top .leaderboard-place {
+  font-size: 26px;
+}
+
+.leaderboard-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
 }
 
 .leaderboard-name {
-  margin-right: 8px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.leaderboard-dog {
+  font-size: 14px;
+  opacity: 0.7;
 }
 
 .leaderboard-score {
-  color: var(--red);
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
 }
 
 .panel {
@@ -453,10 +503,63 @@ input {
 
 .starting-line-player {
   display: flex;
+}
+
+.starting-line-open {
+  flex: 1;
+  display: flex;
   flex-direction: column;
   align-items: center;
+  padding: 4px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font: inherit;
   text-align: center;
   overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.starting-line-open:hover,
+.starting-line-open:focus-visible {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.dog-close-up {
+  align-items: center;
+}
+
+.dog-close-up-dog {
+  margin: -6px 0 0;
+  opacity: 0.75;
+}
+
+.dog-close-up-picture {
+  width: min(100%, 340px);
+  border-radius: 18px;
+  background: linear-gradient(#dcebfa, #f7faff 70%);
+}
+
+.dog-close-up-gear {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dog-close-up-gear li {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(30, 58, 95, 0.08);
+  font-size: 15px;
+}
+
+.dog-close-up .secondary {
+  align-self: stretch;
 }
 
 .starting-line-dog {

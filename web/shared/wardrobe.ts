@@ -620,12 +620,11 @@ export const ITEMS: readonly Item[] = [
     look: (dog) => ({
       name: dog === 'alma' ? 'Kimallussaappaat' : 'Joulupukin saappaat',
       ...onPaws((leg) => {
-        // Red with a black sole and a white fur top, so they show on a black dog too.
+        // Red, or pink for Alma, with a white fur top, so they show on a black dog too.
         const cuff = legAt(leg, leg.top + 1);
         return [
           legBand(leg, leg.top, leg.bottom, dog === 'alma' ? PINK : RED),
-          legBand(leg, leg.bottom - 2.2, leg.bottom, BLACK, 0.7),
-          ...pawSeam(leg, BLACK),
+          ...pawSeam(leg, dog === 'alma' ? 0xc2477f : 0x8c141b),
           legBand(leg, leg.top, leg.top + 3, WHITE, 1.2),
           ...(dog === 'alma' ? [star((cuff.left + cuff.right) / 2, leg.top + 6, 1.8, GOLD)] : []),
         ];

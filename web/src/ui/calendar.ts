@@ -4,6 +4,7 @@ import type { Calendar, RosterEntry } from '../api.ts';
 import { type DoorState, daysUntilFirstDoor } from '../../shared/calendar.ts';
 import { WARMUP, levelForDay } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
+import { SLOTS_TOP_DOWN, itemById } from '../../shared/wardrobe.ts';
 import { dogLook } from '../game/dogs.ts';
 import { button, el } from '../dom.ts';
 import { dogPicture } from './dogPicture.ts';
@@ -82,13 +83,44 @@ function startingLine(roster: RosterEntry[]): HTMLElement {
   const list = el('ul', 'starting-line-list');
   for (const entry of roster) {
     const item = el('li', 'starting-line-player');
-    item.append(
+    // Tapping a dog shows it bigger, in all its gear.
+    const open = button('starting-line-open', '', () => section.append(dogCloseUp(entry)));
+    open.setAttribute('aria-label', `${entry.name} ja ${dogLook(entry.dog).name} isompana`);
+    open.append(
       dogPicture(entry.dog, entry.outfit, 'starting-line-dog'),
       el('span', 'starting-line-name', entry.star ? `${entry.name} ⭐` : entry.name),
       el('span', 'starting-line-dog-name', dogLook(entry.dog).name),
     );
+    item.append(open);
     list.append(item);
   }
   section.append(list);
   return section;
+}
+
+/** A player's dog, big, with the names of what it wears. */
+function dogCloseUp(entry: RosterEntry): HTMLElement {
+  const backdrop = el('div', 'card-backdrop');
+  const card = el('div', 'card dog-close-up');
+  card.setAttribute('role', 'dialog');
+  const close = () => backdrop.remove();
+  const worn = SLOTS_TOP_DOWN.flatMap((slot) => {
+    const id = entry.outfit[slot];
+    const item = id ? itemById(id) : undefined;
+    return item ? [item.look(entry.dog).name] : [];
+  });
+  const gear = el('ul', 'dog-close-up-gear');
+  gear.append(...worn.map((name) => el('li', '', name)));
+  card.append(
+    el('h2', 'card-title', `${entry.name}${entry.star ? ' ⭐' : ''}`),
+    el('p', 'dog-close-up-dog', dogLook(entry.dog).name),
+    dogPicture(entry.dog, entry.outfit, 'dog-close-up-picture'),
+    gear,
+    button('secondary', 'Sulje', close),
+  );
+  backdrop.append(card);
+  backdrop.addEventListener('click', (event) => {
+    if (event.target === backdrop) close();
+  });
+  return backdrop;
 }

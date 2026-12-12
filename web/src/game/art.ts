@@ -175,17 +175,38 @@ export function drawBranch(g: G, b: Branch): void {
   });
 }
 
-/** A ring on a striped post, to jump through. */
+/**
+ * A ring on a striped post, to jump through: its post and the far half of
+ * the ring, behind the dog. `drawRingFront` draws the near half over the dog,
+ * so the dog seems to pass through it.
+ */
 export function drawRing(g: G, x: number): void {
   const centre = GROUND_TOP + RING_CENTER_HEIGHT;
   const bottom = centre - RING_INNER_RADIUS - RING_FRAME;
   const stripes = 5;
   const h = (bottom - GROUND_TOP) / stripes;
   for (let i = 0; i < stripes; i++) rect(g, candyStripe(i), x - 4, GROUND_TOP + h * i, x + 4, GROUND_TOP + h * (i + 1));
+  drawRingHalf(g, x, Math.PI / 2, (3 * Math.PI) / 2);
+}
+
+/** The near half of a ring, drawn over the dog. */
+export function drawRingFront(g: G, x: number): void {
+  drawRingHalf(g, x, -Math.PI / 2, Math.PI / 2);
+}
+
+/** Half the ring's frame, as an arc of its narrow ellipse from angle `from` to `to`. */
+function drawRingHalf(g: G, x: number, from: number, to: number): void {
+  const cy = sy(GROUND_TOP + RING_CENTER_HEIGHT);
+  const rx = RING_FRAME * 2;
+  const ry = RING_INNER_RADIUS + RING_FRAME / 2;
+  const points = Array.from({ length: 25 }, (_, i) => {
+    const a = from + ((to - from) * i) / 24;
+    return { x: x + Math.cos(a) * rx, y: cy + Math.sin(a) * ry };
+  }) as Phaser.Math.Vector2[];
   g.lineStyle(RING_FRAME, GOLD, 1);
-  g.strokeEllipse(x, sy(centre), RING_FRAME * 4, (RING_INNER_RADIUS + RING_FRAME / 2) * 2);
+  g.strokePoints(points, false);
   g.lineStyle(3, CANDY_RED, 1);
-  g.strokeEllipse(x, sy(centre), RING_FRAME * 4, (RING_INNER_RADIUS + RING_FRAME / 2) * 2);
+  g.strokePoints(points, false);
   g.lineStyle(0, 0, 0);
 }
 

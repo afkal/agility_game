@@ -1,6 +1,7 @@
 // A dog in its outfit as an SVG picture, for the menus. The game draws the
 // same shapes with Phaser, so the dog looks the same in both.
 
+import { eyeShapes } from '../../shared/eyes.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { type Outfit, type OutfitPart, type Placements, type Shape, itemById, outfitParts, placementScale, shapesBox } from '../../shared/wardrobe.ts';
 
@@ -74,6 +75,33 @@ function fitViewBox(parts: readonly OutfitPart[]): string {
   return `${left} -62 ${52 - left} 104`;
 }
 
+/**
+ * The dog's eye, open, and shut for a moment every few seconds. Each picture
+ * keeps its own beat, so dogs side by side do not blink together.
+ */
+function eyes(dog: DogId): SVGGElement {
+  const period = (3.2 + Math.random() * 2.5).toFixed(2);
+  const delay = `-${(Math.random() * 5).toFixed(2)}s`;
+  const blink = (shapes: SVGElement[], values: string) => {
+    const group = svg('g', {});
+    group.append(...shapes);
+    const animate = svg('animate', {
+      attributeName: 'opacity',
+      values,
+      keyTimes: '0;0.96;1',
+      dur: `${period}s`,
+      begin: delay,
+      repeatCount: 'indefinite',
+      calcMode: 'discrete',
+    });
+    group.append(animate);
+    return group;
+  };
+  const group = svg('g', { class: 'dog-eye' });
+  group.append(blink(eyeShapes(dog, true).map(shapeElement), '1;0;1'), blink(eyeShapes(dog, false).map(shapeElement), '0;1;0'));
+  return group;
+}
+
 /** One item as an SVG group, moved, turned and scaled into its place on the dog. */
 export function partElement(part: OutfitPart): SVGGElement {
   const { centre, placement: p } = part;
@@ -118,6 +146,6 @@ export function dogPicture(
     ensureWhiteDogFilter();
     image.setAttribute('filter', `url(#${WHITE_DOG_FILTER})`);
   }
-  root.append(image, ...parts.map(partElement));
+  root.append(image, eyes(dog), ...parts.map(partElement));
   return root;
 }
