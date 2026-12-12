@@ -182,9 +182,11 @@ input {
 
 .camp-rotate {
   display: none;
+  color: var(--camp-snow);
 }
 
-@media (orientation: portrait) and (pointer: coarse) {
+/* Any upright screen up to a tablet's size: phones, whatever their pointer reports. */
+@media (orientation: portrait) and (max-width: 1100px) {
   .camp-rotate {
     position: fixed;
     inset: 0;
@@ -201,6 +203,15 @@ input {
   .camp-rotate-icon {
     font-size: 3rem;
   }
+
+  /* Nothing behind the prompt scrolls or shows through. */
+  body:has(.camp-rotate) {
+    overflow: hidden;
+  }
+}
+
+.camp-rotate-lock {
+  margin-top: 0.5rem;
 }
 
 .camp-collars {

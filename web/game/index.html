@@ -9,12 +9,19 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Agility Camp" />
+    <!-- Installed on the home screen, the game opens sideways where the phone allows it. -->
+    <link rel="manifest" href="/game.webmanifest" />
     <link rel="icon" type="image/png" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Agility Camp</title>
   </head>
   <body>
     <div id="app"></div>
+    <!-- In the page itself, so it shows from the very first moment, before the game's code has loaded. -->
+    <div class="camp-rotate" id="rotate">
+      <span class="camp-rotate-icon" aria-hidden="true">📱↻</span>
+      <p class="camp-lead">Turn your phone sideways</p>
+    </div>
     <script type="module" src="/src/camp/main.ts"></script>
   </body>
 </html>

@@ -67,7 +67,7 @@ export class CampApp {
   }
 
   private show(screen: HTMLElement): void {
-    this.root.replaceChildren(screen, rotatePrompt());
+    this.root.replaceChildren(screen);
   }
 
   private async signedIn(player: Player): Promise<void> {
@@ -389,9 +389,23 @@ function errorScreen(retry: () => void, message = CONNECTION_ERROR): HTMLElement
   return screen;
 }
 
-/** Shown over everything while the phone is upright: the new game is played sideways. */
-function rotatePrompt(): HTMLElement {
-  const prompt = el('div', 'camp-rotate');
-  prompt.append(el('span', 'camp-rotate-icon', '📱↻'), el('p', 'camp-lead', 'Turn your phone sideways'));
-  return prompt;
+/**
+ * The prompt to turn the phone is in the page itself, so it shows before
+ * anything loads. Where the browser can turn the game itself (Android, in
+ * full screen), the prompt also offers a button that does it.
+ */
+export function offerLandscape(): void {
+  const prompt = document.getElementById('rotate');
+  const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+  if (!prompt || typeof orientation?.lock !== 'function' || !document.documentElement.requestFullscreen) return;
+  const button = el('button', 'camp-button camp-rotate-lock', 'Play sideways');
+  button.addEventListener('click', async () => {
+    try {
+      await document.documentElement.requestFullscreen();
+      await orientation.lock!('landscape');
+    } catch {
+      // Not allowed here (such as on iPhone): turning the phone still works.
+    }
+  });
+  prompt.append(button);
 }
