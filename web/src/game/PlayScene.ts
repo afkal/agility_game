@@ -520,8 +520,8 @@ export class PlayScene extends Phaser.Scene {
 
     if (state.events.includes('knockedOff')) this.puff(body.center.x, art.sy(body.center.y), 10);
     if (state.events.includes('flip') && state.tricks) this.flipCheer(state.tricks.chain, body.center.x, art.sy(body.center.y + 150));
-    // On courses with stars, each treat shows the points it is worth.
-    if (state.events.includes('cookie') && this.options.level.stars) this.cheer(`+${POINTS_PER_COOKIE}`, 26, body.center.x, art.sy(body.center.y + 80));
+    // Each treat shows the points it is worth.
+    if (state.events.includes('cookie')) this.cheer(`+${POINTS_PER_COOKIE}`, 26, body.center.x, art.sy(body.center.y + 80));
     this.updateCheers(dt, body.center.x);
     this.updateDizzy(body.center.x, art.sy(body.center.y + 48));
     this.mood.followDog(body.center.x - camera.scrollX, art.sy(body.center.y) - camera.scrollY);
