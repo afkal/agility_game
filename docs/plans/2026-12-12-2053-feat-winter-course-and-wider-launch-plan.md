@@ -102,12 +102,23 @@ Before this phase, one new obstacle touched about seven places: layout, builder,
 - **Proof:** all golden replays are unchanged, and new tests cover turbo pace, running out, magnet reach and shield versus fall.
 - **Not yet:** full obstacle modules that bundle logic and drawing. Wait until it is clear which obstacles stay.
 
-### Phase 3: Course rules and the Winter Course shell
+### Phase 3: Course rules and the Winter Course shell (done 2026-12-12)
 
-- `Level.rules?: { tricks?, powerUps?, holdJump? }`. Calendar levels leave it empty, so every new code path is off for them.
-- The Winter Course is a new level outside `registry` days 1–24, reached like the warm-up.
-- It has its own scoring function next to `shared/score.ts`, and stars on the finish screen.
-- Server: no saving. If results are saved later, they go in a separate table, because trick points cannot be validated server-side.
+- **Course rules:** `Level.rules?: { tricks?, powerUps?, holdJump? }`. Calendar levels leave it empty, so every new code path is off for them. Later phases read it.
+- **The course:** the Winter Course is `WINTER` in `shared/levels/registry.ts` (built in `shared/levels/winter.ts`). Its day, 100, is only an id.
+  - Speed: door 20's.
+  - Mood: the northern-lights sky.
+  - Treats: dog biscuits.
+  - Content: the first version mixes the calendar's best obstacles, with four checkpoints.
+  - The survival bot finishes it without losing a heart, and every biscuit can be reached (`npm run check:cookies -- 100`).
+- **Opening:** a "❄️ Talvirata" button sits under the warm-up in the calendar. It shows in test mode, or once every door has a result.
+- **Scoring:** points = treats × 10 + trick points + hearts × 50, from `shared/stars.ts`. The finish screen shows three stars, each with what it was for:
+  - reaching the finish
+  - 80 % of the treats
+  - all hearts kept (with tricks on: or 300 trick points)
+- **Saving:** none. The finish screen says the course is in testing, and the server refuses its runs, test mode included.
+- **Titles:** calendar doors are titled "Luukku N · name", other courses by name only.
+- **Still Christmassy:** the finish (Santa's tree and gate) and the course's checkpoint flags are still the calendar's. A winter finish can come later.
 
 ### Phase 4: Upper and lower route
 

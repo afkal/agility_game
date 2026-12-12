@@ -7,7 +7,7 @@ import { dogLook } from '../game/dogs.ts';
 import { dogPicture } from './dogPicture.ts';
 import { reactionNews } from './reactions.ts';
 import { type DoorState, firstUnfinished } from '../../shared/calendar.ts';
-import { WARMUP, levelForDay } from '../../shared/levels/registry.ts';
+import { WARMUP, WINTER, levelForDay } from '../../shared/levels/registry.ts';
 import { calendarScreen } from './calendar.ts';
 import { dogCards } from './dogCards.ts';
 import { doorCard } from './doorCard.ts';
@@ -254,6 +254,7 @@ export class App {
         changeDog: () => void this.showDogs(),
         showProfile: () => this.showProfile(),
         practise: () => void this.play(WARMUP.day),
+        playWinter: () => void this.play(WINTER.day),
         react: async (entry, kind) => {
           const result = await this.api.react(player.id, entry.ref, kind);
           entry.reactions = result.reactions;
@@ -316,8 +317,13 @@ export class App {
         level,
         dogId: player.dog,
         outfit: this.wardrobe?.dogs[player.dog].outfit ?? DEFAULT_OUTFIT,
-        // Warm-up runs are practice and are not saved.
-        saveResult: day === WARMUP.day ? async () => ({ status: 'practice' }) : resultSaver(this.api, player.id),
+        // Warm-up runs are practice and the Winter Course is in testing: neither is saved.
+        saveResult:
+          day === WARMUP.day
+            ? async () => ({ status: 'practice' })
+            : day === WINTER.day
+              ? async () => ({ status: 'test-course' })
+              : resultSaver(this.api, player.id),
         wearItem: async (itemId) => {
           const item = itemById(itemId)!;
           this.wardrobe = await this.api.setOutfitItem(player.id, player.dog, item.slot, item.id);

@@ -2,7 +2,7 @@
 
 import type { Calendar, RosterEntry } from '../api.ts';
 import { type DoorState, daysUntilFirstDoor } from '../../shared/calendar.ts';
-import { WARMUP, levelForDay } from '../../shared/levels/registry.ts';
+import { LEVELS, WARMUP, WINTER, levelForDay } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { SLOTS_TOP_DOWN, itemById } from '../../shared/wardrobe.ts';
 import { dogLook } from '../game/dogs.ts';
@@ -18,6 +18,8 @@ export interface CalendarActions {
   showProfile: () => void;
   /** Start the warm-up course straight away; it has no leaderboard. */
   practise: () => void;
+  /** Play the Winter Course. */
+  playWinter: () => void;
   /** React to a dog on the starting line for today, or take it back with null. */
   react: (entry: RosterEntry, kind: Reaction | null) => Promise<void>;
 }
@@ -54,6 +56,14 @@ export function calendarScreen(
   warmup.append(el('span', 'warmup-name', `🏁 ${WARMUP.name}`), el('span', 'warmup-note', 'vapaa harjoittelu'));
   warmup.addEventListener('click', actions.practise);
   intro.append(warmup);
+  // The Winter Course opens once every door is cleared, and in test mode before that.
+  if (winterOpen(calendar)) {
+    const winter = el('button', 'warmup winter');
+    winter.type = 'button';
+    winter.append(el('span', 'warmup-name', `❄️ ${WINTER.name}`), el('span', 'warmup-note', calendar.testMode ? 'testissä' : 'uusi rata'));
+    winter.addEventListener('click', actions.playWinter);
+    intro.append(winter);
+  }
 
   const grid = el('div', 'doors');
   const { today } = calendar;
@@ -140,4 +150,11 @@ function dogCloseUp(entry: RosterEntry, react: (kind: Reaction | null) => Promis
     if (event.target === backdrop) close();
   });
   return backdrop;
+}
+
+/** Whether the Winter Course is open: in test mode, or once every door has a result. */
+export function winterOpen(calendar: Calendar): boolean {
+  if (calendar.testMode) return true;
+  const finished = new Set(calendar.doors.filter((d) => d.best !== null).map((d) => d.day));
+  return LEVELS.every((level) => finished.has(level.day));
 }

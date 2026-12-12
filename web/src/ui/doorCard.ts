@@ -2,7 +2,7 @@
 
 import type { LeaderboardEntry } from '../api.ts';
 import type { DoorState } from '../../shared/calendar.ts';
-import type { Level } from '../../shared/levels/registry.ts';
+import { type Level, levelTitle } from '../../shared/levels/registry.ts';
 import { dogLook } from '../game/dogs.ts';
 import { button, el } from '../dom.ts';
 
@@ -44,7 +44,7 @@ export function doorCard(
   const backdrop = el('div', 'card-backdrop');
   const card = el('div', 'card');
   card.setAttribute('role', 'dialog');
-  card.append(el('h2', 'card-title', level ? (day === 0 ? level.name : `Luukku ${day} · ${level.name}`) : `Luukku ${day}`));
+  card.append(el('h2', 'card-title', level ? levelTitle(level) : `Luukku ${day}`));
 
   if (!level && state === 'open') {
     card.append(

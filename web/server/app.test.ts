@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LEVELS } from '../shared/levels/registry.ts';
+import { LEVELS, WINTER } from '../shared/levels/registry.ts';
 import { createApp } from './app.ts';
 import { Store } from './db.ts';
 
@@ -190,6 +190,16 @@ describe('warm-up course', () => {
     const player = await register('Timo');
     expect((await postRun(player.id, 10, 3, 0)).status).toBe(400);
     expect((await call('GET', '/api/levels/0/leaderboard')).status).toBe(400);
+  });
+});
+
+describe('Winter Course', () => {
+  it('saves no runs, not even in test mode', async () => {
+    const { call, register } = setup(december(26));
+    const player = await register('Timo');
+    const run = { playerId: player.id, day: WINTER.day, gingerbread: 10, hearts: 3 };
+    expect((await call('POST', '/api/runs', run)).status).toBe(400);
+    expect((await call('POST', '/api/runs', run, { 'x-test-key': TEST_KEY })).status).toBe(400);
   });
 });
 

@@ -3,7 +3,8 @@
 
 import Phaser from 'phaser';
 import { WORLD_WIDTH } from '../../shared/constants.ts';
-import type { Level } from '../../shared/levels/registry.ts';
+import { cookieCount, type Level, levelTitle } from '../../shared/levels/registry.ts';
+import { type Stars, starsFor } from '../../shared/stars.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { score } from '../../shared/score.ts';
 import type { Outfit } from '../../shared/wardrobe.ts';
@@ -20,11 +21,13 @@ export interface RunResult {
   gingerbread: number;
   hearts: number;
   score: number;
+  /** Stars, on test courses that give them. */
+  stars?: Stars;
 }
 
 /** What happened to a finished run's result. */
 export interface SaveOutcome {
-  status: 'saved' | 'saved-test' | 'practice' | 'failed';
+  status: 'saved' | 'saved-test' | 'practice' | 'test-course' | 'failed';
   /** The item this run won for the dog, the first time it finishes the door. */
   newItem?: { id: string; name: string };
 }
@@ -94,7 +97,7 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     onFinish: (gingerbread, hearts) => {
       finishedAt = performance.now();
       pauseButton.hidden = true;
-      showFinish({ day: options.level.day, gingerbread, hearts, score: score(gingerbread, hearts) });
+      showFinish(runResult(options.level, gingerbread, hearts));
     },
     sounds,
     onGameOver: () => {
@@ -136,7 +139,7 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     pauseButton.hidden = true;
     pauseScreen.replaceChildren(
       el('h2', 'game-finish-title', 'Tauko'),
-      el('p', 'game-finish-score', `Luukku ${options.level.day} · ${options.level.name}`),
+      el('p', 'game-finish-score', levelTitle(options.level)),
     );
     const buttons = el('div', 'game-finish-buttons');
     const resume = el('button', 'game-button', 'Jatka');
@@ -256,6 +259,7 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
 
   function showFinish(result: RunResult): void {
     const dogName = dogLook(options.dogId).name;
+    const treats = options.level.treat === 'biscuit' ? 'keksiä' : 'piparia';
     const status = el('p', 'game-finish-status', 'Tallennetaan tulosta…');
     const prize = el('div', 'game-finish-prize');
     prize.hidden = true;
@@ -265,8 +269,9 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     buttons.append(again, toCalendar);
     finish.replaceChildren(
       el('h2', 'game-finish-title', result.day === 24 ? `Hyvää joulua, ${dogName}!` : `Hienoa, ${dogName}!`),
-      el('p', 'game-finish-score', `${result.gingerbread} piparia · ${result.hearts} ${result.hearts === 1 ? 'sydän' : 'sydäntä'}`),
+      el('p', 'game-finish-score', `${result.gingerbread} ${treats} · ${result.hearts} ${result.hearts === 1 ? 'sydän' : 'sydäntä'}`),
       el('p', 'game-finish-points', `${result.score} pistettä`),
+      ...(result.stars ? [starRow(result.stars, options.level)] : []),
       prize,
       status,
       buttons,
@@ -280,6 +285,8 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
       if (outcome.newItem) showPrize(prize, outcome.newItem);
       if (outcome.status === 'saved') {
         status.textContent = 'Tulos tallennettu!';
+      } else if (outcome.status === 'test-course') {
+        status.textContent = `${options.level.name} on testissä: tulosta ei vielä tallenneta.`;
       } else if (outcome.status === 'practice') {
         status.textContent = 'Vapaa harjoittelu: tulosta ei tallenneta.';
       } else if (outcome.status === 'saved-test') {
@@ -316,4 +323,27 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
   }
 
   return { destroy };
+}
+
+/** The result of a finished run: calendar points, or points and stars on a test course. */
+export function runResult(level: Level, gingerbread: number, hearts: number): RunResult {
+  if (!level.stars) return { day: level.day, gingerbread, hearts, score: score(gingerbread, hearts) };
+  const stars = starsFor({ treats: gingerbread, treatTotal: cookieCount(level), tricks: 0, hearts }, level.stars);
+  return { day: level.day, gingerbread, hearts, score: stars.points, stars };
+}
+
+/** Three stars, each with what it was for. */
+function starRow(stars: Stars, level: Level): HTMLElement {
+  const rules = level.stars!;
+  const treats = level.treat === 'biscuit' ? 'keksit' : 'piparit';
+  const clean = level.rules?.tricks ? `Kaikki sydämet tai ${rules.trickPoints} temppupistettä` : 'Kaikki sydämet tallella';
+  const reasons = ['Maalissa', `${Math.round(rules.treatShare * 100)} % ${treats}`, clean];
+  const row = el('div', 'game-finish-stars');
+  row.setAttribute('aria-label', `${stars.earned.filter(Boolean).length} tähteä kolmesta`);
+  stars.earned.forEach((earned, i) => {
+    const star = el('div', `game-star${earned ? ' game-star-earned' : ''}`);
+    star.append(el('span', 'game-star-icon', earned ? '★' : '☆'), el('span', 'game-star-reason', reasons[i]!));
+    row.append(star);
+  });
+  return row;
 }

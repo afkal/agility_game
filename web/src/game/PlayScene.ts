@@ -5,7 +5,7 @@ import Phaser from 'phaser';
 import { REINDEER_WIDTH, DOG_HALF_SIZE, ELF_BALL_RADIUS, GROUND_TOP, WEAVE_POLE_SPACING, SEESAW_LENGTH, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
 import { dogWalkParts, gapsOf, hurdleBox, reindeerBox, seesawRamp } from '../../shared/course.ts';
 import { type GameState, advance, elfBallAt, elfFlightTime, elfHandHeight, fallingIcicleBox, newGame, seesawTip } from '../../shared/game.ts';
-import type { Level } from '../../shared/levels/registry.ts';
+import { type Level, levelTitle } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { leftEdge } from '../../shared/player.ts';
 import * as art from './art.ts';
@@ -152,8 +152,7 @@ export class PlayScene extends Phaser.Scene {
     // The finish counts as the last flag.
     this.hud = new Hud(
       this,
-      this.options.level.day,
-      this.options.level.name,
+      levelTitle(this.options.level),
       this.state.layout.checkpoints.length + 1,
       this.state.layout.cookies.length,
     );

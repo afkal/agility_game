@@ -15,7 +15,7 @@
  * Usage: npm run check:cookies [-- day ...]. It takes a few minutes for all doors.
  */
 import type { GameState } from '../shared/game.ts';
-import { LEVELS } from '../shared/levels/registry.ts';
+import { LEVELS, levelForDay } from '../shared/levels/registry.ts';
 import { clone, DOUBLES, play, SINGLES, survivalRun } from './bot.ts';
 
 const QUICK = [[], ...SINGLES, ...DOUBLES];
@@ -64,7 +64,7 @@ interface Snapshot {
 }
 
 function runDoor(day: number) {
-  const level = LEVELS.find((l) => l.day === day)!;
+  const level = levelForDay(day)!;
   const snapshots: Snapshot[] = [];
   const { layout, state, problems } = survivalRun(level, (s, frame) => {
     if (frame % 6 === 0) snapshots.push({ x: s.dog.body.center.x, state: clone(s) });

@@ -9,6 +9,8 @@ import { door8, door9, door10, door11, door12, door13, door14 } from './week2.ts
 import { door15, door16, door17, door18, door19, door20, door21 } from './week3.ts';
 import { door22, door23, door24 } from './week4.ts';
 import { warmupCourse } from './warmup.ts';
+import { WINTER_SPEED, winterCourse } from './winter.ts';
+import type { StarRules } from '../stars.ts';
 
 /** A level's look beyond the course itself. */
 export type Mood = 'christmas' | 'finnish' | 'lucia' | 'blizzard' | 'solstice' | 'aurora' | 'village';
@@ -23,6 +25,20 @@ export interface Level {
   mood?: Mood;
   /** What the treats look like: gingerbread men in the calendar (the default), dog biscuits elsewhere. */
   treat?: Treat;
+  /** New mechanics switched on for this course; calendar doors have none. */
+  rules?: CourseRules;
+  /** Test courses score with points and stars instead of the calendar's saved results. */
+  stars?: StarRules;
+}
+
+/** Mechanics of the next game, each off unless a course turns it on. */
+export interface CourseRules {
+  /** Flips and trick points. */
+  tricks?: boolean;
+  /** Power-ups to pick up, such as turbo. */
+  powerUps?: boolean;
+  /** Holding the tap jumps higher than a short tap. */
+  holdJump?: boolean;
 }
 
 export type Treat = 'gingerbread' | 'biscuit';
@@ -71,9 +87,31 @@ export const LEVELS: readonly Level[] = [
  */
 export const WARMUP: Level = { day: 0, name: 'Lämmittelyrata', speed: DOOR_ONE_SPEED, build: warmupCourse };
 
-/** The level for a door, or the warm-up course for day 0. */
+/**
+ * The Winter Course, a test course for the next game outside the calendar.
+ * Its day is only an id: it is never a door and its results are never saved.
+ */
+export const WINTER: Level = {
+  day: 100,
+  name: 'Talvirata',
+  speed: WINTER_SPEED,
+  build: winterCourse,
+  mood: 'aurora',
+  treat: 'biscuit',
+  rules: {},
+  stars: { treatShare: 0.8, trickPoints: 300 },
+};
+
+/** The level for a door, the warm-up course for day 0, or the Winter Course. */
 export function levelForDay(day: number): Level | undefined {
-  return day === WARMUP.day ? WARMUP : LEVELS.find((level) => level.day === day);
+  if (day === WARMUP.day) return WARMUP;
+  if (day === WINTER.day) return WINTER;
+  return LEVELS.find((level) => level.day === day);
+}
+
+/** The level's title for players: calendar doors carry their number, other courses only their name. */
+export function levelTitle(level: Level): string {
+  return LEVELS.includes(level) ? `Luukku ${level.day} · ${level.name}` : level.name;
 }
 
 const cookieCounts = new Map<number, number>();

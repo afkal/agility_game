@@ -16,7 +16,7 @@ export class Hud {
   private pulse = 0;
 
   /** `flagTotal` counts the finish as the last flag. */
-  constructor(scene: Phaser.Scene, day: number, name: string, flagTotal: number, cookieTotal: number) {
+  constructor(scene: Phaser.Scene, title: string, flagTotal: number, cookieTotal: number) {
     this.flagTotal = flagTotal;
     this.cookieTotal = cookieTotal;
     this.hearts = scene.add.graphics().setScrollFactor(0).setDepth(40);
@@ -36,7 +36,7 @@ export class Hud {
       .setDepth(40)
       .setShadow(2, 2, '#2c4a70', 4);
     scene.add
-      .text(WORLD_WIDTH / 2, 40, day === 0 ? name : `Luukku ${day} · ${name}`, { fontFamily: FONT, fontSize: '30px', color: '#ffffff' })
+      .text(WORLD_WIDTH / 2, 40, title, { fontFamily: FONT, fontSize: '30px', color: '#ffffff' })
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(40)
