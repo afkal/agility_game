@@ -43,8 +43,6 @@ export interface Dog {
   slideSpeed: number;
   /** Knocked off a dog walk: falling through the plank to the snow below. */
   knockedOff: boolean;
-  /** Share of gravity pulling the dog down: less than 1 while it hangs in a flip. */
-  gravityScale: number;
 }
 
 /** The parts of the course that change how the dog moves. */
@@ -108,7 +106,6 @@ export function dogStandingAt(feet: Vec2): Dog {
     sliding: false,
     slideSpeed: 0,
     knockedOff: false,
-    gravityScale: 1,
   };
 }
 
@@ -172,7 +169,7 @@ export function moveDog(
   }
 
   // A dog knocked off a dog walk falls through its plank, the only level ramp.
-  const outcome = step(dog.body, dog.knockedOff ? solids.filter((s) => !isPlank(s)) : solids, GRAVITY * dog.gravityScale, dt);
+  const outcome = step(dog.body, dog.knockedOff ? solids.filter((s) => !isPlank(s)) : solids, GRAVITY, dt);
   if (dog.knockedOff && dog.body.grounded) dog.knockedOff = false;
   dog.blocked = outcome.blocked;
   dog.groundAngle = outcome.groundAngle;

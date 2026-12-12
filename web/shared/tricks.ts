@@ -1,8 +1,7 @@
 // Flips: a third tap in the air, after the double jump, turns the dog head
-// over heels. The double jump stays as it always was. A flip catches the
-// dog's fall and lets it hang while it turns, so it feels like air time and
-// not a dive; it comes once per time in the air, and only with room below to
-// come round. Each flip earns trick points, and flips chained before
+// over heels. The double jump stays as it always was. A flip does not change
+// where the dog flies; it is a trick for points, one per time in the air,
+// and only with room below to come round. Each flip earns trick points, and flips chained before
 // the dog touches the snowy ground again earn more: landing on branches,
 // boxes or ramps keeps the chain going. Only courses whose rules switch
 // tricks on have them; calendar doors never do.
@@ -16,8 +15,6 @@ import type { Dog } from './player.ts';
 
 /** How high above what is below it the dog must be for a flip: room to come round before landing. */
 export const FLIP_ROOM = 70;
-/** Share of gravity while the dog turns: it hangs in the air for the flip. */
-export const FLIP_GRAVITY = 0.35;
 /** Seconds one flip takes to draw. */
 export const FLIP_TIME = 0.5;
 /** Points for a flip, times its place in the chain: 100, 200, 300… */
@@ -62,13 +59,10 @@ export function updateTricks(tricks: Tricks, dog: Dog, layout: CourseLayout, fli
     tricks.points += FLIP_POINTS * tricks.chain;
     tricks.flipTime = 0;
     tricks.flipped = true;
-    // The flip catches the fall: the dog stops dropping and turns in the air.
-    dog.body.velocity.y = Math.max(dog.body.velocity.y, 0);
   } else if (tricks.flipTime !== null) {
     tricks.flipTime += dt;
     if (dog.body.grounded || tricks.flipTime >= FLIP_TIME) tricks.flipTime = null;
   }
-  dog.gravityScale = tricks.flipTime === null ? 1 : FLIP_GRAVITY;
   if (dog.body.grounded) {
     tricks.flipped = false;
     if (onSnowyGround(dog, layout)) tricks.chain = 0;
