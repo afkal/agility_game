@@ -25,13 +25,14 @@ const STEPS = [...SINGLES.filter((_, n) => n % 2 === 0), ...DOUBLES.filter((_, n
  * Whether cookie `i` at `x` can be collected from one of `starts`. A plan of
  * one or two jumps is tried first; failing that, the search climbs: it keeps
  * the places where the dog lands safely after a jump (a step of a gift
- * mountain, a branch) and jumps on from there, a few landings deep.
+ * mountain, a branch) and jumps on from there, up to six landings deep, so
+ * the far end of an upper route of branches is in reach too.
  */
 function canReach(starts: GameState[], i: number, x: number): boolean {
   const passed = (s: GameState) => s.cookies[i]!.taken || s.dog.body.center.x > x + 150;
   if (starts.some((st) => QUICK.some((taps) => play(st, taps, 200, passed).state.cookies[i]!.taken))) return true;
   let frontier = starts;
-  for (let depth = 0; depth < 4 && frontier.length > 0; depth++) {
+  for (let depth = 0; depth < 6 && frontier.length > 0; depth++) {
     const landed = new Map<string, GameState>();
     for (const st of frontier) {
       for (const taps of STEPS) {
@@ -73,8 +74,11 @@ function runDoor(day: number) {
   const missing: string[] = [];
   layout.cookies.forEach((c, i) => {
     if (taken[i]) return;
+    // An upper route's cookie is reached by climbing from where the route starts.
+    const route = layout.upperRoutes?.find((r) => r.cookies.includes(c));
+    const earliest = route ? Math.min(route.x0 - 300, c.x - 1100) : c.x - 1100;
     const from = snapshots
-      .filter((s) => s.x > c.x - 1100 && s.x < c.x - 60)
+      .filter((s) => s.x > earliest && s.x < c.x - 60)
       .reverse()
       .filter((_, n) => n % 3 === 0)
       .map((s) => s.state);

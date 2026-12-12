@@ -93,7 +93,7 @@ export const WARMUP: Level = { day: 0, name: 'Lämmittelyrata', speed: DOOR_ONE_
  */
 export const WINTER: Level = {
   day: 100,
-  name: 'Talvirata',
+  name: 'Winter Course',
   speed: WINTER_SPEED,
   build: winterCourse,
   mood: 'aurora',

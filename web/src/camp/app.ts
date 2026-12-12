@@ -17,11 +17,12 @@ import type { Outfit } from '../../shared/wardrobe.ts';
 import { WINTER } from '../../shared/levels/registry.ts';
 import { DEFAULT_DOG, type DogId, MAX_NAME_LENGTH, PIN_LENGTH, cleanName, cleanPin } from '../../shared/profiles.ts';
 import { el } from '../dom.ts';
+import { ENGLISH } from '../game/texts.ts';
 import { storePlayerId, storedPlayerId } from '../playerStorage.ts';
 import { dogPicture } from '../ui/dogPicture.ts';
 import { formatPin } from '../ui/register.ts';
 
-const CONNECTION_ERROR = 'Yhteys palvelimeen ei onnistunut. Yritä uudelleen.';
+const CONNECTION_ERROR = "Couldn't reach the server. Try again.";
 
 /** The calendar dog whose picture shows a coat colour, until the new game draws its own dogs. */
 const PICTURE_OF: Record<CoatColour, DogId> = { black: 'elmo', grey: 'elmo', white: 'alma' };
@@ -32,7 +33,7 @@ const outfitOf = (collar: CollarColour): Outfit => ({ neck: collarItemId(collar)
 const hex = (value: number) => `#${value.toString(16).padStart(6, '0')}`;
 
 /** The courses of the new game, in the order they are shown. */
-const COURSES = [{ level: WINTER, icon: '❄️', note: 'Testirata: uudet esteet ja tähdet' }];
+const COURSES = [{ level: WINTER, icon: '❄️', note: 'Test course: new obstacles and stars' }];
 
 export class CampApp {
   private player: Player | null = null;
@@ -75,11 +76,11 @@ export class CampApp {
   private showSignIn(): void {
     const screen = el('div', 'camp-screen camp-split');
     const intro = el('div', 'camp-side');
-    intro.append(el('h1', 'camp-title', 'Agility Camp'), el('p', 'camp-lead', 'Juokse, hyppää ja kerää herkkuja koirasi kanssa.'));
+    intro.append(el('h1', 'camp-title', 'Agility Camp'), el('p', 'camp-lead', 'Run, jump and grab treats with your dog.'));
 
     const forms = el('div', 'camp-side camp-forms');
     const pinForm = el('form', 'camp-panel');
-    const pinLabel = el('label', 'camp-label', 'Joulukalenterin PIN-koodi');
+    const pinLabel = el('label', 'camp-label', 'Your PIN code');
     const pin = el('input', 'camp-input');
     pin.inputMode = 'numeric';
     pin.autocomplete = 'one-time-code';
@@ -87,14 +88,14 @@ export class CampApp {
     pin.placeholder = '123 456';
     pinLabel.append(pin);
     const pinError = el('p', 'camp-error');
-    const pinButton = el('button', 'camp-button', 'Kirjaudu');
+    const pinButton = el('button', 'camp-button', 'Sign in');
     pinButton.type = 'submit';
     pinForm.append(pinLabel, pinError, pinButton);
     pinForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       const code = cleanPin(pin.value);
       if (!code) {
-        pinError.textContent = `PIN-koodissa on ${PIN_LENGTH} numeroa.`;
+        pinError.textContent = `The PIN code has ${PIN_LENGTH} digits.`;
         return;
       }
       pinButton.disabled = true;
@@ -102,7 +103,7 @@ export class CampApp {
       try {
         const player = await this.api.signIn(code);
         if (player) await this.signedIn(player);
-        else pinError.textContent = 'Tällä PIN-koodilla ei löytynyt pelaajaa.';
+        else pinError.textContent = 'No player has this PIN code.';
       } catch {
         pinError.textContent = CONNECTION_ERROR;
       } finally {
@@ -111,19 +112,19 @@ export class CampApp {
     });
 
     const newForm = el('form', 'camp-panel');
-    const nameLabel = el('label', 'camp-label', 'Uusi pelaaja? Kirjoita nimesi');
+    const nameLabel = el('label', 'camp-label', 'New player? Type your name');
     const name = el('input', 'camp-input');
     name.maxLength = MAX_NAME_LENGTH;
     nameLabel.append(name);
     const newError = el('p', 'camp-error');
-    const newButton = el('button', 'camp-button camp-button-secondary', 'Aloita uutena');
+    const newButton = el('button', 'camp-button camp-button-secondary', 'Start as a new player');
     newButton.type = 'submit';
     newForm.append(nameLabel, newError, newButton);
     newForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       const clean = cleanName(name.value);
       if (!clean) {
-        newError.textContent = 'Kirjoita nimesi.';
+        newError.textContent = 'Type your name.';
         return;
       }
       newButton.disabled = true;
@@ -147,11 +148,11 @@ export class CampApp {
   /** A new player's code, to sign in on another phone. */
   private showPin(player: Player): void {
     const screen = el('div', 'camp-screen camp-center');
-    const go = el('button', 'camp-button', 'Jatka');
+    const go = el('button', 'camp-button', 'Continue');
     go.addEventListener('click', () => this.showDogMaker());
     screen.append(
-      el('h1', 'camp-title camp-title-small', `Tervetuloa, ${player.name}!`),
-      el('p', 'camp-lead', 'Tällä PIN-koodilla pääset pelaamaan myös toisella laitteella. Kirjoita se talteen:'),
+      el('h1', 'camp-title camp-title-small', `Welcome, ${player.name}!`),
+      el('p', 'camp-lead', 'Use this PIN code to play on another device too. Write it down:'),
       el('p', 'camp-pin', formatPin(player.pin)),
       go,
     );
@@ -169,15 +170,15 @@ export class CampApp {
     picture();
 
     const form = el('form', 'camp-side camp-panel');
-    form.append(el('h1', 'camp-title camp-title-small', this.dog ? 'Muokkaa koiraa' : 'Oma koira'));
-    const nameLabel = el('label', 'camp-label', 'Koiran nimi');
+    form.append(el('h1', 'camp-title camp-title-small', this.dog ? 'Edit your dog' : 'Your dog'));
+    const nameLabel = el('label', 'camp-label', "Dog's name");
     const name = el('input', 'camp-input');
     name.maxLength = MAX_NAME_LENGTH;
     name.value = this.dog?.name ?? '';
     nameLabel.append(name);
     const colours = el('div', 'camp-colours');
     colours.setAttribute('role', 'radiogroup');
-    colours.setAttribute('aria-label', 'Väri');
+    colours.setAttribute('aria-label', 'Colour');
     const colourButtons = COAT_COLOURS.map((c) => {
       const b = el('button', 'camp-colour', COAT_NAMES[c]);
       b.type = 'button';
@@ -195,7 +196,7 @@ export class CampApp {
     colours.append(...colourButtons);
     const collars = el('div', 'camp-collars');
     collars.setAttribute('role', 'radiogroup');
-    collars.setAttribute('aria-label', 'Panta');
+    collars.setAttribute('aria-label', 'Collar');
     const collarButtons = (Object.keys(COLLAR_COLOURS) as CollarColour[]).map((c) => {
       const b = el('button', 'camp-collar');
       b.type = 'button';
@@ -215,14 +216,14 @@ export class CampApp {
     markCollar();
     collars.append(...collarButtons);
     const error = el('p', 'camp-error');
-    const done = el('button', 'camp-button', 'Valmis');
+    const done = el('button', 'camp-button', 'Done');
     done.type = 'submit';
-    form.append(nameLabel, el('p', 'camp-label', 'Väri'), colours, el('p', 'camp-label', 'Panta'), collars, error, done);
+    form.append(nameLabel, el('p', 'camp-label', 'Colour'), colours, el('p', 'camp-label', 'Collar'), collars, error, done);
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const clean = cleanName(name.value);
       if (!clean) {
-        error.textContent = 'Anna koirallesi nimi.';
+        error.textContent = 'Give your dog a name.';
         return;
       }
       done.disabled = true;
@@ -244,7 +245,7 @@ export class CampApp {
     const dog = this.dog!;
     const screen = el('div', 'camp-screen camp-split');
     const side = el('div', 'camp-side camp-dog-preview');
-    const edit = el('button', 'camp-link', 'Muokkaa koiraa');
+    const edit = el('button', 'camp-link', 'Edit your dog');
     edit.addEventListener('click', () => this.showDogMaker());
     side.append(dogPicture(PICTURE_OF[dog.colour], outfitOf(dog.collar), 'camp-dog-picture', undefined, undefined, dog.colour), el('p', 'camp-dog-name', dog.name), edit);
 
@@ -265,7 +266,7 @@ export class CampApp {
 
   private async play(level: typeof WINTER): Promise<void> {
     const dog = this.dog!;
-    const host = el('div', 'camp-screen camp-center', 'Ladataan…');
+    const host = el('div', 'camp-screen camp-center', 'Loading…');
     this.show(host);
     try {
       const { startGame } = await import('../game/startGame.ts');
@@ -277,21 +278,22 @@ export class CampApp {
         outfit: outfitOf(dog.collar),
         saveResult: async () => ({ status: 'test-course' }),
         onExit: () => this.showHome(),
-        exitLabel: 'Takaisin leiriin',
+        exitLabel: 'Back to camp',
+        texts: ENGLISH,
       });
     } catch {
-      this.show(errorScreen(() => location.reload(), 'Peli ei latautunut. Päivitä sivu, niin uusin versio latautuu.'));
+      this.show(errorScreen(() => location.reload(), "The game didn't load. Refresh the page to get the latest version."));
     }
   }
 }
 
 function loading(): HTMLElement {
-  return el('div', 'camp-screen camp-center', 'Ladataan…');
+  return el('div', 'camp-screen camp-center', 'Loading…');
 }
 
 function errorScreen(retry: () => void, message = CONNECTION_ERROR): HTMLElement {
   const screen = el('div', 'camp-screen camp-center');
-  const again = el('button', 'camp-button', 'Yritä uudelleen');
+  const again = el('button', 'camp-button', 'Try again');
   again.addEventListener('click', retry);
   screen.append(el('p', 'camp-lead', message), again);
   return screen;
@@ -300,6 +302,6 @@ function errorScreen(retry: () => void, message = CONNECTION_ERROR): HTMLElement
 /** Shown over everything while the phone is upright: the new game is played sideways. */
 function rotatePrompt(): HTMLElement {
   const prompt = el('div', 'camp-rotate');
-  prompt.append(el('span', 'camp-rotate-icon', '📱↻'), el('p', 'camp-lead', 'Käännä puhelin vaakatasoon'));
+  prompt.append(el('span', 'camp-rotate-icon', '📱↻'), el('p', 'camp-lead', 'Turn your phone sideways'));
   return prompt;
 }

@@ -13,6 +13,7 @@ status: draft for discussion
 - **Objective:** Grow Agility Camp from a family Advent calendar into a real game that can ship on the App Store and Google Play. The first step is the **Winter Course** (Talvirata): one large, separate test course where the family tries the next game's mechanics before wider development.
 - **Direction (decided 2026-12-12):** Fun and humour first. The game uses **generic platformer tricks**, not a simulation of real agility rules. The family has shown that developing your own dog and collecting outfit items is what hooks the children. That loop is the core of the future game. Mechanics serve it.
 - **Hard constraint:** The Advent calendar is in production until 24 December, and the Christmas Eve course after that. Nothing may change how doors 1–24 play, score or validate.
+- **English (decided 2026-12-13):** the new game aims at an international audience, so its screens are in English: the camp screens, and the pause, finish and game-over screens through `src/game/texts.ts` (`ENGLISH`). The calendar stays Finnish (`FINNISH`). The course is the Winter Course.
 - **Separate game (decided 2026-12-12):** the Winter Course lives in a new, separate game called **Agility Camp** at `/game/`, not inside the calendar. The new game is landscape from its first screen. It starts with a plain miniature schnauzer that the player names and colours, with no items; items and skills are earned in the new game. The calendar stays as it is, and a gift box under it, which opens once door 24 is finished, leads to the new game.
 - **Status:** Draft for discussion. The decisions marked *open* below are the user's to make before or during the matching phase.
 
@@ -58,7 +59,7 @@ Each phase is about one working session at today's pace.
 | 3 | Course rules, Winter Course shell, own scoring and stars | 1 | Test mode only |
 | 3b | The new game at `/game/`: title, sign-in, dog, courses; gift box under the calendar | 1–2 | Yes: the gift box opens only after door 24 |
 | 3c | Bring a calendar dog and its items into the new game (family beta) — on hold | 1 | Yes |
-| 4 | Upper and lower route | 1–2 | Test mode only |
+| 4 | Upper and lower route (done) | 1–2 | In the new game |
 | 5 | Flip | 1 | Test mode only |
 | 6 | Turbo, then magnet and shield | 1–1½ | Test mode only |
 | 7 | Hold-to-jump-higher experiment (setting) | ½ | Test mode only |
@@ -123,19 +124,16 @@ Before this phase, one new obstacle touched about seven places: layout, builder,
 - **Titles:** calendar doors are titled "Luukku N · name", other courses by name only.
 - **Still Christmassy:** the finish (Santa's tree and gate) and the course's checkpoint flags are still the calendar's. A winter finish can come later.
 
-### Phase 4: Upper and lower route
+### Phase 4: Upper and lower route (done 2026-12-13)
 
-What the physics already supports:
-- `ledge`: a one-way platform (branches) you land on from above and jump up through.
-- `box`: solid, such as tables and gift mountains.
-- `ramp`: walkable slopes.
-- Height fits without a vertical camera. A first jump rises about 178 units and a double jump about 295. The view has about 700 units above the ground.
-- Falling from the upper route to the lower one already works.
-
-What to add:
-- A builder helper, `b.splitRoute(from, to, upper => …)`, that builds the upper route as its own layer.
-- A course test that builds the course **without** that layer and runs the bot. This checks lower-route finishability directly.
-- The bot also checks that the upper-route treats can be reached.
+- **Builder:** `b.splitRoute(lower, shape)` lays out the ground route with the usual builder calls in `lower`, then an upper route of spruce branches above the same stretch.
+  - `treetops`: two steps up, then a row of branches about 300 up.
+  - `high`: three steps up, then a row about 400 up, with longer gaps.
+  - Each upper branch has three biscuits on it and one over the gap after it, so the upper route always has more treats than the ground below. Falling off only drops the dog to the ground route.
+- **Layout:** `CourseLayout.upperRoutes` says which branches and cookies belong to each upper route; they are also in the ordinary lists, so the game draws them unchanged. Calendar doors have none, and their golden replays are unchanged. `lowerRoute(layout)` takes every upper route away.
+- **Winter Course:** three split stretches: treetops over a hurdle and a snowman, high over snowballs, and treetops over an ice patch. 159 biscuits.
+- **Tests:** `tools/winter.test.ts` runs the survival bot on the whole course (no heart lost) and on the ground route alone, and checks that each upper route has more treats than the ground under it.
+- **Treat check:** `npm run check:cookies -- 100` finds every biscuit reachable. For an upper route's cookie it now climbs from where the route starts, up to six landings deep.
 
 ### Phase 5: Flip
 

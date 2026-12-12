@@ -1,6 +1,7 @@
 // Starts a level in a host element: the Phaser canvas plus the HTML parts
 // around it (back button, rotate prompt and finish screen).
 
+import { FINNISH, type GameTexts } from './texts.ts';
 import type { CoatColour } from '../../shared/camp.ts';
 import Phaser from 'phaser';
 import { WORLD_WIDTH } from '../../shared/constants.ts';
@@ -49,6 +50,8 @@ export interface StartGameOptions {
   dogName?: string;
   /** The finish screen's way back, if not to the calendar. */
   exitLabel?: string;
+  /** The words on the game's screens: Finnish unless given. */
+  texts?: GameTexts;
 }
 
 export interface GameHandle {
@@ -63,11 +66,12 @@ const RESUME_COUNTDOWN = 3;
 const portrait = window.matchMedia('(orientation: portrait) and (pointer: coarse)');
 
 export function startGame(host: HTMLElement, options: StartGameOptions): GameHandle {
+  const t = options.texts ?? FINNISH;
   const root = el('div', 'game-root');
   const canvasHost = el('div', 'game-canvas');
   const pauseButton = el('button', 'game-back', '❚❚');
-  pauseButton.setAttribute('aria-label', 'Tauko');
-  const rotate = el('div', 'game-rotate', 'Käännä puhelin vaakatasoon');
+  pauseButton.setAttribute('aria-label', t.pause);
+  const rotate = el('div', 'game-rotate', t.turnPhone);
   const finish = el('div', 'game-finish');
   finish.hidden = true;
   const pauseScreen = el('div', 'game-finish game-pause');
@@ -81,7 +85,7 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     const soundButton = el('button', 'game-back game-sound', '');
     const show = () => {
       soundButton.textContent = sounds.enabled ? '🔔' : '🔕';
-      soundButton.setAttribute('aria-label', sounds.enabled ? 'Äänet pois' : 'Äänet päälle');
+      soundButton.setAttribute('aria-label', sounds.enabled ? t.soundOff : t.soundOn);
     };
     show();
     soundButton.addEventListener('click', () => {
@@ -146,12 +150,12 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     countdown.hidden = true;
     pauseButton.hidden = true;
     pauseScreen.replaceChildren(
-      el('h2', 'game-finish-title', 'Tauko'),
+      el('h2', 'game-finish-title', t.pause),
       el('p', 'game-finish-score', levelTitle(options.level)),
     );
     const buttons = el('div', 'game-finish-buttons');
-    const resume = el('button', 'game-button', 'Jatka');
-    const stop = el('button', 'game-button game-button-secondary', 'Lopeta');
+    const resume = el('button', 'game-button', t.resume);
+    const stop = el('button', 'game-button game-button-secondary', t.stop);
     buttons.append(resume, stop);
     pauseScreen.append(buttons);
     pauseScreen.hidden = false;
@@ -217,13 +221,13 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
   }
 
   function showGameOver(): void {
-    const again = el('button', 'game-button', 'Yritä uudelleen');
-    const toCalendar = el('button', 'game-button game-button-secondary', 'Lopeta');
+    const again = el('button', 'game-button', t.tryAgain);
+    const toCalendar = el('button', 'game-button game-button-secondary', t.stop);
     const buttons = el('div', 'game-finish-buttons');
     buttons.append(again, toCalendar);
     finish.replaceChildren(
-      el('h2', 'game-finish-title', 'Voi ei, sydämet loppuivat!'),
-      el('p', 'game-finish-score', 'Haluatko yrittää rataa uudelleen alusta?'),
+      el('h2', 'game-finish-title', t.outOfHearts),
+      el('p', 'game-finish-score', t.restartQuestion),
       buttons,
     );
     finish.hidden = false;
@@ -241,10 +245,10 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     const picture = el('div', 'game-prize-picture');
     picture.append(itemPicture(item.id, options.dogId, 'game-prize-item'));
     const text = el('div', 'game-prize-text');
-    const note = el('p', 'game-prize-note', 'Löydät sen koiran vaatekaapista.');
-    text.append(el('p', 'game-prize-title', '🎁 Uusi varuste!'), el('p', 'game-prize-name', item.name), note);
+    const note = el('p', 'game-prize-note', t.inWardrobe);
+    text.append(el('p', 'game-prize-title', t.newItem), el('p', 'game-prize-name', item.name), note);
     if (options.wearItem) {
-      const wear = el('button', 'game-button game-prize-wear', 'Pue päälle');
+      const wear = el('button', 'game-button game-prize-wear', t.wear);
       wear.addEventListener('click', async () => {
         wear.disabled = true;
         try {
@@ -252,11 +256,11 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
           // The dog shows it on, and the next try on this course runs in it.
           picture.replaceChildren(dogPicture(options.dogId, outfit, 'game-prize-dog'));
           scene.setOutfit(outfit);
-          wear.textContent = 'Puettu ✓';
-          note.textContent = 'Vaihda varusteita koiran vaatekaapissa.';
+          wear.textContent = t.worn;
+          note.textContent = t.changeInWardrobe;
         } catch {
           wear.disabled = false;
-          note.textContent = 'Pukeminen ei onnistunut. Yritä uudelleen.';
+          note.textContent = t.wearFailed;
         }
       });
       text.append(wear);
@@ -267,19 +271,18 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
 
   function showFinish(result: RunResult): void {
     const dogName = options.dogName ?? dogLook(options.dogId).name;
-    const treats = options.level.treat === 'biscuit' ? 'keksiä' : 'piparia';
-    const status = el('p', 'game-finish-status', 'Tallennetaan tulosta…');
+    const status = el('p', 'game-finish-status', t.saving);
     const prize = el('div', 'game-finish-prize');
     prize.hidden = true;
-    const again = el('button', 'game-button', 'Pelaa uudelleen');
-    const toCalendar = el('button', 'game-button game-button-secondary', options.exitLabel ?? 'Takaisin kalenteriin');
+    const again = el('button', 'game-button', t.playAgain);
+    const toCalendar = el('button', 'game-button game-button-secondary', options.exitLabel ?? t.backToCalendar);
     const buttons = el('div', 'game-finish-buttons');
     buttons.append(again, toCalendar);
     finish.replaceChildren(
-      el('h2', 'game-finish-title', result.day === 24 ? `Hyvää joulua, ${dogName}!` : `Hienoa, ${dogName}!`),
-      el('p', 'game-finish-score', `${result.gingerbread} ${treats} · ${result.hearts} ${result.hearts === 1 ? 'sydän' : 'sydäntä'}`),
-      el('p', 'game-finish-points', `${result.score} pistettä`),
-      ...(result.stars ? [starRow(result.stars, options.level)] : []),
+      el('h2', 'game-finish-title', result.day === 24 ? t.merryChristmas(dogName) : t.wellDone(dogName)),
+      el('p', 'game-finish-score', `${t.treats(result.gingerbread, options.level.treat)} · ${t.hearts(result.hearts)}`),
+      el('p', 'game-finish-points', t.points(result.score)),
+      ...(result.stars ? [starRow(result.stars, options.level, t)] : []),
       prize,
       status,
       buttons,
@@ -288,20 +291,20 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     showButtonsSoon(buttons);
 
     const save = async () => {
-      status.textContent = 'Tallennetaan tulosta…';
+      status.textContent = t.saving;
       const outcome = await options.saveResult(result).catch((): SaveOutcome => ({ status: 'failed' }));
       if (outcome.newItem) showPrize(prize, outcome.newItem);
       if (outcome.status === 'saved') {
-        status.textContent = 'Tulos tallennettu!';
+        status.textContent = t.saved;
       } else if (outcome.status === 'test-course') {
-        status.textContent = `${options.level.name} on testissä: tulosta ei vielä tallenneta.`;
+        status.textContent = t.testCourse(options.level.name);
       } else if (outcome.status === 'practice') {
-        status.textContent = 'Vapaa harjoittelu: tulosta ei tallenneta.';
+        status.textContent = t.practice;
       } else if (outcome.status === 'saved-test') {
-        status.textContent = 'Testitulos tallennettu testilistalle.';
+        status.textContent = t.testSaved;
       } else {
-        status.textContent = 'Tulosta ei saatu tallennettua. ';
-        const retry = el('button', 'game-link', 'Yritä uudelleen');
+        status.textContent = t.saveFailed;
+        const retry = el('button', 'game-link', t.tryAgain);
         retry.addEventListener('click', () => void save());
         status.append(retry);
       }
@@ -341,13 +344,12 @@ export function runResult(level: Level, gingerbread: number, hearts: number): Ru
 }
 
 /** Three stars, each with what it was for. */
-function starRow(stars: Stars, level: Level): HTMLElement {
+function starRow(stars: Stars, level: Level, t: GameTexts): HTMLElement {
   const rules = level.stars!;
-  const treats = level.treat === 'biscuit' ? 'keksit' : 'piparit';
-  const clean = level.rules?.tricks ? `Kaikki sydämet tai ${rules.trickPoints} temppupistettä` : 'Kaikki sydämet tallella';
-  const reasons = ['Maalissa', `${Math.round(rules.treatShare * 100)} % ${treats}`, clean];
+  const clean = level.rules?.tricks ? t.starHeartsOrTricks(rules.trickPoints) : t.starHearts;
+  const reasons = [t.starFinish, t.starTreats(Math.round(rules.treatShare * 100), level.treat), clean];
   const row = el('div', 'game-finish-stars');
-  row.setAttribute('aria-label', `${stars.earned.filter(Boolean).length} tähteä kolmesta`);
+  row.setAttribute('aria-label', t.starsLabel(stars.earned.filter(Boolean).length));
   stars.earned.forEach((earned, i) => {
     const star = el('div', `game-star${earned ? ' game-star-earned' : ''}`);
     star.append(el('span', 'game-star-icon', earned ? '★' : '☆'), el('span', 'game-star-reason', reasons[i]!));

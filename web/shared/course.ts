@@ -141,6 +141,36 @@ export interface CourseLayout {
   gusts: [number, number][];
   startX: number;
   finishX: number;
+  /**
+   * Stretches with a harder upper route above the ground, and what belongs
+   * to each upper route. Its branches and cookies are in the lists above
+   * too; this only says which ones they are. Calendar doors have none.
+   */
+  upperRoutes?: UpperRoute[];
+}
+
+export interface UpperRoute {
+  x0: number;
+  x1: number;
+  branches: Branch[];
+  cookies: Vec2[];
+}
+
+/**
+ * The course with its upper routes taken away: only the ground route is
+ * left. A course test runs the bot on it, to show the ground route can
+ * always be finished on its own.
+ */
+export function lowerRoute(layout: CourseLayout): CourseLayout {
+  const routes = layout.upperRoutes ?? [];
+  const branches = new Set(routes.flatMap((r) => r.branches));
+  const cookies = new Set(routes.flatMap((r) => r.cookies));
+  const { upperRoutes: _, ...rest } = layout;
+  return {
+    ...rest,
+    branches: layout.branches.filter((b) => !branches.has(b)),
+    cookies: layout.cookies.filter((c) => !cookies.has(c)),
+  };
 }
 
 export function aframeApex(a: AFrame): Vec2 {

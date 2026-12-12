@@ -1,10 +1,11 @@
-// The Winter Course (Talvirata): one long test course for the next game,
-// outside the calendar. It opens from the calendar once all 24 doors are
-// cleared, and in test mode before that. Its results are not saved: it has
-// its own points and stars, shown on the finish screen.
+// The Winter Course: one long test course in the new game at /game/. Its
+// results are not saved yet: it has its own points and stars, shown on the
+// finish screen.
 //
-// This first version mixes the calendar's best obstacles. Later phases add
-// upper and lower routes, flips and power-ups, switched on by its rules.
+// It mixes the calendar's best obstacles with stretches that have an upper
+// route of branches above the ground, with more treats up there. The ground
+// route can always be finished on its own. Later phases add flips and
+// power-ups, switched on by its rules.
 
 import { Builder } from '../builder.ts';
 import type { CourseLayout } from '../course.ts';
@@ -28,6 +29,14 @@ export function winterCourse(): CourseLayout {
   b.auroraArc('branch');
   b.tunnelThenHurdle();
   b.flat(300, true);
+  b.splitRoute(() => {
+    b.flat(300, true);
+    b.hurdle();
+    b.flat(400, true);
+    b.snowman();
+    b.flat(700, true);
+  });
+  b.flat(300, true);
   b.checkpoint();
   b.dogWalk(['gift', 'pair']);
   b.flat(300, true);
@@ -47,6 +56,12 @@ export function winterCourse(): CourseLayout {
   b.weave();
   b.snowman();
   b.flat(300, true);
+  b.splitRoute(() => {
+    b.flat(300, true);
+    b.snowballs([300]);
+    b.flat(600, true);
+  }, 'high');
+  b.flat(300, true);
   b.auroraArc('seesaw');
   b.elfThrow();
   b.flat(300, true);
@@ -60,6 +75,12 @@ export function winterCourse(): CourseLayout {
   b.flat(300, true);
   b.snowPile();
   b.hurdle();
+  b.flat(300, true);
+  b.splitRoute(() => {
+    b.flat(400, true);
+    b.icePatch(300);
+    b.flat(600, true);
+  });
   b.flat(300, true);
   b.auroraArc('branch');
   b.flat(600, true);

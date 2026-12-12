@@ -685,7 +685,7 @@ export const CAMP_COLLARS: readonly Item[] = (Object.keys(COLLAR_COLOURS) as Col
   day: 0,
   placedAs: 'collar',
   look: () => ({
-    name: `${COLLAR_COLOURS[colour].name} panta`,
+    name: `${COLLAR_COLOURS[colour].name} collar`,
     shapes: [
       { t: 'rect', x: 12, y: -20, w: 24, h: 5, r: 2.5, c: COLLAR_COLOURS[colour].value },
       // A gold tag would vanish on a yellow collar.

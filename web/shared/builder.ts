@@ -24,6 +24,7 @@ import {
   ELF_FLIGHT_TIME,
 } from './constants.ts';
 import { type AFrame, type Branch, type BranchShape, type CourseLayout, type RoofHouse, aframeApex, snowPileParts } from './course.ts';
+import type { Vec2 } from './physics.ts';
 
 /** Cookies inside a tunnel float this low, where only a crawling dog reaches them. */
 const TUNNEL_COOKIE_LIFT = 22;
@@ -849,6 +850,52 @@ export class Builder {
   snowball(): void {
     this.layout.snowballs.push(this.x + 900);
     this.ground(1_100);
+  }
+
+  /**
+   * A stretch with two routes. `lower` lays out the ground route as usual,
+   * and it must always be possible to finish on its own. Above it, an upper
+   * route of spruce branches climbs up and runs along at a height, with more
+   * cookies than the ground below. Falling off the upper route only drops
+   * the dog to the ground route.
+   *
+   * - treetops: two steps up, then a row of branches about 300 up
+   * - high: three steps up, then a row about 400 up, with longer gaps
+   */
+  splitRoute(lower: () => void, shape: 'treetops' | 'high' = 'treetops'): void {
+    const x0 = this.x;
+    lower();
+    const x1 = this.x;
+    const route = { x0, x1, branches: [] as Branch[], cookies: [] as Vec2[] };
+    const ledge = (from: number, length: number, height: number) => {
+      const branch = { x0: from, x1: from + length, top: GROUND_TOP + height };
+      this.layout.branches.push(branch);
+      route.branches.push(branch);
+      return branch;
+    };
+    const cookie = (x: number, y: number) => {
+      const c = { x, y };
+      this.layout.cookies.push(c);
+      route.cookies.push(c);
+    };
+    const steps = shape === 'treetops' ? [150, 270] : [150, 260, 370];
+    const rowHeight = shape === 'treetops' ? 300 : 400;
+    const gap = shape === 'treetops' ? 150 : 200;
+    let x = x0 + 150;
+    for (const height of steps) {
+      const step = ledge(x, 220, height);
+      cookie(step.x0 + 110, step.top + WALK);
+      x = step.x1 + 120;
+    }
+    // The row runs on while there is room for a whole branch before the stretch ends.
+    while (x + 300 <= x1 - 100) {
+      const branch = ledge(x, 300, rowHeight);
+      for (const dx of [60, 150, 240]) cookie(branch.x0 + dx, branch.top + WALK);
+      // A cookie over the gap, for a jump from branch to branch.
+      cookie(branch.x1 + gap / 2, branch.top + JUMP - 40);
+      x = branch.x1 + gap;
+    }
+    (this.layout.upperRoutes ??= []).push(route);
   }
 
   checkpoint(): void {
