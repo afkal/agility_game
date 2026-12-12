@@ -153,11 +153,11 @@ const LAST_DOOR = 24;
 /** A gift box under the doors. Opened, it leads to the new game. */
 function giftBox(calendar: Calendar): HTMLElement {
   if (!giftOpen(calendar)) {
-    // No words: a wrapped present tagged with the last door says it waits for Christmas.
+    // No words: a greyed-out present says it is not for opening yet.
     const box = el('div', 'gift gift-closed');
     box.setAttribute('role', 'img');
     box.setAttribute('aria-label', `Joululahja, joka aukeaa luukun ${LAST_DOOR} jälkeen`);
-    box.append(el('span', 'gift-icon', '🎁'), el('span', 'gift-tag', String(LAST_DOOR)));
+    box.append(el('span', 'gift-icon', '🎁'));
     return box;
   }
   const box = el('a', 'gift gift-open');

@@ -57,7 +57,7 @@ Each phase is about one working session at today's pace.
 | 2 | Hazard list, effects and pickups refactor | 1 | Yes, if Phase 1 shows no change |
 | 3 | Course rules, Winter Course shell, own scoring and stars | 1 | Test mode only |
 | 3b | The new game at `/game/`: title, sign-in, dog, courses; gift box under the calendar | 1–2 | Yes: the gift box opens only after door 24 |
-| 3c | Bring a calendar dog and its items into the new game (family beta) | 1 | Yes |
+| 3c | Bring a calendar dog and its items into the new game (family beta) — on hold | 1 | Yes |
 | 4 | Upper and lower route | 1–2 | Test mode only |
 | 5 | Flip | 1 | Test mode only |
 | 6 | Turbo, then magnet and shield | 1–1½ | Test mode only |
@@ -162,9 +162,11 @@ What to add:
 - **Accounts:** for the family beta, the same accounts and PIN codes as the calendar. A player already signed in to the calendar on the phone is signed in to the new game too. Accounts are redone for the store release (anonymous device profile, optional Sign in with Apple or Google).
 - **The dog:** the new game's dog is stored apart from the calendar's dogs, in its own table. It is a miniature schnauzer with a name, a coat colour (black or white first; salt-and-pepper and black-and-silver need markings and come later) and a collar in a colour the player picks. It wears nothing else at first.
 - **Courses:** the Winter Course is the first course. Its results are not saved yet; stars show on the finish screen.
-- **Calendar:** the Winter Course button left the calendar. A gift box under the doors opens once door 24 has a result (in test mode at once) and links to the new game ("Aksaleiri jatkuu!"). Closed, it has no words: a wrapped present with a "24" gift tag.
+- **Calendar:** the Winter Course button left the calendar. A gift box under the doors opens once door 24 has a result (in test mode at once) and links to the new game ("Aksaleiri jatkuu!"). Closed, it is a greyed-out present with no words.
 
-### Phase 3c: Bring a calendar dog along (family beta)
+### Phase 3c: Bring a calendar dog along (family beta) — on hold
+
+- **On hold (2026-12-12):** the user is not sure bringing calendar dogs and items over is a good idea. Not built until decided.
 
 - In the new game, "Bring your dog from the Advent calendar" copies the calendar dog's name, look and won items.
 - The calendar's items become a **Christmas collection** in the new game, kept apart from its own items. The same model can later give a yearly Advent calendar, run as an event inside the new game, its own collection.
