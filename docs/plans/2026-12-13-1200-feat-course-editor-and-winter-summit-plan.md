@@ -1,237 +1,254 @@
 ---
-title: Course Editor and a Vertical Winter Course - Plan
+title: Course Editor and Winter Summit - Plan
 type: feat
 date: 2026-12-13
-topic: course-editor-and-vertical-winter-course
-status: draft for discussion (nothing built yet)
+topic: course-editor-and-winter-summit
+status: plan (nothing built); D3, D4, D6 open
 parent: 2026-12-12-2053-feat-winter-course-and-wider-launch-plan.md
 ---
 
-# Course Editor and a Vertical Winter Course - Plan
+# Course Editor and Winter Summit - Plan
 
 ## Goal Capsule
 
-- **Objective 1, the editor:** an interactive, semi-automatic course editor for Agility Camp. Place obstacles and build segments by hand, test-play a segment at once, let the bot judge it, and combine segments into a course. It answers open decision 6 ("content pipeline") of the parent plan.
-- **Objective 2, the Winter Course redesign:** a truly challenging course whose upper route climbs far above the first screen, so following it to the end takes skill. The ground route stays finishable for everyone.
-- **Hard constraint (unchanged):** calendar doors 1–24 play, score and validate exactly as before. The golden replay test (`web/tools/replays.test.ts`, `web/tools/replays.json`) must pass unchanged after every phase, including each course fingerprint.
-- **Controls (unchanged):** taps and a double jump (triple with the power-up). No hold-to-jump, no new buttons. Every new climbing structure must be playable with taps alone.
+- **Objective 1, the editor:** a development-only tool for making Agility Camp's courses as good as possible. Courses become data built from **pieces** (named design patterns with parameters). A **checking bot** reports what each course asks of the player and what it pays. A **2D visual editor** places and tunes pieces, re-rolls stretches, shows jump arcs and bot results, and lets you play from any point. A **generator** that drafts whole courses comes last. This answers open decision 6 ("content pipeline") of the parent plan.
+- **Objective 2, Winter Summit:** a second, truly challenging course for after Christmas. Its upper routes climb far above the first screen, so following them to the end takes skill, and its ground route stays finishable for everyone. It is built in the editor.
+- **Winter Wonderland** (the current course, renamed in commit `0d69740`) ships for Christmas as it is, possibly polished. Nothing in this plan is needed before 24 December, and nothing in it may change how Winter Wonderland plays.
+- **Hard constraint (unchanged):** calendar doors 1–24 play, score and validate exactly as before. The golden replay test (`web/tools/replays.test.ts`, `web/tools/replays.json`) passes unchanged after every phase, course fingerprints included.
+- **Controls (unchanged):** taps and a double jump (a triple jump with the power-up). There is no hold-to-jump and there are no new buttons. Every new climbing structure works with taps alone.
+- **Not in scope:** a player-facing editor, sharing courses, and scoring or currency changes. The bot scores through the game's own functions (`shared/coursePoints.ts` for the new game, `shared/score.ts` for the calendar).
 
-## What Exists Today (and what it means for this plan)
+## Decisions
+
+| # | Decision | Status |
+|---|---|---|
+| D1 | Who uses the editor | **Decided:** a development tool only, like the outfit studio. |
+| D2 | Replace or add | **Decided:** add. Winter Wonderland stays as the easier course; Winter Summit is a second course, built after Christmas. |
+| D3 | How hard is "truly challenging" | **Open.** Proposal: on the Summit's last climb, a skilled adult gets to the top in about one try in five (the *summit* band in 4.4). Should the children reach the first crown? |
+| D4 | Which climbing structures | **Open.** Spring branch first (recommended). Choose the others from 4.3. |
+| D5 | Stars | **Void.** Stars were dropped in `0d69740`. A course shows the player's **record**: points = treats × 10 + trick points + 50 per heart left. Each run's **biscuits** add to a balance for a shop to come. If stars ever return, their thresholds come from the bot's best-route figures. |
+| D6 | Invincible test mode for the family | **Open.** It is an editor tool for now. Should it also become a practice mode in the game? |
+
+## What Exists Today
+
+Code on the feature branch (`feat/2026-11-26-1019-…`):
 
 | Piece | Where | What it gives us |
 |---|---|---|
-| Layout as data | `web/shared/course.ts` (`CourseLayout`) | A course is already plain data: lists of ground runs, branches, tables, cookies, power-ups, `upperRoutes`. Anything that produces a `CourseLayout` can be played. |
-| Course builder | `web/shared/builder.ts` (`Builder`, 951 lines) | Code that lays obstacles out left to right from a cursor `x`, with cookie shapes and seeded randomness. Good "macros" (gift mountain, dog walk, `splitRoute`), but output only, no way back from layout to code. |
-| Winter Course | `web/shared/levels/winter.ts` | ~60 builder calls, speed `doorSpeed(20)` = 257 px/s, three `splitRoute`s whose upper routes top out at 300–400 px above the snow. |
-| Bot | `web/tools/bot.ts` | `survivalRun` plays a whole course on the real rules, tapping only when needed; `play` runs a tap plan from a cloned state. Pure TS, no Phaser, so it also runs in a browser Worker. |
-| Reach check | `web/tools/cookie-reach.ts` | Climbing search: from safe landings, tries tap plans up to six landings deep. The seed of a route solver. |
-| Course tests | `web/tools/winter.test.ts` | Lower route finishes (`lowerRoute`), upper routes richer, power-ups picked, triple-jump-only sky treats. |
-| Studio | `web/tools/studio-plugin.ts` + `web/src/studio/` at `/asustestudio` | The pattern to copy: dev-server-only page (lazy import in `main.ts` behind `import.meta.env.DEV`) and a Vite plugin endpoint that writes a source file. Never in the build or on the game server. |
-| Play scene | `web/src/game/PlayScene.ts`, `startGame.ts` | `startGame(host, { level })` plays any `Level` object. The camera already rises a little (`render()`: `targetY = max(0, min(bottomY, dogTop - HEADROOM))`), but it is clamped at the top of an 800-high world: nothing above about 700 px over the snow can be shown. |
+| Layout as data | `web/shared/course.ts` (`CourseLayout`) | A course is already plain data: lists of ground runs, branches, tables, cookies, power-ups and `upperRoutes`. Anything that produces a `CourseLayout` can be played. |
+| Builder | `web/shared/builder.ts` | Lays obstacles out left to right from a cursor `x`, with cookie shapes and **one seeded random stream shared by all calls** (`random`, plus `variety` for the varied cookie shapes). It only produces layouts; nothing turns a layout back into builder calls. |
+| Winter Wonderland | `web/shared/levels/winter.ts` | About 60 builder calls at `doorSpeed(20)` = 257 px/s. Three `splitRoute`s whose upper routes top out 300–400 px above the snow. Four power-ups. `ownPoints: true`. |
+| Bot | `web/tools/bot.ts` | `survivalRun` plays a whole course on the real rules, tapping only when it has to. `play` runs a tap plan from a cloned state. Pure TypeScript with no Phaser, so it also runs in a browser Worker. |
+| Reach check | `web/tools/cookie-reach.ts` | A climbing search that tries tap plans from safe landings, up to six landings deep. It takes **6–11 minutes** on Winter Wonderland. |
+| Course tests | `web/tools/winter.test.ts` | The lower route finishes, upper routes pay more, power-ups get picked up, and the sky treats need a triple jump. |
+| Studio pattern | `web/tools/studio-plugin.ts`, `web/src/studio/`, `/asustestudio` | A dev-server-only page (lazy import in `main.ts` behind `import.meta.env.DEV`), plus a Vite plugin endpoint that writes a source file. Neither is in the build or on the game server. |
+| Play scene | `web/src/game/PlayScene.ts`, `startGame.ts` | `startGame(host, { level })` plays any `Level` object. The camera rises a little (`targetY = max(0, min(bottomY, dogTop - HEADROOM))`), but it is clamped at the top of an 800-high world, so nothing more than about 700 px above the snow can be shown. |
+| Scoring | `web/shared/coursePoints.ts`, `web/shared/score.ts` | The game's own points functions, which the bot calls. |
 
-Jump figures used below (from the task brief and constants): gravity 1800, jump 800, air jump 650; a double jump peaks about 351 px above the takeoff surface, a triple about 463. At 257 px/s a double jump that lands on a ledge level with the peak covers roughly 250–350 px of course. The view shows at least 560 px of height (`MIN_VIEW_HEIGHT`), at most 800.
+Jump figures (from the constants): gravity 1800, jump 800, air jump 650. A double jump peaks about 351 px above the surface the dog jumped from; a triple jump about 463. At 257 px/s, a double jump onto a ledge near its peak covers about 250–350 px of course. The view always shows at least 560 px of height (`MIN_VIEW_HEIGHT`) and at most 800.
 
-## Part 1: The Course Editor
+### Corrections to the user's spec, after reading the code
 
-### 1.1 Where it runs
+- **"Checks take seconds, not minutes"** cannot hold for an exhaustive search of a whole course: `check:cookies` already takes 6–11 minutes on Winter Wonderland. The bot therefore checks **one piece at a time** from a few entry states, caches the results, and joins the routes at the end. It has a **quick mode** (seconds, for the editor and the tests) and a **full mode** (minutes, run before a release). See Part 2.
+- **"The bot tries power-up use":** power-ups are picked up automatically by running into them, so using one is just a choice of route. The bot handles it as a route through the course, not as a separate action.
+- **"Exact theoretical maximum":** an exact maximum needs every combination of routes. Adding up each piece's best haul along the best route between pieces is accurate enough, and that is what the report gives.
+- **"A horizontal timeline":** the editor view must be **2D**, because Winter Summit's routes climb several screens high.
+- **"The bot checks the calendar as a regression":** the golden replays already check the calendar more strictly, tap by tap. A bot run on the doors can be added as an extra, but nothing else depends on it.
+- **"Convert the current course identically":** the builder draws from one random stream shared by the whole course, so a piece cannot have a seed of its own without moving the cookies of every piece after it. Converted courses therefore keep the shared stream (`seedMode: 'course'`), and new courses get one seed per piece (`seedMode: 'piece'`), which is what makes a local re-roll possible (1.3).
 
-**Recommendation: a development-only page, `/ratastudio`, on the laptop's dev server**, built exactly like the outfit studio:
+## Part 1: Courses as Data, Made of Pieces
 
-- `web/src/main.ts`: a second `import.meta.env.DEV` branch lazily imports `web/src/editor/editor.ts`. The production build drops it; the game server never serves it.
-- `web/tools/course-editor-plugin.ts`: a Vite plugin (`apply: 'serve'`) with endpoints to list, read and write segment and course files, modelled on `studio-plugin.ts` (validate the body with a type guard, write a stable, pretty file, return `{saved:true}`).
-- Desktop first (mouse, keyboard shortcuts, wheel zoom). A phone or tablet can open the same page over the LAN for test play, because test play uses the real touch controls.
+### 1.1 Files
 
-Why not in the shipped game now: a player-facing editor needs moderation, saving to the server, and a phone-friendly UI. That is a later product decision (see *Open decisions*, D1), and the data format below keeps that door open.
+- `web/shared/courses/<id>.json`: one course. It sets speed, look, rules, `seedMode` and an ordered list of pieces.
+- `web/shared/pieces/`: the **pattern library**. It is code: each pattern is a function from parameters and a seed to layout items, and most patterns wrap existing builder methods.
+- `web/shared/courseData.ts`: the types, a strict validator, `buildCourse(def)` → `CourseLayout`, and `levelFromCourse(def)` → an ordinary `Level` for the registry.
 
-### 1.2 How segments are saved: data, not code
+Courses are stored as data rather than generated TypeScript because the editor must read back what it wrote, because diffs of moved objects stay readable, and because the bot and the tests can load any course by name. Patterns stay code because they are logic, not placement.
 
-**Recommendation: segments and courses are JSON data files in the repo; the builder stays as the code library of "macros".**
-
-- `web/shared/segments/<id>.json`: one segment each.
-- `web/shared/courses/<id>.json`: an ordered list of segments plus course settings.
-- `web/shared/segment.ts`: the types, a strict validator, and `placeSegment(builder, segment)`.
-
-Why data and not generated TypeScript: the editor must read what it wrote (code cannot be parsed back reliably), diffs of moved obstacles stay readable, the bot and tests can load any file by name, and the same files could later be sent from the server (player courses, new worlds) without a new app release. Code remains for things that are logic, not placement: the builder's macros, the physics, the rules.
-
-Segment format (first version):
+### 1.2 A piece = pattern + parameters + overrides
 
 ```ts
-interface SegmentDef {
-  id: string;            // file name, e.g. 'great-spruce'
-  name: string;          // shown in the editor
-  version: 1;
-  length: number;        // px of course the segment takes, from its own x = 0
-  world: 'winter';       // later 'indoors', 'factory', 'beach'
-  /** What the author claims; the checks compare it with what the bot measures. */
-  intent?: { upperSkill?: 'easy' | 'medium' | 'hard' | 'summit'; notes?: string };
-  items: SegmentItem[];  // positions relative to the segment's start and the snow (y = 0 is GROUND_TOP)
+interface PieceDef {
+  id: string;                 // stable within the course, e.g. 'spruce-climb-1'
+  pattern: PatternName;       // 'routeSplit' | 'turboLaunch' | 'flipTower' | 'tripleTower'
+                              // | 'obstacleStraight' | 'rest' | 'checkpoint' | 'climb' | builder methods ...
+  params: Record<string, number | string | boolean | string[]>;   // checked against the pattern's schema
+  seed?: number;              // for seedMode 'piece'
+  locked?: boolean;           // re-roll leaves it alone
+  overrides?: {
+    move?: Record<ItemId, { dx: number; dy: number }>;   // drag a single bone, ledge, obstacle or power-up
+    remove?: ItemId[];
+    add?: LayoutItem[];       // hand-placed extras, in piece-local coordinates
+  };
 }
-
-type SegmentItem =
-  // Primitives: one-to-one with CourseLayout entries.
-  | { kind: 'ground'; x0: number; x1: number }           // ground runs; gaps are what is left out
-  | { kind: 'branch'; x0: number; x1: number; y: number; route?: 'upper' }
-  | { kind: 'table'; x0: number; x1: number; y: number; look?: 'house' | 'chimney' }
-  | { kind: 'hurdle' | 'ring' | 'seesaw' | 'checkpoint'; x: number }
-  | { kind: 'snowman'; x: number; y?: number }
-  | { kind: 'cookie'; x: number; y: number; route?: 'upper' }
-  | { kind: 'powerUp'; x: number; y: number; effect: EffectKind }
-  | { kind: 'ice' | 'gust'; x0: number; x1: number }
-  // ... one entry per CourseLayout list, plus the new climbing structures of 2.3.
-  // Macros: a builder method run at x with its arguments, kept as one unit.
-  | { kind: 'macro'; x: number; call: 'giftMountain' | 'dogWalk' | 'weave' | 'snowPile' | ...; args?: unknown[] };
 ```
 
-- `placeSegment` offsets every item by the builder cursor `b.x`, pushes it into the right `CourseLayout` list, and groups `route: 'upper'` items into one `UpperRoute` spanning the segment, so `lowerRoute()` and all existing checks keep working.
-- Macros run the existing builder method with the cursor moved to `x`; their output is still checked by the same validator rules (no overlap with the next item, ground under checkpoints).
-- Courses can mix code and data: `winter.ts` may keep its code and call `b.segment(SEGMENTS['great-spruce'])` in the middle. That lets the redesign move one stretch at a time.
-- Course file: `{ id, name, speed, mood, rules, stars, segments: [{ segment: 'forest-edge' }, { segment: 'great-spruce', mirror?: false }, ...] }`. The registry gets a `levelFromCourse(def)` that returns an ordinary `Level`.
+- **The pattern** makes a piece re-rollable and lets the generator reason about it. **The overrides** carry fine tuning by hand.
+- Every item a pattern makes has a **stable id** (`<piece>/<role>#n`, for example `spruce-climb-1/ledge#3`), so an override survives a re-roll whenever the pattern still makes that item. When it no longer does, the editor marks the override as stale and does not drop it silently.
+- **Pattern metadata** (in code, next to the pattern): its parameter schema with ranges, a difficulty level from 1 to 5 (or a function of the parameters), the mechanics it `introduces` and `requires` (for example `turbo`, `tripleJump`, `flip`, `spring`), whether it has an upper route, and its entry and exit (ground or a height, and any running effect).
+- The first patterns come from what Winter Wonderland already uses (every builder method), plus the spec's named patterns: **route split**, **turbo launch** (turbo picked up high, then a long jump to a bonus island), **flip tower**, **triple-jump tower** (treats only a triple jump reaches), **obstacle straight**, **rest and checkpoint**. The climbing structures of 4.3 add **climb** patterns later.
 
-Calendar safety: doors never call `segment()` and their layouts contain none of the new optional fields, so their fingerprints and replays cannot change. A test asserts that `JSON.stringify(levelForDay(d).build())` has no new keys for every door.
+### 1.3 Randomness and re-roll
 
-### 1.3 The editor screen
+- `seedMode: 'course'`: one builder with the course seed, with pieces placed in order, exactly as `winter.ts` does today. This is required for an identical conversion. Re-rolling a piece here changes the pieces after it, so the editor offers it only after you switch the course to `'piece'` mode, which it warns will move cookies.
+- `seedMode: 'piece'`: each piece builds from its own seed, so a re-roll changes only that piece. The pieces after it shift sideways if its length changes and are otherwise untouched. This is the mode for Winter Summit and every new course.
+
+### 1.4 Converting Winter Wonderland
+
+`courses/winter-wonderland.json` reproduces `winterCourse()` exactly, and a test proves it: `buildCourse(json)` deep-equals `winterCourse()`, and the golden replay fingerprint is the same. Only then does the registry switch to the JSON. Because the conversion is identical, it is safe at any time, but it is not needed for 24 December and can wait until after.
+
+Calendar safety: doors never go through `buildCourse`, and their layouts gain none of the new optional fields. A test asserts that every door's `build()` has no new keys.
+
+## Part 2: The Checking Bot (`npm run check:level <id>`)
+
+The most important part: the editor shows its findings, the tests enforce them, and the generator relies on them.
+
+### 2.1 How it searches
+
+- **One piece at a time.** Every piece is searched from a small set of **entry states**: on the ground at the piece's start at course speed, plus the exit states that earlier pieces can actually produce (on a ledge at a given height, with a power-up running and a given amount of it left). The search is a discrete time-step search over tap plans (single, double, and triple with the power-up) with pruning: landings are keyed by ledge and x bucket and only the best few kept, as `cookie-reach.ts` does, but per piece and to any depth within the piece.
+- **Cache** keyed by a hash of the piece's built items, its entry state, the course speed and rules, and a rules version. Editing one piece re-checks only that piece and whatever its new exits reach.
+- **Joining routes:** pieces become a graph of exit states, and the best and easiest routes through the course are paths through that graph.
+- **Quick mode** (target: under about 10 s for a whole course, cached far less): fewer entry states, coarser timing steps and a capped depth. It runs in the editor (in a Worker) and in `vitest`.
+- **Full mode** (minutes): every entry state and full timing resolution. It runs before a release and as `npm run check:level -- --full <id>`.
+- `cookie-reach.ts` becomes a thin wrapper over the same code, so there is only one search.
+
+### 2.2 What it reports
+
+1. **Finishable on the easiest route with no power-ups**, without losing a heart. This is required, in tests, for every course of the new game.
+2. **Upper and lower route separately:** the best haul (treats, trick points) and the difficulty of each.
+3. **Unreachable treats and power-ups**, with their positions.
+4. **Difficulty profile along the course:** for every jump on the best route, the timing window, meaning the widest run of tap frames that work, in milliseconds, for the first tap and the air tap. A 2-frame window is 33 ms (very hard); 8 frames is 133 ms (comfortable). Narrow and steep jumps are flagged.
+5. **Success estimate** per upper route: a player model follows the bot's best line, with every tap shifted by a random timing error of σ = 35 ms ("skilled") or 70 ms ("child"), and reports the share of 500 runs that reach the route's end. This number decides a route's band (4.4).
+6. **Maximum points** through `coursePoints`: each piece's best haul along the best route, with flips counted at the game's trick points and full hearts.
+
+The output is a text report for the CLI and JSON for the editor. `web/tools/courses.test.ts` runs the quick mode on every course of the new game: finishable, no unreachable treats unless the course allows them, and every upper route inside the band its piece claims.
+
+## Part 3: The Visual Editor (`/ratastudio`, dev server only)
+
+### 3.1 Where it runs and how it saves
+
+- `web/src/main.ts` gets a second `import.meta.env.DEV` branch that lazily imports `web/src/editor/editor.ts`. The build drops it.
+- `web/tools/course-editor-plugin.ts` is a Vite plugin (`apply: 'serve'`) that lists, reads and writes `courses/*.json`. Like `studio-plugin.ts`, it validates with a type guard, writes stable, pretty JSON, and answers `{saved:true}`.
+- It is desktop-first (mouse, keyboard shortcuts, wheel zoom). A phone on the LAN can open the same dev server to test-play with real touch.
+
+### 3.2 The screen
 
 ```
 +----------------------------------------------------------------------------------+
-| Segment: great-spruce  [Save] [Undo] [Redo]   Course: winter-v2 [Compose]          |
+| Course: winter-summit  [Save] [Undo] [Redo]  seedMode: piece   [Check quick|full]   |
 +-----------+----------------------------------------------------------+-----------+
-| Palette   |                                                          | Properties|
-|  ground   |   world view: pan (drag), zoom (wheel), grid snap 10 px  |  x0  1240 |
-|  gap      |   - drawn with the game's own art functions              |  x1  1480 |
-|  branch   |   - reach envelope from the selected ledge (ghost arcs)  |  y    620 |
-|  table    |   - bot path and failure marks after a check             |  route ☑  |
-|  cookie   |   - height rulers: 1st, 2nd, 3rd screen above the snow   |           |
-|  spring   |                                                          | Checks    |
-|  ...      |                                                          |  ground ✔ |
-|  macros ▸ |                                                          |  upper  ✔ |
-|           |                                                          |  skill 0.42|
+| Pieces    |   2D world view: pan, zoom, 10 px grid                    | Piece     |
+|  routeSplit|   - drawn with the game's own art                         |  climb    |
+|  climb    |   - height rulers: 1st, 2nd, 3rd screen above the snow    |  seed 812 |
+|  turboLaun.|   - jump arcs from the chosen point                       |  steps 6  |
+|  flipTower|   - bot routes; unreachable treats in red                 |  rise 280 |
+|  rest     |   - piece outlines, lock icons, stale overrides           |  [Re-roll]|
+|  ...      |                                                          |  [Lock]   |
+|           |                                                          | Lint      |
+|           |  ~~~~~~~~~~ difficulty profile strip ~~~~~~~~~~           |  ⚠ 2      |
 +-----------+----------------------------------------------------------+-----------+
-| [▶ Play from start] [▶ Play from cursor] [Invincible ☐] [Speed 1× / 0.5×] [Run checks]|
+| [▶ Play from here] [Invincible ☐] [Speed 1× / 0.5×]   max 4 210 pts | ground ✔ upper: hard 41 % |
 +----------------------------------------------------------------------------------+
 ```
 
-- **Rendering:** a Phaser scene that draws a `CourseLayout` with the same `art.ts` functions as `PlayScene`, but with a free camera. Easiest path: split `PlayScene`'s static course drawing into a function both scenes call, so the editor never drifts from the game's look.
-- **Editing:** click a palette item, click to place; drag to move; handles to stretch `x0/x1`; Delete; arrow keys nudge; Ctrl+D duplicates; multi-select with a box and move as a group; undo/redo of the item list. Every edit re-builds the layout from the segment (cheap: it is a few hundred items).
-- **Semi-automatic aids** (the part that makes courses more inventive *and* honest):
-  - **Reach envelope.** With a ledge or the snow under the cursor selected, draw the area a single, double and (dashed) triple jump can land on at the course speed, computed by the real physics (`play` from a synthetic state standing there with every tap timing). Placing the next branch inside the envelope is by construction reachable; placing it near its edge is by construction hard.
-  - **Snap to reach.** Optional: a placed ledge snaps to the envelope's boundary minus a margin the author chooses ("tight", "fair", "easy").
-  - **Treat suggestions.** For the selected jump arc, suggest cookie spots along the arc, using the builder's existing `SHAPES` table.
-  - **Generate variants (later, Phase E8).** From a template ("staircase of N ledges rising H"), propose a few random variants, run the checks on each in a Worker, keep those inside the requested skill band, and let the author pick one to edit further.
+- **Drawing:** a Phaser scene draws the `CourseLayout` with the same `art.ts` functions as `PlayScene`, but with a free 2D camera. `PlayScene`'s static course drawing becomes a function that both scenes call, so the editor always matches the game.
+- **Jump arcs:** from any chosen point (on the snow, a ledge, or a moment in the air), the editor draws the area a single, double and triple jump can reach, and the same with turbo running, all computed with the real physics at the course speed. A ledge inside the area can be reached; one near its edge is hard by construction.
+- **Bot overlay:** the best and easiest routes as lines, unreachable treats and power-ups in red, the difficulty profile as a strip under the view (it follows the horizontal pan), and each upper route's band and success estimate.
+- **Editing:** add, remove and reorder pieces; tune parameters in the properties panel; drag single objects (each drag becomes an override); multi-select; undo and redo.
+- **Re-roll and lock:** re-roll the selected piece, or every unlocked piece in a selected stretch, with new seeds. Locked pieces stay. Re-rolls can be filtered: "keep only results whose upper route is *hard*" asks the quick bot to try a few seeds in the Worker and offers the first ones that pass.
+- **Play from here:** builds a throwaway `Level` and runs the real `startGame` in an overlay, starting at the cursor as if from a checkpoint (the same respawn path in `game.ts`, `scrollWithHomeAt`). Options: **invincible** (hearts do not drop, so a long climb can be tried to the top), and **slow motion 0.5×**. Back in the editor, the run's path is drawn over the course.
+- **Lint** (the generator's rules, as warnings first, 3.3).
 
-### 1.4 Test play
+### 3.3 Lint now, generator later
 
-- **Play from start / from cursor:** the editor builds a throwaway `Level` (`{ day: 900, name, speed, build: () => layout, rules }`) and calls the existing `startGame` in an overlay. "From cursor" starts as if from a checkpoint at the cursor x (the same code path as a checkpoint respawn in `game.ts`, `scrollWithHomeAt`), with a 600 px run-up of flat ground added in front of a lone segment.
-- **Invincible** (editor only): hearts do not drop, so a long climb can be tried to the top on the first go. **Slow motion 0.5×** for learning a hard line.
-- **Back to the editor** with the same view and the run's path drawn as a line, so "I fell off here" is visible. Esc or the pause screen's exit returns.
-- Test play is the real game: same `PlayScene`, same touch input on a phone opened over the LAN.
+The spec's generator rules become **lint checks** in the editor and the CLI report, so they shape hand-made courses before any generator exists:
 
-### 1.5 Bot checks, in the editor and in CI
+- Difficulty rises in waves, and an intense stretch is followed by a rest or a checkpoint.
+- A mechanic first appears alone and safe (its `introduces` piece); it is combined with others only later (pieces that `require` it).
+- A reward is visible before it can be reached, for example golden treats high up shown before the turbo.
+- The two routes have different profiles: the upper route is risky and pays well; the lower route is safe.
+- A checkpoint stands on solid ground, nothing overlaps, and the camera can show each ledge before the jump to it (4.1).
 
-All checks are pure TS (`web/tools/…`), run in a Web Worker inside the editor and in `vitest` for every saved segment and course:
+The **generator** (last phase) assembles a draft course from pieces using the same rules, a seed and a length. It sends every draft through the quick bot and re-rolls the ones that fail. The draft then opens in the editor to be worked on; it is never a finished course.
 
-1. **Ground route finishes:** `survivalRun` on `lowerRoute(layout)`, no heart lost (exists).
-2. **Treats reachable:** `cookie-reach`'s search, factored into `web/tools/reach.ts` so both the CLI and the editor use it.
-3. **Upper route solvable:** a new **route solver** (`web/tools/route.ts`) that generalises `canReach`'s climbing search: a search over *landings* (dog standing on a ledge, keyed by ledge and x bucket) from the route's start to its last ledge, with single, double and triple tap plans. It returns the chain of landings and, for each hop, every tap timing that works.
-4. **Skill figures** (see 2.4) for the upper route, shown on the editor and compared with the segment's `intent`.
-5. **Course shape rules:** ground under each checkpoint, nothing overlapping, the view never asked to show more than it can (a ledge reached from below must be visible before the jump; see 2.1).
+## Part 4: Tall Courses (for Winter Summit)
 
-`web/tools/segments.test.ts` loads every `segments/*.json` and `courses/*.json` and runs checks 1–5; a red test blocks a merge just as the Winter Course tests do today. A CLI `npm run check:course -- <id>` prints the same report.
+### 4.1 Camera
 
-## Part 2: Vertical Courses
+- A **course rule `rules.tall`** turns on the new camera. Calendar doors and Winter Wonderland keep today's camera. The camera only affects drawing, so the replays are safe either way, but the old courses should also look exactly as before.
+- With `tall`, there is **no top clamp**; the bottom clamp stays, so the view never shows below the snow.
+- **Dead-zone follow:** while the dog stands on a ledge, its feet stay about 70 % of the way down the view. That keeps at least about 390 px above it in sight on the smallest view (560 px), more than a double jump's 351. While rising, the camera leads upward a little; while falling, it follows faster (rate about 10 instead of 6), so a long fall never takes the dog off screen.
+- **Look-ahead:** if the next upper-route ledge is above the top of the view, the camera aims higher so the ledge shows before the jump. A lint rule fails any spot where this cannot work on the smallest view.
+- **Sky above the hills:** parallax layers that live higher up (a star field, aurora bands, the crowns of giant spruces) so height reads as height. Snowfall, cheers and confetti need a check against `scrollY`, not a rewrite.
+- **Height cue:** an altitude marker at the screen's edge while the dog is above the first screen, and a faint line where the snow is.
 
-### 2.1 Camera
+### 4.2 Falling from high up
 
-Today the camera eases toward the dog's top but is clamped at `scrollY >= 0`, the top of an 800-high world. For tall courses:
+- A fall drops the dog to whatever is below it, a lower ledge or the ground route. The fall itself costs no heart, as with today's upper routes.
+- Long falls are where flips happen (100 trick points each), so tall courses make room for big flip chains, and a summit descent is designed for them.
+- **Safety nets** (ledges partway down that catch a fall) keep medium climbs forgiving; the summit stretch has none.
+- The ground under a tall route has no gaps that a falling dog could drop into without seeing them (a lint rule).
 
-- **Course rule `rules.tall: true`** turns on the new camera; calendar doors and the current camera path stay as they are (the camera is drawing only, so replays are unaffected either way, but the calendar should also *look* the same).
-- **No top clamp** when `tall`; the bottom clamp stays (never show below the snow).
-- **Dead-zone follow:** while the dog stands on a ledge, keep its feet at about 70 % down the view, so at least ~390 px above it are visible on the smallest view (560 px), more than a double jump's 351. While rising, the camera leads upward a little; while falling, it follows faster (rate ~10 instead of 6) so a long fall never leaves the dog off screen.
-- **Look-ahead for the next ledge:** if the next upper-route ledge ahead is higher than the view's top, bias the target up so it appears before the dog must jump. The shape-rule check (1.5, item 5) fails a segment where this is impossible on the smallest view.
-- **Sky above the hills:** the background colour already fills empty sky; add parallax layers that live higher up (star field, aurora bands, the crowns of giant spruces) so height reads as height. Snowfall, cheers and confetti already offset by `scrollY` and need a check, not a rewrite.
-- **Height cue:** a thin altitude marker at the screen's edge while above the first screen (1, 2, 3 notches), and a faint line where the snow is, so the player always knows how far a miss drops them.
+### 4.3 New structures to climb (tap-only, D4)
 
-### 2.2 Falling from high up
-
-- Falling off the upper route drops the dog to whatever is below: a lower ledge, or the ground route. No heart is lost for the fall itself (the parent plan's rule "falling off the upper route only drops the dog to the ground route" stays).
-- Long falls are where flips happen today (100 points per flip on a long double-jump fall). Tall courses give spectacular flip chains for free; the summit descent should be designed for them.
-- **Safety nets** are a design tool: a mid-height ledge that catches a fall keeps a medium climb forgiving; the summit stretch deliberately has none.
-- Ground under a tall route must have no gaps the dog could fall into from above without seeing them (shape rule).
-
-### 2.3 New structures to climb (tap-only)
-
-Each is an optional `CourseLayout` list (absent on calendar doors), with solids, art, sound, bot support and an editor palette entry. Proposed in order of value; the user picks which (D4).
+Each one is an optional `CourseLayout` list that calendar doors never have, with its solids, art, sound, bot support, editor palette entry and pattern metadata (it `introduces` its own mechanic).
 
 | Structure | How it plays | Skill it asks | Notes |
 |---|---|---|---|
-| **Spring branch / bouncy gift** | Landing on it bounces the dog up by itself (~1.4× a jump); a tap right on the bounce adds a big boost (~520 px). | Timing a tap to a landing. | Deterministic, easy to solve. The single best "go up fast" piece. |
-| **Crumbling branch** (snow-laden) | Drops ~0.4 s after the dog lands (shakes first). Respawns when the dog is past or after a checkpoint. | Keep moving; no resting. | State: a timer per branch, reset like snowballs on respawn. |
-| **Moving branch** (lift) | Rides up/down or back/forth on a fixed period. | Reading and waiting for the right moment, which an auto-runner normally never asks. | Needs a course clock in `GameState`; positions are a pure function of it, so replays stay deterministic. |
-| **Updraft** (warm chimney smoke / aurora wind) | A vertical column where gravity is reduced (like `gusts`, but up). Double jumps inside it go very high. | Entering the column at the right height and time. | Reuses the gust pattern in `effects`/`player`. |
-| **Icy ledge** | A branch with the existing ice behaviour: the dog slides and jumps carry less. | Jump early. | Almost free: ice already exists on the ground. |
-| **Icicle ceiling** | Icicles hanging under a ledge; a double jump that hits them knocks the dog down. | Choosing single vs double. | Reuses icicles and eaves. |
+| **Spring branch / bouncy gift** (recommended first) | Landing bounces the dog up by itself (about 1.4× a jump); a tap right on the bounce adds a big boost (about 520 px). | Timing a tap to a landing. | Deterministic and easy for the bot. The best piece for going up fast. |
+| Crumbling branch | Drops about 0.4 s after the dog lands, shaking first. It comes back on respawn. | Keep moving; no resting. | A timer per branch, reset like snowballs. |
+| Moving branch | Rides up and down, or back and forth, on a fixed period. | Waiting for the right moment, which an auto-runner rarely asks. | Needs a course clock in `GameState`; positions are a pure function of it, so play stays deterministic. |
+| Updraft | A column with lower gravity (like `gusts`, but upward). | Entering it at the right height. | Reuses the gust pattern. |
+| Icy ledge | A branch with the existing ice behaviour. | Jumping early. | Ice already exists on the ground. |
+| Icicle ceiling | Icicles under a ledge; a double jump into them knocks the dog down. | Choosing a single or a double jump. | Reuses icicles and eaves. |
 
-Deliberately left out: wall jumps (they need a second meaning for a tap near a wall, which is a control change) and climbing backwards (the course auto-scrolls; every climb goes up *and* forward).
+Left out on purpose: wall jumps (a tap near a wall would need a second meaning, which is a control change) and climbing backwards (the course auto-scrolls, so every climb goes up *and* forward).
 
-### 2.4 Measuring "skill needed"
+### 4.4 Skill bands (for D3)
 
-The route solver (1.5) gives, for every hop of the upper route, the set of tap timings that land the next ledge. From it:
+A piece declares the band of its upper route; the bot's success estimate (2.2, item 5) has to land in that band:
 
-- **Window per hop:** the widest run of consecutive working frames, for the first tap and for the air tap, in milliseconds. A 2-frame window is 33 ms (very hard), 8 frames is 133 ms (comfortable).
-- **Chain length:** the number of hops between rests (a rest is a ledge or spring that resets timing, or a safety net that catches a miss).
-- **Success estimate:** a Monte Carlo "player model" that follows the solver's best line with each tap shifted by random timing error, σ = 35 ms ("skilled") and σ = 70 ms ("child"). It reports the share of 500 runs that reach the route's last ledge. This one number is what the editor shows big, and what the tests hold within the band the segment claims:
-
-| Band | Skilled player reaches the end | Child reaches the end |
+| Band | Skilled (σ 35 ms) reaches the end | Child (σ 70 ms) reaches the end |
 |---|---|---|
 | easy | > 90 % | > 70 % |
 | medium | 60–90 % | 20–60 % |
 | hard | 30–60 % | < 20 % |
 | summit | 10–35 % | ~0 % |
 
-The bands are a starting proposal, to be tuned against the family's real attempts (D3). The ground route is always checked as "child > 90 %".
+The ground route is always held to "child > 90 %". The bands are a first guess, to be tuned against the family's real attempts.
 
-## Part 3: The New Winter Course
+## Part 5: Winter Summit (after Christmas)
 
-A proposal to shape in the editor, not a final layout. Length about 3½ minutes at 257 px/s (~55,000 px), in three acts with checkpoints between them. Every act has an honest ground route with its own obstacles; the vertical routes are where the treats, the flips and the bragging rights are.
+This is a proposal to shape in the editor, not a final layout. It is about 3½ minutes at around Winter Wonderland's speed (about 55,000 px), in three acts with checkpoints between them. Every act has an honest ground route. The vertical routes hold the treats, the flips and the bragging rights.
 
-**Act 1 – Forest Edge (≈ 60 s, teaches).** Familiar calendar obstacles on the ground. A low treetops route (≤ 300 px, today's height) as the first split. Then the first **spring branch** over safe ground with a treat arc above it: the player learns the bounce where a miss costs nothing. A short **medium** climb to the top of the first screen (~600 px) ending in a long flip-friendly drop.
+- **Act 1, Forest Edge (about 60 s, teaches; easy to medium).** Familiar obstacles, then a low treetops split (300 px or less). Then the first **spring branch**, over safe ground, with a treat arc above it, so the player learns the bounce where a miss costs nothing. Then a short climb to the top of the first screen (about 600 px) and a long, flip-friendly drop.
+- **Act 2, The Great Spruce (about 70 s; hard).** A split at a giant spruce. The upper route climbs to about **1,300 px** (the second screen) with springs, a crumbling stretch and an icy ledge, if D4 includes them. Two **safety nets**, at about 450 and 900 px, mean a miss costs treats but not the run. A treat ring waits at the crown, and the descent is built for a flip chain. Down on the ground: snowballs, ice, the weave, and the elf with a shield before it.
+- **Act 3, Aurora Ladder (about 70 s; summit).** A **triple jump** at the foot of the climb (8 s, about 2,050 px of course), then updrafts and moving branches up to about **2,200 px** (more than three screens). A second triple jump waits *on* the route at about 1,300 px, so only a player still up there gets it, and that is what carries them to the top. The last third has no safety nets. At the summit: a **golden treat** worth many biscuits, and a bell. Then the longest fall of the game, down to the finish stretch.
 
-**Act 2 – The Great Spruce (≈ 70 s, the first real climb, band *hard*).** A split at a giant spruce trunk. The upper route climbs branch by branch to about **1,300 px** (second screen): springs, one **crumbling** stretch, an **icy ledge**. Two **safety nets** at ~450 and ~900 catch misses, so a miss costs treats, not the run. The crown has a treat ring and the act's big reward. The descent is a long drop designed for a flip chain. Ground route below: snowballs, ice patch, weave, the elf's snowball (with the shield power-up before it, as today).
+**Points:** the upper routes are where a record is made, through more treats, flips from high falls, and the golden treat. The bot's maximum points and the gap between the ground route's best and the upper route's best show whether the climb is worth its risk.
 
-**Act 3 – Aurora Ladder (≈ 70 s, band *summit*).** A **triple jump** power-up at the foot (8 s ≈ 2,050 px of course), **updrafts** and **moving branches** climbing to about **2,200 px** (three screens and more). A second triple jump waits *on* the route, at ~1,300 px: only a player still up there gets it, which is what carries them to the top. The last third has no safety nets. At the summit: a **summit treat** (a golden gingerbread star) and a bell that rings over the whole course. Then the longest fall of the game onto the finish stretch.
-
-**Scoring:** the summit treat and the crown rewards are worth enough that the third star needs the upper routes (D2). Treat totals rise accordingly; the treat share for a star is recalculated so a strong ground-route run still gets two stars.
-
-**Checks that define "done":** the ground route finishes for the bot with no heart lost and with every power-up missed (as today); every treat is reachable; Act 2's upper route measures *hard*, Act 3's *summit*; the family has played it and the summit has been reached by at least one person (the real test of "challenging but fair").
+**Done when:** the ground route finishes with no heart lost and with every power-up missed; every treat is reachable; Act 2's upper route measures *hard* and Act 3's *summit*; the family has played it and at least one person has reached the summit.
 
 ## Phases
 
-Each phase is about one working session at today's pace. Every phase ends with the golden replay test unchanged.
+Each phase is about one working session at today's pace. After every phase the tests are green and the golden replays unchanged.
 
 | # | Phase | Delivers | Depends on |
 |---|---|---|---|
-| E1 | **Segment data and `placeSegment`** | `segment.ts` types + validator, `Builder.segment()`, `courses/` + `levelFromCourse`, `segments.test.ts`; one existing Winter stretch moved to JSON and shown to build byte-for-byte the same layout. | – |
-| E2 | **Tall camera** | `rules.tall`, dead-zone follow without top clamp, high sky layers, altitude marker; a hand-written tall test segment to play on the phone. | – |
-| E3 | **Route solver and skill figures** | `tools/route.ts`, `tools/skill.ts`, `reach.ts` factored out of `cookie-reach.ts`; `npm run check:course`; bands asserted in tests. | E1 |
-| E4 | **Editor v1** | `/ratastudio`, plugin endpoints, view/pan/zoom with game art, place/move/stretch/delete, properties, undo, save/load segments. | E1 |
-| E5 | **Test play and checks in the editor** | Play from start / cursor, invincible, slow motion, path overlay; Worker running checks 1–5 with marks on the view; reach envelope. | E2, E3, E4 |
-| E6 | **Climbing structures** | Spring branch first, then the others the user picks (D4), one per sub-phase, each with bot support and a palette entry. | E3 (for checks) |
-| E7 | **Composer and the new Winter Course** | Segment list → course file; build Acts 1–3 in the editor; tune by skill figures and family play. | E5, E6 |
-| E8 | **Semi-generated variants** (optional) | Templates + random parameters, bot-filtered into a skill band, offered as starting points in the editor. | E5 |
+| 1 | **Courses as data** | `courseData.ts` (types, validator, `buildCourse`, `levelFromCourse`); pattern library wrapping the builder methods, with metadata; `seedMode`; Winter Wonderland as `winter-wonderland.json`, proven identical (deep-equal plus the replay fingerprint). | – |
+| 2 | **Checking bot** | Per-piece search with cache, quick and full modes; `npm run check:level <id>`; report items 1–6 scored with `coursePoints`; `courses.test.ts`; `cookie-reach.ts` rebuilt on the same search. | 1 |
+| 3 | **Editor** | `/ratastudio` and plugin; 2D view with the game's art; jump arcs (including turbo); bot overlay and difficulty strip; editing pieces, parameters and single objects (overrides); re-roll with locks; play from here (invincible, slow motion); save; lint. May take two sessions. | 1, 2 |
+| 4 | **Tall camera and climbing structures** | `rules.tall` camera, high sky layers and the height cue; the spring branch, then the structures chosen in D4, each with bot support, a pattern and a palette entry. | 2 (bot support) |
+| 5 | **Winter Summit** | Built in the editor in `seedMode: 'piece'`; tuned by the bot's bands and by family play; added to `CAMP_COURSES` beside Winter Wonderland. | 3, 4 |
+| 6 | **Generator** | Drafts from pieces by the lint rules, a seed and a length, filtered through the quick bot; opens in the editor as a draft. | 3 |
 
-E1, E2 and the spring branch of E6 are independent and could run in parallel sessions; E4 is the largest single phase and may need two sessions.
-
-## Open Decisions (the user's)
-
-- **D1 – Who uses the editor?** Only us on the laptop (recommended for now), or later also players in the app? The data format allows both; a player editor is a separate product decision with moderation and server storage.
-- **D2 – Replace or add?** Redesign the existing Winter Course in place (the saved results of the current one stop being comparable), or keep today's as an easier course and add the vertical one as a second course (for example "Winter Summit")? Recommendation: keep the current one as the easy course and add the new one; the camp screen already lists courses (`CAMP_COURSES`).
-- **D3 – How hard is "truly challenging"?** Who should reach the summit: a skilled adult in about one try out of five (proposed *summit* band), or rarer? Should the children reach Act 2's crown?
-- **D4 – Which climbing structures?** Spring branch is recommended first. Pick the others: crumbling branch, moving branch, updraft, icy ledge, icicle ceiling.
-- **D5 – Stars:** must the third star need the upper routes (proposed), or stay reachable from the ground route?
-- **D6 – Should the editor's "Invincible" test mode also exist for the family** (a practice mode in the game), or stay an editor tool?
+Phase 4's camera part does not depend on 1–3 and could run alongside them in a separate session.
 
 ## Risks
 
-- **Phone view height.** On the smallest view (560 px) a triple jump's 463 px leaves little room to show the target ledge. Mitigation: the look-ahead camera and a shape rule that fails segments the camera cannot show.
-- **Solver cost.** A landing search across a 2,200 px climb with triple jumps may take seconds. Mitigation: search per hop from the previous landing only, cache by ledge, run in a Worker; tests use the same code with a time budget.
-- **Editor scope creep.** The editor is a tool, not a product. E4 stops at what building the new Winter Course needs.
+- **Bot speed.** Even per piece, a triple-jump climb of 2,200 px is a big search. Mitigation: per-hop search from the previous landing, pruning by ledge and x bucket, a cache, and a Worker in the editor; quick mode has a time budget and reports "not fully checked" rather than blocking.
+- **Identical conversion.** The shared random stream and the order of cookie pushes have to be reproduced exactly. Mitigation: the deep-equal test is written first, and the registry switches only when it passes.
+- **Phone view height.** On the smallest view (560 px), a triple jump's 463 px leaves little room to show the target ledge. Mitigation: the look-ahead camera and the lint rule.
+- **Editor scope creep.** The editor is a tool, not a product. Phase 3 stops at what Winter Summit needs.
 - **Determinism of moving parts.** Moving branches and crumbling timers must be pure functions of the game state, reset on respawn, so the bot, the replays and the server validation stay exact.
