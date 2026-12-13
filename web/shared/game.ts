@@ -31,7 +31,6 @@ import {
   SEESAW_TIP_DELAY,
   SEESAW_TIP_TIME,
   COOKIE_RADIUS,
-  JUMP_RELEASE_SHARE,
   POWER_UP_RADIUS,
   DOG_WALK_HEIGHT,
   ELF_BALL_RADIUS,
@@ -116,8 +115,6 @@ export interface GameState {
   effects: Effect[];
   /** Flips and trick points, on courses that have tricks; null elsewhere. */
   tricks: Tricks | null;
-  /** Whether letting go of the tap cuts a jump short. */
-  holdJump: boolean;
   /** Events from the latest update. */
   events: GameEvent[];
 }
@@ -125,15 +122,10 @@ export interface GameState {
 export interface GameInput {
   /** A tap or Space press since the previous update. */
   jump: boolean;
-  /** Whether the finger or Space is still down. Only courses that hold to jump look at it; missing means held. */
-  held?: boolean;
 }
 
-/**
- * A fresh run of the course: three hearts, no cookies, dog at the start.
- * `tricks` switches flips on; `holdJump` makes a short tap jump lower than a held one.
- */
-export function newGame(layout: CourseLayout, speed: number, tricks = false, holdJump = false): GameState {
+/** A fresh run of the course: three hearts, no cookies, dog at the start. `tricks` switches flips on. */
+export function newGame(layout: CourseLayout, speed: number, tricks = false): GameState {
   const startSurface = surfaceAt(layout, layout.startX) ?? GROUND_TOP;
   return {
     layout,
@@ -158,7 +150,6 @@ export function newGame(layout: CourseLayout, speed: number, tricks = false, hol
     phase: 'playing',
     effects: [],
     tricks: tricks ? newTricks() : null,
-    holdJump,
     events: [],
   };
 }
@@ -178,7 +169,7 @@ export function advance(state: GameState, input: GameInput, frameDt: number): vo
   let jump = input.jump;
   while (remaining > 1e-6 && state.phase === 'playing') {
     const dt = Math.min(remaining, MAX_FRAME_DELTA);
-    update(state, { jump, held: input.held }, dt);
+    update(state, { jump }, dt);
     events.push(...state.events);
     jump = false;
     remaining -= dt;
@@ -205,11 +196,6 @@ export function update(state: GameState, input: GameInput, rawDt: number): void 
   const previousX = state.dog.body.center.x;
   if (input.jump) state.dog.jumpBuffer = JUMP_BUFFER_TIME;
   moveDog(state.dog, state.scroll, speed, state.solids, dt, state.layout);
-  // Letting go while the dog still rises from its jump cuts the jump short.
-  if (state.holdJump && input.held === false && state.dog.jumpRising) {
-    state.dog.body.velocity.y *= JUMP_RELEASE_SHARE;
-    state.dog.jumpRising = false;
-  }
   if (state.tricks && updateTricks(state.tricks, state.dog, state.layout, dt)) state.events.push('flip');
   spawnDueSnowballs(state);
   moveSnowballs(state, dt);

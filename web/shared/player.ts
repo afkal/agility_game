@@ -43,11 +43,6 @@ export interface Dog {
   slideSpeed: number;
   /** Knocked off a dog walk: falling through the plank to the snow below. */
   knockedOff: boolean;
-  /**
-   * Rising from a jump the player made, not from a ramp or a seesaw. Letting
-   * go of the tap then can cut the jump short, on courses that hold to jump.
-   */
-  jumpRising: boolean;
 }
 
 /** The parts of the course that change how the dog moves. */
@@ -111,7 +106,6 @@ export function dogStandingAt(feet: Vec2): Dog {
     sliding: false,
     slideSpeed: 0,
     knockedOff: false,
-    jumpRising: false,
   };
 }
 
@@ -167,13 +161,11 @@ export function moveDog(
     dog.body.grounded = false;
     dog.jumpBuffer = 0;
     dog.coyote = 0;
-    dog.jumpRising = true;
   } else if (dog.jumpBuffer > 0 && !dog.airJumped && dog.body.velocity.y > -AIR_JUMP_LATEST_FALL) {
     // A second tap in the air jumps again from where the dog is.
     dog.body.velocity.y = AIR_JUMP_VELOCITY;
     dog.airJumped = true;
     dog.jumpBuffer = 0;
-    dog.jumpRising = true;
   }
 
   // A dog knocked off a dog walk falls through its plank, the only level ramp.
@@ -184,7 +176,6 @@ export function moveDog(
 
   dog.coyote = dog.body.grounded ? COYOTE_TIME : Math.max(dog.coyote - dt, 0);
   if (dog.body.grounded) dog.airJumped = false;
-  if (dog.body.grounded || dog.body.velocity.y <= 0) dog.jumpRising = false;
   dog.jumpBuffer = Math.max(dog.jumpBuffer - dt, 0);
 }
 

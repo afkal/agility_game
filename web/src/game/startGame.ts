@@ -54,8 +54,6 @@ export interface StartGameOptions {
   exitLabel?: string;
   /** The words on the game's screens: Finnish unless given. */
   texts?: GameTexts;
-  /** Hold to jump higher, on courses that allow it. */
-  holdJump?: boolean;
 }
 
 export interface GameHandle {
@@ -109,7 +107,6 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     dogId: options.dogId,
     coat: options.coat,
     outfit: options.outfit,
-    holdJump: options.holdJump,
     isPaused: () => portrait.matches || !finish.hidden || !pauseScreen.hidden || !countdown.hidden,
     onFinish: (gingerbread, hearts, tricks) => {
       finishedAt = performance.now();
