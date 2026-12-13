@@ -240,8 +240,49 @@ input {
 }
 
 .camp-menu > .camp-split,
-.camp-menu > .camp-cards {
+.camp-menu > .camp-cards,
+.camp-menu > .camp-courses {
   flex: 1;
+}
+
+.camp-courses {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  min-height: 0;
+}
+
+.camp-setting {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 0.8rem;
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+
+.camp-setting input {
+  width: 1.3rem;
+  height: 1.3rem;
+  accent-color: #facc38;
+}
+
+.camp-setting-words {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.camp-setting-name {
+  font-weight: 700;
+}
+
+.camp-setting-hint {
+  font-size: 0.8rem;
+  opacity: 0.75;
 }
 
 .camp-menu {

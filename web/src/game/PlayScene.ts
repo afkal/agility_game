@@ -37,6 +37,8 @@ export interface PlaySceneOptions {
   onGameOver: () => void;
   /** Sounds, on the doors that have them. */
   sounds?: ChristmasSounds;
+  /** Hold to jump higher, if the course allows it: a quick tap then jumps lower. */
+  holdJump?: boolean;
 }
 
 /** Course pictures are drawn in slices this wide, so only nearby ones render. */
@@ -91,6 +93,9 @@ export class PlayScene extends Phaser.Scene {
   private readonly options: PlaySceneOptions;
   private state!: GameState;
   private jumpQueued = false;
+  /** Whether a finger or Space is down now, for courses that hold to jump. */
+  private pointerHeld = false;
+  private spaceHeld = false;
   private chunks: Phaser.GameObjects.Graphics[] = [];
   private checkpointFlags: Phaser.GameObjects.Graphics[] = [];
   private cookieImages: Phaser.GameObjects.Image[] = [];
@@ -156,7 +161,7 @@ export class PlayScene extends Phaser.Scene {
       // A new view size jumps straight to the right height instead of easing there.
       this.cameraY = null;
     });
-    this.state = newGame(this.options.level.build(), this.options.level.speed, Boolean(this.options.level.rules?.tricks));
+    this.state = newGame(this.options.level.build(), this.options.level.speed, Boolean(this.options.level.rules?.tricks), this.holdsToJump);
 
     if (mood === 'village') this.christmasEve = new ChristmasEve(this, this.state.layout);
     this.createBackdrop();
@@ -174,16 +179,33 @@ export class PlayScene extends Phaser.Scene {
 
     this.input.on('pointerdown', () => {
       this.jumpQueued = true;
+      this.pointerHeld = true;
       this.options.sounds?.unlock();
     });
+    // Letting go matters on courses that hold to jump.
+    const letGo = () => {
+      this.pointerHeld = false;
+    };
+    this.input.on('pointerup', letGo);
+    this.input.on('pointerupoutside', letGo);
+    this.input.on('gameout', letGo);
     const keyboard = this.input.keyboard;
     if (keyboard) {
       keyboard.addCapture('SPACE');
       keyboard.on('keydown-SPACE', () => {
         this.jumpQueued = true;
+        this.spaceHeld = true;
         this.options.sounds?.unlock();
       });
+      keyboard.on('keyup-SPACE', () => {
+        this.spaceHeld = false;
+      });
     }
+  }
+
+  /** Whether this run holds to jump: the course allows it and the player chose it. */
+  private get holdsToJump(): boolean {
+    return Boolean(this.options.holdJump && this.options.level.rules?.holdJump);
   }
 
   /** The dog's look, in its chosen coat. */
@@ -216,7 +238,7 @@ export class PlayScene extends Phaser.Scene {
 
   /** Start the level again from the beginning. */
   restart(): void {
-    this.state = newGame(this.state.layout, this.state.speed, this.state.tricks !== null);
+    this.state = newGame(this.state.layout, this.state.speed, this.state.tricks !== null, this.state.holdJump);
     for (const piece of this.confetti) piece.piece.destroy();
     this.confetti = [];
     this.jumpQueued = false;
@@ -236,7 +258,7 @@ export class PlayScene extends Phaser.Scene {
     }
 
     if (this.state.phase === 'playing' && !this.options.isPaused()) {
-      advance(this.state, { jump: this.jumpQueued }, dt);
+      advance(this.state, { jump: this.jumpQueued, held: this.pointerHeld || this.spaceHeld }, dt);
       if (this.state.events.includes('cookie')) this.options.sounds?.chime();
       if (this.state.events.includes('finish')) {
         this.celebrate();

@@ -317,7 +317,9 @@ export class CampApp {
       card.addEventListener('click', () => void this.play(level));
       row.append(card);
     }
-    this.show(this.menu(row, 'courses'));
+    const page = el('div', 'camp-courses');
+    page.append(row, holdJumpSetting());
+    this.show(this.menu(page, 'courses'));
   }
 
   private async play(level: Level): Promise<void> {
@@ -345,6 +347,7 @@ export class CampApp {
         onExit: () => this.showCourses(),
         exitLabel: 'Back to courses',
         texts: ENGLISH,
+        holdJump: holdJumpChosen(),
       });
     } catch {
       this.show(errorScreen(() => location.reload(), "The game didn't load. Refresh the page to get the latest version."));
@@ -408,4 +411,34 @@ export function offerLandscape(): void {
     }
   });
   prompt.append(button);
+}
+
+const HOLD_JUMP_STORAGE = 'agility-camp-hold-jump';
+
+/** Whether the player chose to hold to jump higher, kept on this phone. */
+function holdJumpChosen(): boolean {
+  try {
+    return localStorage.getItem(HOLD_JUMP_STORAGE) === 'on';
+  } catch {
+    return false;
+  }
+}
+
+/** A switch under the courses: hold to jump higher, or tap as before. */
+function holdJumpSetting(): HTMLElement {
+  const label = el('label', 'camp-setting');
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = holdJumpChosen();
+  box.addEventListener('change', () => {
+    try {
+      localStorage.setItem(HOLD_JUMP_STORAGE, box.checked ? 'on' : 'off');
+    } catch {
+      // Private browsing may refuse; the switch then lasts only this visit.
+    }
+  });
+  const words = el('span', 'camp-setting-words');
+  words.append(el('span', 'camp-setting-name', 'Hold to jump higher'), el('span', 'camp-setting-hint', 'A quick tap jumps lower'));
+  label.append(box, words);
+  return label;
 }

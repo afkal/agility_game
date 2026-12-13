@@ -49,6 +49,13 @@ export const FALL_LIMIT = -520;
 export const HURDLE_WIDTH = 16;
 export const HURDLE_HEIGHT = 45;
 export const COOKIE_RADIUS = 18;
+/**
+ * On courses that hold to jump, letting go of the tap while the dog still
+ * rises from its jump keeps this share of its upward speed. A finger's quick
+ * tap (about 0.1 s) then jumps about two thirds as high as a held one, which
+ * jumps as high as today; even an instant click jumps half as high.
+ */
+export const JUMP_RELEASE_SHARE = 0.7;
 /** How close the dog must come to a power-up to pick it up: a little more than a treat, since there are few. */
 export const POWER_UP_RADIUS = 30;
 

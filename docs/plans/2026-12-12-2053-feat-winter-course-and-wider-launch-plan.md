@@ -153,11 +153,12 @@ Before this phase, one new obstacle touched about seven places: layout, builder,
 - **Look:** round icons that bob on the course (orange with a lightning bolt, red with a horseshoe magnet, blue with a shield). Picking one up shows "Turbo!", "Magnet!" or "Shield!" with a chime. While running: orange speed lines behind the dog, a faint red ring as far as the magnet reaches, a blue bubble round the dog. Each blinks in its last second.
 - **Bot:** the survival bot picks up all three on its way and finishes without losing a heart; it also finishes with every power-up taken away.
 
-### Phase 7: Hold to jump higher
+### Phase 7: Hold to jump higher (done 2026-12-13)
 
-- Variable jump height: releasing early cuts the upward speed.
-- A setting on the Winter Course, so the children can compare it with the current taps.
-- A tap then gives a lower jump than today, which is a learning step. Calendar levels never get it.
+- **Rule:** on a course whose rules have `holdJump`, when the player has switched it on, letting go of the tap while the dog still rises from its jump keeps `JUMP_RELEASE_SHARE` (0.7) of its upward speed. Held all the way, a jump is exactly as high as today; a finger's quick tap (about 0.1 s) jumps about two thirds as high, and even an instant click half as high. The double jump can be cut the same way. Only jumps the player made are cut: launches from seesaws and ramps never are (`Dog.jumpRising`).
+- **Input:** `GameInput.held` says whether a finger or Space is down; missing means held, so the bots, replays and calendar doors play exactly as before. The play scene follows pointer down and up (and leaving the game) and Space down and up.
+- **Setting:** a switch under the course cards on the Courses tab, "Hold to jump higher — A quick tap jumps lower", kept on the phone (`localStorage`), off by default. The Winter Course allows it; calendar doors never do.
+- **Measured in the browser:** with the switch on, an instant click jumped 88 high against 178 for a held jump.
 
 ### Phase 3b: The new game at /game/ (first version done 2026-12-12)
 
