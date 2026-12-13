@@ -1,15 +1,16 @@
 // The play scene: runs the rules every frame and draws their state. It owns
 // no game rules of its own.
 
-import { POWER_UP_NAMES, drawPowerUpEffects, makePowerUpTextures, powerUpTexture } from './powerUps.ts';
+import { POWER_UP_NAMES, drawPowerUpEffects } from './powerUps.ts';
+import { CHUNK, drawCourse, makeTreatTexture } from './courseView.ts';
 import { type Reaction, Reactions } from './reactions.ts';
 import { POINTS_PER_COOKIE } from '../../shared/score.ts';
 import { DIZZY_CHAIN, FLIP_POINTS, FLIP_TIME } from '../../shared/tricks.ts';
 import type { CoatColour } from '../../shared/camp.ts';
 import Phaser from 'phaser';
-import { REINDEER_WIDTH, DOG_HALF_SIZE, ELF_BALL_RADIUS, GROUND_TOP, WEAVE_POLE_SPACING, SEESAW_LENGTH, TUNNEL_INNER_HEIGHT, JUMP_VELOCITY, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, COOKIE_RADIUS, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
-import { dogWalkParts, gapsOf, hurdleBox, reindeerBox, seesawRamp } from '../../shared/course.ts';
-import { type GameState, advance, elfBallAt, elfFlightTime, elfHandHeight, fallingIcicleBox, newGame, seesawTip } from '../../shared/game.ts';
+import { REINDEER_WIDTH, DOG_HALF_SIZE, ELF_BALL_RADIUS, GROUND_TOP, SEESAW_LENGTH, JUMP_VELOCITY, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
+import { reindeerBox, seesawRamp } from '../../shared/course.ts';
+import { type GameState, advance, elfBallAt, elfFlightTime, fallingIcicleBox, newGame, seesawTip } from '../../shared/game.ts';
 import { type Level, levelTitle } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { leftEdge } from '../../shared/player.ts';
@@ -40,12 +41,8 @@ export interface PlaySceneOptions {
   sounds?: ChristmasSounds;
 }
 
-/** Course pictures are drawn in slices this wide, so only nearby ones render. */
-const CHUNK = 1280;
 /** How strongly the dog shows through a tunnel it crawls in. */
 const DOG_IN_TUNNEL_ALPHA = 0.5;
-/** Cookies are small, so they show through a tunnel more strongly than the dog. */
-const COOKIE_IN_TUNNEL_ALPHA = 0.6;
 /** The dog picture is square; its feet sit about a quarter of the way up. */
 const DOG_PICTURE_SIZE = 150;
 /** How quickly the picture turns towards the slope angle, per second. */
@@ -58,8 +55,6 @@ const HEADROOM = 90;
 const CAMERA_RATE = 6;
 /** How much bigger a reindeer is drawn than its hit box. */
 const REINDEER_LOOK_SCALE = 1.35;
-/** How much bigger the snowman is drawn than its hit box. */
-const SNOWMAN_LOOK_SCALE = 1.3;
 /** Distance the dog covers in one running step, for the bounce and snow puffs. */
 const STRIDE = 75;
 /** Seconds in the air before the dog shows its jump picture, so a short drop off a step does not flicker. */
@@ -68,8 +63,6 @@ const JUMP_PICTURE_DELAY = 0.05;
 const STEP_BOUNCE = 6;
 /** How long a puff of kicked-up snow lasts, in seconds. */
 const PUFF_LIFE = 0.45;
-/** How big an elf far back in the landscape is drawn. */
-const FAR_ELF_SCALE = 0.55;
 /** Gust streaks: how many per stretch of gust, and how fast they blow towards the dog. */
 const GUST_STREAK_SPACING = 70;
 const GUST_STREAK_SPEED = 900;
@@ -258,13 +251,8 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private makeTextures(): void {
+    makeTreatTexture(this, this.options.level.treat);
     const g = this.make.graphics({}, false);
-    const cookie = COOKIE_RADIUS * 2.4;
-    // The treats are gingerbread men in the calendar and dog biscuits elsewhere.
-    if (this.options.level.treat === 'biscuit') art.drawDogBiscuit(g, cookie, cookie / 2 + 4, cookie / 2 + 4);
-    else art.drawGingerbreadMan(g, cookie, cookie / 2 + 4, cookie / 2 + 4);
-    g.generateTexture('cookie', cookie + 8, cookie + 8);
-    g.clear();
     art.drawSnowball(g, SNOWBALL_RADIUS, SNOWBALL_RADIUS + 2, SNOWBALL_RADIUS + 2);
     g.generateTexture('snowball', SNOWBALL_RADIUS * 2 + 4, SNOWBALL_RADIUS * 2 + 4);
     g.destroy();
@@ -290,105 +278,17 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private createCourse(): void {
-    const layout = this.state.layout;
-    const end = layout.finishX + WORLD_WIDTH * 2;
-    for (let x = layout.ground[0]![0]; x < end; x += CHUNK) {
-      this.chunks.push(this.add.graphics().setDepth(1));
-    }
-    const firstX = layout.ground[0]![0];
-    const chunkAt = (x: number) => this.chunks[Math.min(this.chunks.length - 1, Math.max(0, Math.floor((x - firstX) / CHUNK)))]!;
-
-    for (const [x0, x1] of layout.ground) {
-      // Cut each run at the slice edges, so every slice holds only its own
-      // stretch of ground and none goes missing when a slice is hidden.
-      for (let x = x0; x < x1; ) {
-        const sliceEnd = firstX + (Math.floor((x - firstX) / CHUNK) + 1) * CHUNK;
-        const end = Math.min(sliceEnd, x1);
-        art.drawGround(chunkAt(x), x, end);
-        x = end;
-      }
-    }
-    for (const [x0, x1] of gapsOf(layout)) art.drawPond(chunkAt(x0), x0, x1);
-    for (const x of layout.hurdles) art.drawHurdle(chunkAt(x), hurdleBox(x));
-    for (const branch of layout.branches) art.drawBranch(chunkAt(branch.x0), branch);
-    // The near half of each ring goes in front of the dog, so it jumps through, not past.
-    const ringFronts = this.add.graphics().setDepth(11);
-    for (const x of layout.rings) {
-      art.drawRing(chunkAt(x), x);
-      art.drawRingFront(ringFronts, x);
-    }
-    for (const x of layout.seesaws) art.drawSeesawBase(chunkAt(x), x);
-    for (const icicle of layout.fallingIcicles) art.drawEave(chunkAt(icicle.x), icicle.x);
+    // The moving parts, drawn every frame; the rest of the course is drawn once.
     this.icicleGraphics = this.add.graphics().setDepth(3);
     this.seesawPlanks = this.add.graphics().setDepth(2);
-    // Tunnels go in front of the dog, which crawls through out of sight.
-    const tunnels = this.add.graphics().setDepth(11);
-    for (const t of layout.tunnels) art.drawTunnel(tunnels, t.x0, t.x1, t.base);
-    for (const t of layout.tables) art.drawTable(chunkAt(t.x0), t);
-    // Snowmen go after the tables, as some stand on roofs. Each is drawn a size
-    // bigger than the box that costs a heart, so it shows well and a near miss stays a miss.
-    for (const { x, base } of layout.snowmen) {
-      const w = SNOWMAN_WIDTH * SNOWMAN_LOOK_SCALE;
-      art.drawSnowman(chunkAt(x), x + SNOWMAN_WIDTH / 2 - w / 2, w, SNOWMAN_HEIGHT * SNOWMAN_LOOK_SCALE, base);
-    }
-    for (const a of layout.aframes) art.drawAFrame(chunkAt(a.x0), a);
-    for (const [x0, x1] of layout.ice) art.drawIce(chunkAt(x0), x0, x1);
-    for (const pile of layout.snowPiles) art.drawSnowPile(chunkAt(pile.x0), pile);
-    for (const w of layout.dogWalks) art.drawDogWalk(chunkAt(w.x0), w);
-    const plankTop = (x: number) => {
-      const walk = layout.dogWalks.find((w) => x >= w.plankX0 && x <= w.plankX1);
-      return walk ? dogWalkParts(walk).plank.top : GROUND_TOP;
-    };
-    for (const x of layout.beamGifts) art.drawBeamGift(chunkAt(x), x, plankTop(x));
-    // Every other weave pole stands in front of the dog, so it seems to wind between them.
-    const frontPoles = this.add.graphics().setDepth(11);
-    for (const w of layout.weaves) {
-      art.drawWeavePoles(chunkAt(w.x0), w.x0, w.x1, WEAVE_POLE_SPACING, false);
-      art.drawWeavePoles(frontPoles, w.x0, w.x1, WEAVE_POLE_SPACING, true);
-    }
-    // Elves stand on snowbanks behind the course.
-    const elves = this.add.graphics().setDepth(0);
-    const placed = new Set<number>();
-    for (const t of layout.elfThrows) {
-      if (placed.has(t.elfX)) continue;
-      placed.add(t.elfX);
-      if (!t.far) {
-        art.drawElf(elves, t.elfX, GROUND_TOP + elfHandHeight(t) - 45);
-        continue;
-      }
-      // A far elf is drawn smaller, on a hill further back, with its hand at the throw's height.
-      // The hill sits behind the backdrop hills, which hide its foot.
-      const hill = this.add.graphics().setDepth(-100);
-      const top = GROUND_TOP + elfHandHeight(t) - 45 * FAR_ELF_SCALE;
-      hill.fillStyle(0xdbe7f6, 1);
-      hill.fillEllipse(t.elfX, art.sy(GROUND_TOP), 520, (top - GROUND_TOP + 6) * 2);
-      const g = this.add.graphics().setDepth(-100).setScale(FAR_ELF_SCALE);
-      art.drawElf(g, 0, GROUND_TOP);
-      const feet = art.sy(GROUND_TOP + elfHandHeight(t) - 45 * FAR_ELF_SCALE);
-      g.setPosition(t.elfX, feet - art.sy(GROUND_TOP) * FAR_ELF_SCALE);
-    }
     this.elfBalls = this.add.graphics().setDepth(6);
     this.reindeerGraphics = this.add.graphics().setDepth(7);
     this.gustStreaks = this.add.graphics().setDepth(29);
-    art.drawFinish(chunkAt(layout.finishX), layout.finishX);
-    if (this.options.level.mood === 'village') art.drawSantaHouse(chunkAt(layout.finishX), layout.finishX + 720);
-
-    this.checkpointFlags = layout.checkpoints.map((x) => {
-      const flag = this.add.graphics().setDepth(2);
-      art.drawCheckpoint(flag, x, false, this.options.level.mood);
-      return flag;
-    });
-    // Cookies inside a tunnel show through it, so the player knows to crawl.
-    const inTunnel = (c: { x: number; y: number }) =>
-      layout.tunnels.some((t) => c.x > t.x0 && c.x < t.x1 && c.y < GROUND_TOP + (t.base ?? 0) + TUNNEL_INNER_HEIGHT);
-    this.cookieImages = layout.cookies.map((c) =>
-      inTunnel(c)
-        ? this.add.image(c.x, art.sy(c.y), 'cookie').setDepth(12).setAlpha(COOKIE_IN_TUNNEL_ALPHA)
-        : // On the longest night the cookies glow through the dark.
-          this.add.image(c.x, art.sy(c.y), 'cookie').setDepth(this.options.level.mood === 'solstice' ? 26 : 5),
-    );
-    if (this.state.powerUps.length > 0 && !this.textures.exists(powerUpTexture('turbo'))) makePowerUpTextures(this);
-    this.powerUpImages = this.state.powerUps.map((p) => this.add.image(p.x, art.sy(p.y), powerUpTexture(p.kind)).setDepth(5));
+    const course = drawCourse(this, this.state.layout, this.options.level.mood);
+    this.chunks = course.chunks;
+    this.checkpointFlags = course.checkpointFlags;
+    this.cookieImages = course.cookieImages;
+    this.powerUpImages = course.powerUpImages;
   }
 
   private createDog(): void {

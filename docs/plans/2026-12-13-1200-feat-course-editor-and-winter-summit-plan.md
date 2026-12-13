@@ -192,6 +192,18 @@ The spec's generator rules become **lint checks** in the editor and the CLI repo
 
 The **generator** (last phase) assembles a draft course from pieces using the same rules, a seed and a length. It sends every draft through the quick bot and re-rolls the ones that fail. The draft then opens in the editor to be worked on; it is never a finished course.
 
+### 3.4 Phase 3a as built (2026-12-13)
+
+The editor is split in two. 3a is the working base:
+
+- `/ratastudio` on the dev server (`src/main.ts` lazily imports `src/editor/editor.ts`; the production build has none of it). `tools/course-editor-plugin.ts` lists, reads and saves `shared/courses/*.json`, validating with `courseProblems` and writing the same pretty JSON as the files (saving an unchanged course leaves the file byte for byte the same).
+- `src/game/courseView.ts`: the still course drawing moved out of `PlayScene` (`drawCourse`, `makeTreatTexture`), so the editor draws with exactly the game's art. `PlayScene` keeps only its moving parts.
+- `src/editor/EditorScene.ts`: free camera (drag to pan, wheel to zoom around the pointer, shift-wheel or a trackpad to pan sideways, arrow keys), piece outlines and names, rulers where the 2nd–4th screens begin above the snow, a difficulty strip under the snow coloured by the bot's rating, each route piece's upper and ground figures, and unreachable treats and power-ups ringed in red. Click a piece to select it.
+- `src/editor/editor.ts`: open a course or make a new one; piece list (add after the selected one, duplicate, remove, move up and down); properties for the selected piece (id, lock, seed with re-roll, a form built from the pattern's parameter specs, nested step lists for `steps` and `routeSplit`, clearing hand edits); course settings when nothing is selected (name, day, speed, mood, treat, flips, seed, seed mode — switching to per-piece seeds asks first, since every piece is laid out afresh); re-roll every unlocked piece; undo and redo (⌘Z, ⇧⌘Z) and save (⌘S); a warning before leaving with unsaved changes.
+- The bot runs in a Worker (`src/editor/check.worker.ts`) half a second after each change, in quick mode (about 9 s on Winter Wonderland); a new change ends the running check. "Full check" runs the full mode. Invalid courses show the validator's messages instead.
+
+**Phase 3b, still to do:** jump arcs from a chosen point (single, double, triple, with turbo), dragging single objects into overrides, play from here (invincible, slow motion) with the run's path drawn back, multi-select and stretch re-roll filtered by band, and lint.
+
 ## Part 4: Tall Courses (for Winter Summit)
 
 ### 4.1 Camera
@@ -258,7 +270,7 @@ Each phase is about one working session at today's pace. After every phase the t
 |---|---|---|---|
 | 1 | **Courses as data** (done 2026-12-13) | `courseData.ts` (types, validator, `buildCourse`, `levelFromCourse`); pattern library wrapping the builder methods, with metadata; `seedMode`; Winter Wonderland as `winter-wonderland.json`, proven identical (deep-equal plus the replay fingerprint). | – |
 | 2 | **Checking bot** (done 2026-12-13; cache and the `cookie-reach.ts` rebuild left for later) | Per-piece search with cache, quick and full modes; `npm run check:level <id>`; report items 1–6 scored with `coursePoints`; `courses.test.ts`; `cookie-reach.ts` rebuilt on the same search. | 1 |
-| 3 | **Editor** | `/ratastudio` and plugin; 2D view with the game's art; jump arcs (including turbo); bot overlay and difficulty strip; editing pieces, parameters and single objects (overrides); re-roll with locks; play from here (invincible, slow motion); save; lint. May take two sessions. | 1, 2 |
+| 3 | **Editor** (3a done 2026-12-13: view, pieces, parameters, re-roll and locks, bot overlay, undo, save; 3b: jump arcs, drag overrides, play from here, lint) | `/ratastudio` and plugin; 2D view with the game's art; jump arcs (including turbo); bot overlay and difficulty strip; editing pieces, parameters and single objects (overrides); re-roll with locks; play from here (invincible, slow motion); save; lint. May take two sessions. | 1, 2 |
 | 4 | **Tall camera and climbing structures** | `rules.tall` camera, high sky layers and the height cue; the spring branch, then the structures chosen in D4, each with bot support, a pattern and a palette entry. | 2 (bot support) |
 | 5 | **Winter Summit** | Built in the editor in `seedMode: 'piece'`; tuned by the bot's bands and by family play; added to `CAMP_COURSES` beside Winter Wonderland. | 3, 4 |
 | 6 | **Generator** | Drafts from pieces by the lint rules, a seed and a length, filtered through the quick bot; opens in the editor as a draft. | 3 |
