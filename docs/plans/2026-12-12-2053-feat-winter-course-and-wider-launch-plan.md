@@ -30,7 +30,7 @@ status: draft for discussion
 ### New mechanics to try
 
 1. **Upper and lower route.** Some stretches have a safe ground route and a harder upper route (branches, roofs, gift mountains, platforms). The upper route has more and better treats.
-2. **Power-ups.** First a **turbo** you collect: about 4 s at about ×1.4 speed, with a clear visual effect. The view speeds up with the dog. Magnet and shield follow later on the same mechanism.
+2. **Power-ups.** First a **turbo** you collect: about 4 s at about ×1.4 speed, with a clear visual effect. The view speeds up with the dog. Magnet and shield follow later on the same mechanism, then a triple jump.
 3. **Flip.** A third tap in the air, after the double jump, makes the dog do a 360° flip. Flips give trick points, and flips chained before landing give a multiplier. The controls do not change. A flip through a ring is a bonus, not a fault.
 4. **Humour.** Every mechanic gets a funny reaction from the dog: a dizzy wobble after three flips, ears flapping in the turbo, a proud pose after an upper-route stretch. This is cheap and it is the brand.
 
@@ -63,7 +63,8 @@ Each phase is about one working session at today's pace.
 | 4 | Upper and lower route (done) | 1–2 | In the new game |
 | 5 | Flip (done, automatic on long falls) | 1 | In the new game |
 | 6 | Turbo, magnet and shield (done) | 1–1½ | In the new game |
-| 7 | Hold-to-jump-higher experiment (setting) | ½ | Test mode only |
+| 6b | Triple jump power-up | ½–1 | In the new game |
+| 7 | Hold-to-jump-higher experiment — dropped | – | – |
 
 Flip comes before turbo because it does not affect course design. Turbo does.
 
@@ -109,7 +110,7 @@ Before this phase, one new obstacle touched about seven places: layout, builder,
 
 ### Phase 3: Course rules and the Winter Course shell (done 2026-12-12)
 
-- **Course rules:** `Level.rules?: { tricks?, powerUps?, holdJump? }`. Calendar levels leave it empty, so every new code path is off for them. Later phases read it.
+- **Course rules:** `Level.rules?: { tricks?, powerUps? }` (`holdJump` was dropped with Phase 7). Calendar levels leave it empty, so every new code path is off for them. Later phases read it.
 - **The course:** the Winter Course is `WINTER` in `shared/levels/registry.ts` (built in `shared/levels/winter.ts`). Its day, 100, is only an id.
   - Speed: door 20's.
   - Mood: the northern-lights sky.
@@ -153,11 +154,15 @@ Before this phase, one new obstacle touched about seven places: layout, builder,
 - **Look:** round icons that bob on the course (orange with a lightning bolt, red with a horseshoe magnet, blue with a shield). Picking one up shows "Turbo!", "Magnet!" or "Shield!" with a chime. While running: orange speed lines behind the dog, a faint red ring as far as the magnet reaches, a blue bubble round the dog. Each blinks in its last second.
 - **Bot:** the survival bot picks up all three on its way and finishes without losing a heart; it also finishes with every power-up taken away.
 
-### Phase 7: Hold to jump higher
+### Phase 6b: Triple jump power-up (next, not built)
 
-- Variable jump height: releasing early cuts the upward speed.
-- A setting on the Winter Course, so the children can compare it with the current taps.
-- A tap then gives a lower jump than today, which is a learning step. Calendar levels never get it.
+- **Idea (2026-12-13):** a new power-up: for a while the dog can jump a third time in the air, after its double jump. It takes the place of hold-to-jump as the way to reach higher, and the controls stay the same taps.
+- **To decide when building:** how long it lasts and how strong the third jump is (likely the double jump's speed); its icon and look; where it goes on the Winter Course, before something only a triple jump reaches, such as treats or a branch higher than a double jump gets to; whether a flip can come off a triple jump.
+- **Checks:** the course stays finishable without it; the bot and the treat-reach check learn the third jump while it runs.
+
+### Phase 7: Hold to jump higher — dropped (2026-12-13)
+
+- **Tried and taken out:** a switch made a quick tap jump lower and a held one as high as before. After trying it, the user kept the taps and the double jump: the double jump is a decision made in the air, a tap is the clearest control on a phone, and every course, the flip and the bot's checks are built on it. The user's first idea, a long press reaching as high as today's double jump and replacing it, was dropped for the same reasons.
 
 ### Phase 3b: The new game at /game/ (first version done 2026-12-12)
 

@@ -37,8 +37,6 @@ export interface CourseRules {
   tricks?: boolean;
   /** Power-ups to pick up, such as turbo. */
   powerUps?: boolean;
-  /** Holding the tap jumps higher than a short tap. */
-  holdJump?: boolean;
 }
 
 export type Treat = 'gingerbread' | 'biscuit';
