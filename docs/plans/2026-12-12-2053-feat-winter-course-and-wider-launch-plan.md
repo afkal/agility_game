@@ -164,7 +164,7 @@ Before this phase, one new obstacle touched about seven places: layout, builder,
 
 ### App icon for Agility Camp (done 2026-12-13)
 
-- The new game has its own icon, not wintry, since later courses may be indoors, at a factory or on a beach: the schnauzer flying over a red and white agility bar in front of a yellow disc, on the game's navy. It is drawn by `tools/camp-icon.ts` and saved as `public/icons/camp-512.png`, `camp-192.png` and `camp-apple-touch.png`. The calendar keeps its Santa-hat icon.
+- The new game has its own icon, not wintry, since later courses may be indoors, at a factory or on a beach: the black schnauzer flying over a red and white agility bar, on one flat warm yellow (a first version with a yellow disc on navy looked busy). It is drawn by `tools/camp-icon.ts` and saved as `public/icons/camp-512.png`, `camp-192.png` and `camp-apple-touch.png`. The calendar keeps its Santa-hat icon.
 
 ### Phase 7: Hold to jump higher — dropped (2026-12-13)
 

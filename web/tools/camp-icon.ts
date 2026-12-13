@@ -1,6 +1,6 @@
 /**
- * Draws the Agility Camp app icon: the schnauzer jumping a striped agility
- * bar in front of a yellow disc, on the game's navy. Nothing in it belongs to
+ * Draws the Agility Camp app icon: the black schnauzer jumping a striped
+ * agility bar, on one flat warm yellow. Nothing in it belongs to
  * one season or place, since courses will be indoors, at a factory, on a
  * beach and so on.
  *
@@ -11,7 +11,6 @@
  */
 
 const NAVY = '#24456e';
-const NAVY_LIGHT = '#3a6aa6';
 const YELLOW = '#facc38';
 const RED = '#e5484d';
 
@@ -27,18 +26,9 @@ export async function drawCampIcon(size: number): Promise<HTMLCanvasElement> {
   const g = canvas.getContext('2d')!;
   g.scale(size / 512, size / 512);
 
-  // Navy, a little lighter at the top.
-  const sky = g.createLinearGradient(0, 0, 0, 512);
-  sky.addColorStop(0, NAVY_LIGHT);
-  sky.addColorStop(1, NAVY);
-  g.fillStyle = sky;
-  g.fillRect(0, 0, 512, 512);
-
-  // The yellow disc behind the dog, like a badge.
+  // One flat, warm colour, so the black dog stands out.
   g.fillStyle = YELLOW;
-  g.beginPath();
-  g.arc(256, 238, 150, 0, Math.PI * 2);
-  g.fill();
+  g.fillRect(0, 0, 512, 512);
 
   // The agility bar on its two uprights.
   const barY = 352;
@@ -46,7 +36,7 @@ export async function drawCampIcon(size: number): Promise<HTMLCanvasElement> {
     g.fillStyle = '#ffffff';
     roundRect(g, x - 11, barY - 48, 22, 140, 8);
     g.fill();
-    g.fillStyle = NAVY_LIGHT;
+    g.fillStyle = NAVY;
     for (let y = barY - 30; y < barY + 80; y += 34) g.fillRect(x - 11, y, 22, 14);
   }
   g.save();
