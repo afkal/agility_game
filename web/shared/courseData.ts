@@ -67,18 +67,38 @@ export interface CourseDef {
   pieces: PieceDef[];
 }
 
+/** Where a piece lies along the course. */
+export interface PieceSpan {
+  id: string;
+  pattern: PatternName;
+  x0: number;
+  x1: number;
+}
+
 /** Lay the course out, piece by piece. */
 export function buildCourse(def: CourseDef): CourseLayout {
+  return buildCourseWithPieces(def).layout;
+}
+
+/**
+ * The course's layout and where each of its pieces lies. The last piece
+ * runs on to the finish line.
+ */
+export function buildCourseWithPieces(def: CourseDef): { layout: CourseLayout; pieces: PieceSpan[] } {
   const b = new Builder(def.seed, doorSpeed(def.speed.door));
+  const pieces: PieceSpan[] = [];
   for (const piece of def.pieces) {
     if (def.seedMode === 'piece') b.reseed(piece.seed ?? def.seed);
     const before = lengths(b.layout);
     const start = b.x;
     PATTERNS[piece.pattern].place(b, withDefaults(piece.pattern, piece.params ?? {}));
     if (piece.overrides) applyOverrides(b.layout, piece, before, start);
+    pieces.push({ id: piece.id, pattern: piece.pattern, x0: start, x1: b.x });
   }
   b.finish();
-  return b.build();
+  const layout = b.build();
+  pieces.at(-1)!.x1 = layout.finishX;
+  return { layout, pieces };
 }
 
 /** A level the game can play, from a course's data. */
