@@ -29,15 +29,12 @@ export interface GameTexts {
   points: (count: number) => string;
   trickPoints: (count: number) => string;
   saved: string;
+  /** Shown instead of saved when the run beat the player's best. */
+  newRecord: string;
   testCourse: (course: string) => string;
   practice: string;
   testSaved: string;
   saveFailed: string;
-  starFinish: string;
-  starTreats: (share: number, treat: Treat | undefined) => string;
-  starHearts: string;
-  starHeartsOrTricks: (trickPoints: number) => string;
-  starsLabel: (earned: number) => string;
 }
 
 export const FINNISH: GameTexts = {
@@ -66,15 +63,11 @@ export const FINNISH: GameTexts = {
   points: (count) => `${count} pistettä`,
   trickPoints: (count) => `${count} temppupistettä`,
   saved: 'Tulos tallennettu!',
+  newRecord: 'Uusi ennätys!',
   testCourse: (course) => `${course} on testissä: tulosta ei vielä tallenneta.`,
   practice: 'Vapaa harjoittelu: tulosta ei tallenneta.',
   testSaved: 'Testitulos tallennettu testilistalle.',
   saveFailed: 'Tulosta ei saatu tallennettua. ',
-  starFinish: 'Maalissa',
-  starTreats: (share, treat) => `${share} % ${treat === 'biscuit' ? 'keksit' : 'piparit'}`,
-  starHearts: 'Kaikki sydämet tallella',
-  starHeartsOrTricks: (trickPoints) => `Kaikki sydämet tai ${trickPoints} temppupistettä`,
-  starsLabel: (earned) => `${earned} tähteä kolmesta`,
 };
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
@@ -105,13 +98,9 @@ export const ENGLISH: GameTexts = {
   points: (count) => plural(count, 'point', 'points'),
   trickPoints: (count) => plural(count, 'trick point', 'trick points'),
   saved: 'Result saved!',
+  newRecord: 'New record!',
   testCourse: (course) => `${course} is in testing: results are not saved yet.`,
   practice: 'Practice run: results are not saved.',
   testSaved: 'Test result saved to the test list.',
   saveFailed: "Couldn't save your result. ",
-  starFinish: 'Finished',
-  starTreats: (share, treat) => `${share}% of the ${treat === 'biscuit' ? 'biscuits' : 'gingerbread'}`,
-  starHearts: 'Every heart kept',
-  starHeartsOrTricks: (trickPoints) => `Every heart or ${trickPoints} trick points`,
-  starsLabel: (earned) => `${earned} stars out of 3`,
 };

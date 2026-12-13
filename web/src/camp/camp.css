@@ -316,12 +316,6 @@ input {
   gap: 0.8rem;
 }
 
-.camp-stars {
-  color: var(--camp-gold);
-  font-size: 1.3rem;
-  letter-spacing: 0.1em;
-}
-
 /* The dog editor fits a phone held sideways, bar and all. */
 .camp-menu .camp-panel {
   gap: 0.35rem;

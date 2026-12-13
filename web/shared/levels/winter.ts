@@ -1,6 +1,5 @@
-// The Winter Course: one long test course in the new game at /game/. Its
-// results are not saved yet: it has its own points and stars, shown on the
-// finish screen.
+// Winter Wonderland: one long course, the first in the new game at /game/.
+// It scores with the new game's own points; each player's best is its record.
 //
 // It mixes the calendar's best obstacles with stretches that have an upper
 // route of branches above the ground, with more treats up there. The ground

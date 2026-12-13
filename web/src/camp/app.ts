@@ -38,7 +38,7 @@ type Tab = 'dog' | 'courses';
 
 /** How each of the new game's courses shows in the course list. */
 const COURSE_LOOKS: Record<number, { icon: string; note: string }> = {
-  [WINTER.day]: { icon: '❄️', note: 'Test course: two routes, new obstacles' },
+  [WINTER.day]: { icon: '❄️', note: 'Two routes, flips and power-ups' },
 };
 
 export class CampApp {
@@ -85,8 +85,8 @@ export class CampApp {
   }
 
   /**
-   * A menu screen: a bar on top with the game's name and the player's stars
-   * and totals, the screen's own content, and the navigation along the
+   * A menu screen: a bar on top with the game's name and the player's
+   * totals, the screen's own content, and the navigation along the
    * bottom. Without a tab there is no navigation: a new player makes their
    * dog first.
    */
@@ -311,8 +311,7 @@ export class CampApp {
       card.append(
         el('span', 'camp-card-icon', look.icon),
         el('span', 'camp-card-name', level.name),
-        starIcons(best?.stars ?? 0),
-        el('span', 'camp-card-note', best ? `Best: ${best.points} points` : look.note),
+        el('span', 'camp-card-note', best ? `Record: ${best.points} points` : look.note),
       );
       card.addEventListener('click', () => void this.play(level));
       row.append(card);
@@ -337,7 +336,7 @@ export class CampApp {
           try {
             const saved = await this.api.postCampRun({ playerId: player.id, course: level.day, treats: result.gingerbread, hearts: result.hearts, tricks: result.tricks ?? 0 });
             this.stats = saved.stats;
-            return { status: 'saved' };
+            return { status: 'saved', record: saved.record };
           } catch {
             return { status: 'failed' };
           }
@@ -352,14 +351,7 @@ export class CampApp {
   }
 }
 
-/** Three stars, the earned ones filled. */
-function starIcons(earned: number): HTMLElement {
-  const stars = el('span', 'camp-stars', '★★★'.slice(0, earned) + '☆☆☆'.slice(0, 3 - earned));
-  stars.setAttribute('aria-label', `${earned} of 3 stars`);
-  return stars;
-}
-
-/** The player's stars and totals, shown in the corner of every menu screen. */
+/** The player's biscuits and runs, shown in the corner of every menu screen. */
 function statsBar(stats: CampStats): HTMLElement {
   const bar = el('div', 'camp-stats');
   const stat = (icon: string, value: string, label: string) => {
@@ -370,8 +362,7 @@ function statsBar(stats: CampStats): HTMLElement {
     return item;
   };
   bar.append(
-    stat('⭐', `${stats.stars}/${stats.starsTotal}`, 'Stars'),
-    stat('🦴', String(stats.treats), 'Biscuits collected'),
+    stat('🦴', String(stats.treats), 'Biscuits'),
     stat('🏁', String(stats.runs), 'Runs finished'),
   );
   return bar;

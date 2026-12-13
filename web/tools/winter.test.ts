@@ -4,7 +4,7 @@ import { lowerRoute } from '../shared/course.ts';
 import { WINTER } from '../shared/levels/registry.ts';
 import { survivalRun } from './bot.ts';
 
-describe('the Winter Course', () => {
+describe('Winter Wonderland', () => {
   it('can be finished without losing a heart', () => {
     const { state, problems } = survivalRun(WINTER);
     expect(problems).toEqual([]);

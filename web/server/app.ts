@@ -1,7 +1,7 @@
 // The HTTP app: the JSON API under /api and the built game files.
 
 import { type CampStats, isCoatColour, isCollarColour } from '../shared/camp.ts';
-import { starsFor } from '../shared/stars.ts';
+import { coursePoints } from '../shared/coursePoints.ts';
 import { FLIP_POINTS } from '../shared/tricks.ts';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
@@ -238,21 +238,16 @@ export function createApp(options: AppOptions): Hono {
     return c.json({ dog: store.campDog(player.id) ?? null, stats: campStats(player.id) });
   });
 
-  /** The player's stars and totals in the new game. */
-  const campStats = (playerId: string): CampStats => {
-    const { treats, runs, best } = store.campTotals(playerId);
-    const courses = new Set(CAMP_COURSES.map((level) => level.day));
-    const stars = Object.entries(best).reduce((sum, [day, b]) => sum + (courses.has(Number(day)) ? b.stars : 0), 0);
-    return { stars, starsTotal: CAMP_COURSES.length * 3, treats, runs, best };
-  };
+  /** The player's totals and records in the new game. */
+  const campStats = (playerId: string): CampStats => store.campTotals(playerId);
 
-  // A finished run in the new game. The server works out the points and stars itself.
+  // A finished run in the new game. The server works out the points itself.
   app.post('/api/camp/runs', async (c) => {
     const body = await c.req.json().catch(() => null);
     const player = typeof body?.playerId === 'string' ? store.getPlayer(body.playerId) : undefined;
     if (!player) return c.json({ error: 'unknown-player' }, 400);
     const level = CAMP_COURSES.find((l) => l.day === body?.course);
-    if (!level?.stars) return c.json({ error: 'unknown-course' }, 400);
+    if (!level?.ownPoints) return c.json({ error: 'unknown-course' }, 400);
     const { treats, hearts } = body;
     // Trick points come in whole flips; a course without tricks has none.
     const tricks = body?.tricks ?? 0;
@@ -262,10 +257,12 @@ export function createApp(options: AppOptions): Hono {
     const validTricks =
       Number.isInteger(tricks) && tricks >= 0 && tricks <= MAX_TRICK_POINTS && tricks % FLIP_POINTS === 0 && (tricks === 0 || level.rules?.tricks === true);
     if (!valid || !validTricks) return c.json({ error: 'invalid-run' }, 400);
-    const result = starsFor({ treats, treatTotal: total, tricks, hearts }, level.stars);
-    const stars = result.earned.filter(Boolean).length;
-    store.addCampRun({ playerId: player.id, course: level.day, treats, hearts, points: result.points, stars });
-    return c.json({ points: result.points, stars, stats: campStats(player.id) });
+    const points = coursePoints({ treats, tricks, hearts });
+    const before = store.campTotals(player.id).best[level.day];
+    store.addCampRun({ playerId: player.id, course: level.day, treats, hearts, points });
+    // A first finish counts as a record too.
+    const record = !before || points > before.points;
+    return c.json({ points, record, stats: campStats(player.id) });
   });
 
   app.put('/api/camp/players/:id/dog', async (c) => {

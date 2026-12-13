@@ -5,8 +5,8 @@ import { FINNISH, type GameTexts } from './texts.ts';
 import type { CoatColour } from '../../shared/camp.ts';
 import Phaser from 'phaser';
 import { WORLD_WIDTH } from '../../shared/constants.ts';
-import { cookieCount, type Level, levelTitle } from '../../shared/levels/registry.ts';
-import { type Stars, starsFor } from '../../shared/stars.ts';
+import { type Level, levelTitle } from '../../shared/levels/registry.ts';
+import { coursePoints } from '../../shared/coursePoints.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { score } from '../../shared/score.ts';
 import type { Outfit } from '../../shared/wardrobe.ts';
@@ -23,8 +23,6 @@ export interface RunResult {
   gingerbread: number;
   hearts: number;
   score: number;
-  /** Stars, on test courses that give them. */
-  stars?: Stars;
   /** Trick points, on courses with tricks. */
   tricks?: number;
 }
@@ -34,6 +32,8 @@ export interface SaveOutcome {
   status: 'saved' | 'saved-test' | 'practice' | 'test-course' | 'failed';
   /** The item this run won for the dog, the first time it finishes the door. */
   newItem?: { id: string; name: string };
+  /** The run beat the player's best on this course. */
+  record?: boolean;
 }
 
 export interface StartGameOptions {
@@ -292,7 +292,6 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
         ].join(' · '),
       ),
       el('p', 'game-finish-points', t.points(result.score)),
-      ...(result.stars ? [starRow(result.stars, options.level, t)] : []),
       prize,
       status,
       buttons,
@@ -305,7 +304,8 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
       const outcome = await options.saveResult(result).catch((): SaveOutcome => ({ status: 'failed' }));
       if (outcome.newItem) showPrize(prize, outcome.newItem);
       if (outcome.status === 'saved') {
-        status.textContent = t.saved;
+        status.textContent = outcome.record ? t.newRecord : t.saved;
+        if (outcome.record) status.classList.add('game-finish-record');
       } else if (outcome.status === 'test-course') {
         status.textContent = t.testCourse(options.level.name);
       } else if (outcome.status === 'practice') {
@@ -346,24 +346,9 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
   return { destroy };
 }
 
-/** The result of a finished run: calendar points, or points and stars on a test course. */
+/** The result of a finished run: calendar points, or the new game's own points. */
 export function runResult(level: Level, gingerbread: number, hearts: number, tricks = 0): RunResult {
-  if (!level.stars) return { day: level.day, gingerbread, hearts, score: score(gingerbread, hearts) };
-  const stars = starsFor({ treats: gingerbread, treatTotal: cookieCount(level), tricks, hearts }, level.stars);
-  return { day: level.day, gingerbread, hearts, tricks, score: stars.points, stars };
+  if (!level.ownPoints) return { day: level.day, gingerbread, hearts, score: score(gingerbread, hearts) };
+  return { day: level.day, gingerbread, hearts, tricks, score: coursePoints({ treats: gingerbread, tricks, hearts }) };
 }
 
-/** Three stars, each with what it was for. */
-function starRow(stars: Stars, level: Level, t: GameTexts): HTMLElement {
-  const rules = level.stars!;
-  const clean = level.rules?.tricks ? t.starHeartsOrTricks(rules.trickPoints) : t.starHearts;
-  const reasons = [t.starFinish, t.starTreats(Math.round(rules.treatShare * 100), level.treat), clean];
-  const row = el('div', 'game-finish-stars');
-  row.setAttribute('aria-label', t.starsLabel(stars.earned.filter(Boolean).length));
-  stars.earned.forEach((earned, i) => {
-    const star = el('div', `game-star${earned ? ' game-star-earned' : ''}`);
-    star.append(el('span', 'game-star-icon', earned ? '★' : '☆'), el('span', 'game-star-reason', reasons[i]!));
-    row.append(star);
-  });
-  return row;
-}

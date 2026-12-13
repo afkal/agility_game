@@ -193,7 +193,7 @@ describe('warm-up course', () => {
   });
 });
 
-describe('Winter Course', () => {
+describe('Winter Wonderland', () => {
   it('saves no runs, not even in test mode', async () => {
     const { call, register } = setup(december(26));
     const player = await register('Timo');
@@ -454,19 +454,20 @@ describe('the new game', () => {
     expect(res.status).toBe(400);
   });
 
-  it('keeps finished runs and adds up stars, treats and runs, with each course at its best', async () => {
+  it('keeps finished runs, adds up biscuits and runs, and keeps each course at its record', async () => {
     const { call, register } = setup(december(3));
     const player = await register('Timo');
     const empty = (await call('GET', `/api/camp/players/${player.id}`)).body.stats;
-    expect(empty).toEqual({ stars: 0, starsTotal: 3, treats: 0, runs: 0, best: {} });
+    expect(empty).toEqual({ treats: 0, runs: 0, best: {} });
     const total = cookieCount(WINTER);
-    // Every treat but a heart lost: two stars.
+    // A first finish is a record.
     const first = await call('POST', '/api/camp/runs', { playerId: player.id, course: WINTER.day, treats: total, hearts: 2 });
-    expect(first.body).toMatchObject({ points: total * 10 + 100, stars: 2 });
-    // Few treats but every heart: two stars again, fewer points.
-    await call('POST', '/api/camp/runs', { playerId: player.id, course: WINTER.day, treats: 5, hearts: 3 });
+    expect(first.body).toMatchObject({ points: total * 10 + 100, record: true });
+    // Fewer points: the biscuits still add up, but it is no record.
+    const second = await call('POST', '/api/camp/runs', { playerId: player.id, course: WINTER.day, treats: 5, hearts: 3 });
+    expect(second.body).toMatchObject({ points: 5 * 10 + 150, record: false });
     const stats = (await call('GET', `/api/camp/players/${player.id}`)).body.stats;
-    expect(stats).toEqual({ stars: 2, starsTotal: 3, treats: total + 5, runs: 2, best: { [WINTER.day]: { points: total * 10 + 100, stars: 2 } } });
+    expect(stats).toEqual({ treats: total + 5, runs: 2, best: { [WINTER.day]: { points: total * 10 + 100 } } });
   });
 
   it('refuses runs on courses outside the new game and impossible runs', async () => {
@@ -481,12 +482,11 @@ describe('the new game', () => {
     expect((await run({ tricks: -100 })).status).toBe(400);
   });
 
-  it('counts trick points towards the points and the third star', async () => {
+  it('counts trick points towards the points', async () => {
     const { call, register } = setup(december(3));
     const player = await register('Timo');
-    // A heart lost, but 300 trick points still earn the third star.
     const res = await call('POST', '/api/camp/runs', { playerId: player.id, course: WINTER.day, treats: 0, hearts: 2, tricks: 300 });
-    expect(res.body).toMatchObject({ points: 300 + 100, stars: 2 });
+    expect(res.body).toMatchObject({ points: 300 + 100 });
   });
 
   it('serves its own page at /game/', async () => {

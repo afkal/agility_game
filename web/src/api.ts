@@ -75,10 +75,10 @@ export interface Api {
   reactionNews(playerId: string): Promise<ReactionNews[]>;
   /** Put an item on a dog, or take the slot's item off with null. */
   setOutfitItem(playerId: string, dog: DogId, slot: Slot, item: string | null): Promise<Wardrobe>;
-  /** The player's dog in the new game (null before they have made one) and their stars and totals. */
+  /** The player's dog in the new game (null before they have made one) and their totals and records. */
   campProfile(playerId: string): Promise<{ dog: CampDog | null; stats: CampStats }>;
   /** Save a finished run in the new game; resolves to the player's new stats. */
-  postCampRun(run: { playerId: string; course: number; treats: number; hearts: number; tricks: number }): Promise<{ stats: CampStats }>;
+  postCampRun(run: { playerId: string; course: number; treats: number; hearts: number; tricks: number }): Promise<{ record: boolean; stats: CampStats }>;
   /** Make or change the player's dog in the new game. */
   setCampDog(playerId: string, dog: CampDog): Promise<CampDog>;
 }

@@ -34,11 +34,12 @@ status: draft for discussion
 3. **Flip.** A third tap in the air, after the double jump, makes the dog do a 360° flip. Flips give trick points, and flips chained before landing give a multiplier. The controls do not change. A flip through a ring is a bonus, not a fault.
 4. **Humour.** Every mechanic gets a funny reaction from the dog: a dizzy wobble after three flips, ears flapping in the turbo, a proud pose after an upper-route stretch. This is cheap and it is the brand.
 
-### Scoring and stars
+### Points, biscuits and records (decided 2026-12-13)
 
-- Points = treats + tricks + hearts left.
-- Three stars: reaching the finish, a treat share (e.g. 80 %), and either no heart lost or a trick-point target. All thresholds are tunable.
-- Stars show on the finish screen only.
+- **Name:** the first course is **Winter Wonderland**, released for Christmas. A harder, taller course (working name Winter Summit) follows after Christmas, built with the course editor (see `2026-12-13-1200-feat-course-editor-and-vertical-winter-course-plan.md`).
+- **Points** = treats × 10 + trick points + 50 per heart left (`shared/coursePoints.ts`). Each player's best on a course is its **record**, shown on the course card; the finish screen says "New record!" when a run beats it (a first finish counts).
+- **Biscuits** are the currency: every finished run adds its treats to the player's balance, shown in the menu bar, for a shop of outfit items to come. Not every treat can be had in one run, since the routes rule each other out, so there is no "maximum" to chase.
+- **Stars dropped:** they bought and opened nothing, and the second star (80 % of all treats) could not be reached once routes exclude each other (the bot took 59 of 191). If stars come back, for example to open worlds, their thresholds come from the editor's best-route figures, not from all treats. The database keeps its `stars` column for old rows; new rows store 0.
 
 ### Acceptance
 

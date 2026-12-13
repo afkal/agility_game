@@ -10,7 +10,6 @@ import { door15, door16, door17, door18, door19, door20, door21 } from './week3.
 import { door22, door23, door24 } from './week4.ts';
 import { warmupCourse } from './warmup.ts';
 import { WINTER_SPEED, winterCourse } from './winter.ts';
-import type { StarRules } from '../stars.ts';
 
 /** A level's look beyond the course itself. */
 export type Mood = 'christmas' | 'finnish' | 'lucia' | 'blizzard' | 'solstice' | 'aurora' | 'village';
@@ -27,8 +26,8 @@ export interface Level {
   treat?: Treat;
   /** New mechanics switched on for this course; calendar doors have none. */
   rules?: CourseRules;
-  /** Test courses score with points and stars instead of the calendar's saved results. */
-  stars?: StarRules;
+  /** The new game's courses score with their own points (see coursePoints.ts) instead of the calendar's. */
+  ownPoints?: boolean;
 }
 
 /** Mechanics of the next game, each off unless a course turns it on. */
@@ -86,21 +85,21 @@ export const LEVELS: readonly Level[] = [
 export const WARMUP: Level = { day: 0, name: 'Lämmittelyrata', speed: DOOR_ONE_SPEED, build: warmupCourse };
 
 /**
- * The Winter Course, a test course for the next game outside the calendar.
+ * Winter Wonderland, the first course of the new game outside the calendar.
  * Its day is only an id: it is never a door and its results are never saved.
  */
 export const WINTER: Level = {
   day: 100,
-  name: 'Winter Course',
+  name: 'Winter Wonderland',
   speed: WINTER_SPEED,
   build: winterCourse,
   mood: 'aurora',
   treat: 'biscuit',
   rules: { tricks: true },
-  stars: { treatShare: 0.8, trickPoints: 300 },
+  ownPoints: true,
 };
 
-/** The level for a door, the warm-up course for day 0, or the Winter Course. */
+/** The level for a door, the warm-up course for day 0, or Winter Wonderland. */
 /** The new game's courses, in the order its course list shows them. */
 export const CAMP_COURSES: readonly Level[] = [WINTER];
 

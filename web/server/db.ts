@@ -223,10 +223,11 @@ export class Store {
   }
 
   /** Keep a finished run in the new game. */
-  addCampRun(run: { playerId: string; course: number; treats: number; hearts: number; points: number; stars: number }): void {
+  addCampRun(run: { playerId: string; course: number; treats: number; hearts: number; points: number }): void {
     this.db
       .prepare('INSERT INTO camp_runs (player_id, course, treats, hearts, points, stars, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(run.playerId, run.course, run.treats, run.hearts, run.points, run.stars, new Date().toISOString());
+      // Stars were dropped (2026-12-13); the column stays for old rows and new ones store 0.
+      .run(run.playerId, run.course, run.treats, run.hearts, run.points, 0, new Date().toISOString());
   }
 
   /** The player's finished runs in the new game, added up, and each course's best. */
@@ -235,10 +236,10 @@ export class Store {
       .prepare('SELECT COALESCE(SUM(treats), 0) AS treats, COUNT(*) AS runs FROM camp_runs WHERE player_id = ?')
       .get(playerId) as { treats: number; runs: number };
     const rows = this.db
-      .prepare('SELECT course, MAX(points) AS points, MAX(stars) AS stars FROM camp_runs WHERE player_id = ? GROUP BY course')
-      .all(playerId) as { course: number; points: number; stars: number }[];
+      .prepare('SELECT course, MAX(points) AS points FROM camp_runs WHERE player_id = ? GROUP BY course')
+      .all(playerId) as { course: number; points: number }[];
     const best: Record<number, CourseBest> = {};
-    for (const row of rows) best[row.course] = { points: row.points, stars: row.stars };
+    for (const row of rows) best[row.course] = { points: row.points };
     return { treats: totals.treats, runs: totals.runs, best };
   }
 

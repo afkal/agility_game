@@ -39,20 +39,14 @@ export function isCoatColour(value: unknown): value is CoatColour {
   return typeof value === 'string' && (COAT_COLOURS as readonly string[]).includes(value);
 }
 
-/** A course's best run so far in the new game. */
+/** A course's best run so far in the new game: its record. */
 export interface CourseBest {
   points: number;
-  /** Stars earned, 0 to 3. */
-  stars: number;
 }
 
 /** What the new game shows in the corner of its menus. */
 export interface CampStats {
-  /** Stars earned: each course's best, added up. */
-  stars: number;
-  /** Stars there are to earn: three for each course. */
-  starsTotal: number;
-  /** Treats collected in all finished runs. */
+  /** Biscuits collected in all finished runs: the player's balance, for a shop to come. */
   treats: number;
   /** Finished runs. */
   runs: number;

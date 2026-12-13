@@ -142,7 +142,7 @@ function dogCloseUp(entry: RosterEntry, react: (kind: Reaction | null) => Promis
   return backdrop;
 }
 
-/** Whether the Winter Course is open: in test mode, or once every door has a result. */
+/** Whether Winter Wonderland is open: in test mode, or once every door has a result. */
 /** The gift under the calendar opens once door 24's course is run, and in test mode before that. */
 export function giftOpen(calendar: Calendar): boolean {
   return calendar.testMode || calendar.doors.some((d) => d.day === LAST_DOOR && d.best !== null);
