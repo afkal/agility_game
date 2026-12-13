@@ -63,7 +63,7 @@ Each phase is about one working session at today's pace.
 | 4 | Upper and lower route (done) | 1–2 | In the new game |
 | 5 | Flip (done, automatic on long falls) | 1 | In the new game |
 | 6 | Turbo, magnet and shield (done) | 1–1½ | In the new game |
-| 7 | Hold-to-jump-higher experiment (setting) | ½ | Test mode only |
+| 7 | Hold-to-jump-higher experiment (done, a setting) | ½ | In the new game |
 
 Flip comes before turbo because it does not affect course design. Turbo does.
 
