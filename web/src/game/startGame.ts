@@ -13,7 +13,7 @@ import type { Outfit } from '../../shared/wardrobe.ts';
 import { dogPicture, itemPicture } from '../ui/dogPicture.ts';
 import { el } from '../dom.ts';
 import { dogLook } from './dogs.ts';
-import { PlayScene } from './PlayScene.ts';
+import { type Practice, PlayScene } from './PlayScene.ts';
 import { enterFullscreen, exitFullscreen, followVisibleViewport, viewHeight } from './viewport.ts';
 import './game.css';
 import { ChristmasSounds } from './sound.ts';
@@ -54,6 +54,8 @@ export interface StartGameOptions {
   exitLabel?: string;
   /** The words on the game's screens: Finnish unless given. */
   texts?: GameTexts;
+  /** Test play from the course editor. */
+  practice?: Practice;
 }
 
 export interface GameHandle {
@@ -114,6 +116,7 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
       showFinish(runResult(options.level, gingerbread, hearts, tricks));
     },
     sounds,
+    ...(options.practice ? { practice: options.practice } : {}),
     onGameOver: () => {
       finishedAt = performance.now();
       pauseButton.hidden = true;

@@ -8,9 +8,9 @@ import { POINTS_PER_COOKIE } from '../../shared/score.ts';
 import { DIZZY_CHAIN, FLIP_POINTS, FLIP_TIME } from '../../shared/tricks.ts';
 import type { CoatColour } from '../../shared/camp.ts';
 import Phaser from 'phaser';
-import { REINDEER_WIDTH, DOG_HALF_SIZE, ELF_BALL_RADIUS, GROUND_TOP, SEESAW_LENGTH, JUMP_VELOCITY, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
-import { reindeerBox, seesawRamp } from '../../shared/course.ts';
-import { type GameState, advance, elfBallAt, elfFlightTime, fallingIcicleBox, newGame, seesawTip } from '../../shared/game.ts';
+import { STARTING_HEARTS, REINDEER_WIDTH, DOG_HALF_SIZE, ELF_BALL_RADIUS, GROUND_TOP, SEESAW_LENGTH, JUMP_VELOCITY, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
+import { type CourseLayout, reindeerBox, seesawRamp } from '../../shared/course.ts';
+import { type GameState, advance, placeDogAt, elfBallAt, elfFlightTime, fallingIcicleBox, newGame, seesawTip } from '../../shared/game.ts';
 import { type Level, levelTitle } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { leftEdge } from '../../shared/player.ts';
@@ -39,6 +39,20 @@ export interface PlaySceneOptions {
   onGameOver: () => void;
   /** Sounds, on the doors that have them. */
   sounds?: ChristmasSounds;
+  /** Test play from the course editor; never set in the real game. */
+  practice?: Practice;
+}
+
+/** How the course editor test-plays a course. */
+export interface Practice {
+  /** Start standing here, and come back here after losing a heart. */
+  startX?: number;
+  /** Hearts never run out. */
+  invincible?: boolean;
+  /** Game speed: 0.5 is slow motion. */
+  timeScale?: number;
+  /** Called after every step of the rules. */
+  onFrame?: (state: GameState) => void;
 }
 
 /** How strongly the dog shows through a tunnel it crawls in. */
@@ -153,7 +167,7 @@ export class PlayScene extends Phaser.Scene {
       // A new view size jumps straight to the right height instead of easing there.
       this.cameraY = null;
     });
-    this.state = newGame(this.options.level.build(), this.options.level.speed, Boolean(this.options.level.rules?.tricks));
+    this.state = this.newState(this.options.level.build());
 
     if (mood === 'village') this.christmasEve = new ChristmasEve(this, this.state.layout);
     this.createBackdrop();
@@ -211,9 +225,20 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 
+  /** A new run on the course, from the start or from where a test play begins. */
+  private newState(layout: CourseLayout): GameState {
+    const state = newGame(layout, this.options.level.speed, Boolean(this.options.level.rules?.tricks));
+    const x = this.options.practice?.startX;
+    if (x !== undefined) {
+      placeDogAt(state, x);
+      state.latestCheckpoint = x;
+    }
+    return state;
+  }
+
   /** Start the level again from the beginning. */
   restart(): void {
-    this.state = newGame(this.state.layout, this.state.speed, this.state.tricks !== null);
+    this.state = this.newState(this.state.layout);
     for (const piece of this.confetti) piece.piece.destroy();
     this.confetti = [];
     this.jumpQueued = false;
@@ -234,7 +259,10 @@ export class PlayScene extends Phaser.Scene {
     }
 
     if (this.state.phase === 'playing' && !this.options.isPaused()) {
-      advance(this.state, { jump: this.jumpQueued }, dt);
+      const practice = this.options.practice;
+      advance(this.state, { jump: this.jumpQueued }, dt * (practice?.timeScale ?? 1));
+      if (practice?.invincible && this.state.events.includes('heartLost')) this.state.hearts = STARTING_HEARTS;
+      practice?.onFrame?.(this.state);
       if (this.state.events.includes('cookie')) this.options.sounds?.chime();
       if (this.state.events.includes('finish')) {
         this.celebrate();

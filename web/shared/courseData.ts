@@ -30,7 +30,9 @@ export type EditableList = (typeof EDITABLE_LISTS)[number];
 
 /** Position fields shifted sideways and up when an item is moved. */
 const X_FIELDS = ['x', 'x0', 'x1'];
-const Y_FIELDS = ['y', 'top'];
+const Y_FIELDS = ['y', 'top', 'base'];
+/** Lists of plain x positions rather than objects. */
+const NUMBER_LISTS: readonly EditableList[] = ['hurdles', 'rings'];
 
 export interface PieceOverrides {
   move?: Record<string, { dx: number; dy: number }>;
@@ -67,6 +69,20 @@ export interface CourseDef {
   pieces: PieceDef[];
 }
 
+/**
+ * Which piece made a layout item, and how to name it in that piece's
+ * overrides: `id` for an item the pattern laid (`<piece>/<list>#n`), or
+ * `added` for the index in the piece's `overrides.add`.
+ */
+export interface ItemRef {
+  piece: string;
+  id?: string;
+  added?: number;
+}
+
+/** For each editable list, the ref of each item, by its index in the built layout. */
+export type ItemRefs = Record<EditableList, (ItemRef | undefined)[]>;
+
 /** Where a piece lies along the course. */
 export interface PieceSpan {
   id: string;
@@ -84,21 +100,35 @@ export function buildCourse(def: CourseDef): CourseLayout {
  * The course's layout and where each of its pieces lies. The last piece
  * runs on to the finish line.
  */
-export function buildCourseWithPieces(def: CourseDef): { layout: CourseLayout; pieces: PieceSpan[] } {
+export function buildCourseWithPieces(def: CourseDef): { layout: CourseLayout; pieces: PieceSpan[]; items: ItemRefs } {
   const b = new Builder(def.seed, doorSpeed(def.speed.door));
   const pieces: PieceSpan[] = [];
+  const items = Object.fromEntries(EDITABLE_LISTS.map((list) => [list, []])) as unknown as ItemRefs;
   for (const piece of def.pieces) {
     if (def.seedMode === 'piece') b.reseed(piece.seed ?? def.seed);
     const before = lengths(b.layout);
     const start = b.x;
     PATTERNS[piece.pattern].place(b, withDefaults(piece.pattern, piece.params ?? {}));
+    const made = lengths(b.layout);
     if (piece.overrides) applyOverrides(b.layout, piece, before, start);
+    // Name what this piece left in each list: the laid items that were not removed, then the added ones.
+    const removed = new Set(piece.overrides?.remove ?? []);
+    for (const list of EDITABLE_LISTS) {
+      for (let n = 0; n < made[list] - before[list]; n++) {
+        const id = `${piece.id}/${list}#${n}`;
+        if (!removed.has(id)) items[list].push({ piece: piece.id, id });
+      }
+      (piece.overrides?.add ?? []).forEach((extra, added) => extra.list === list && items[list].push({ piece: piece.id, added }));
+    }
     pieces.push({ id: piece.id, pattern: piece.pattern, x0: start, x1: b.x });
   }
   b.finish();
+  // build() leaves out treats at the very start and past the finish, so treats are followed by identity.
+  const cookieRefs = new Map(b.layout.cookies.map((c, i) => [c, items.cookies[i]]));
   const layout = b.build();
+  items.cookies = layout.cookies.map((c) => cookieRefs.get(c));
   pieces.at(-1)!.x1 = layout.finishX;
-  return { layout, pieces };
+  return { layout, pieces, items };
 }
 
 /** A level the game can play, from a course's data. */
@@ -138,7 +168,12 @@ function applyOverrides(layout: CourseLayout, piece: PieceDef, before: Record<Ed
   for (const [id, { dx, dy }] of Object.entries(move)) {
     const found = itemById(layout, piece, id, before);
     if (!found) throw new Error(`Piece ${piece.id} has no item ${id} to move`);
-    const item = lists[found.list]![found.index] as Record<string, number>;
+    const list = lists[found.list]!;
+    if (typeof list[found.index] === 'number') {
+      list[found.index] = (list[found.index] as number) + dx;
+      continue;
+    }
+    const item = list[found.index] as Record<string, number>;
     for (const field of X_FIELDS) if (typeof item[field] === 'number') item[field] += dx;
     for (const field of Y_FIELDS) if (typeof item[field] === 'number') item[field] += dy;
   }
@@ -159,7 +194,7 @@ function applyOverrides(layout: CourseLayout, piece: PieceDef, before: Record<Ed
     const placed: Record<string, unknown> = { ...item };
     for (const field of X_FIELDS) if (typeof placed[field] === 'number') placed[field] = (placed[field] as number) + start;
     const target = lists[list] ?? ((layout as unknown as Record<string, unknown[]>)[list] = []);
-    target.push(placed);
+    target.push(NUMBER_LISTS.includes(list) ? placed.x : placed);
   }
 }
 

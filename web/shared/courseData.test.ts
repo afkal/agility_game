@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import winterWonderland from './courses/winter-wonderland.json' with { type: 'json' };
-import { type CourseDef, buildCourse, courseProblems, parseCourse } from './courseData.ts';
+import { type CourseDef, buildCourse, buildCourseWithPieces, courseProblems, parseCourse } from './courseData.ts';
 import { LEVELS, WINTER } from './levels/registry.ts';
 import { PATTERNS, type Params, type PatternName } from './pieces/patterns.ts';
 
@@ -115,6 +115,30 @@ describe('changes by hand', () => {
     const added = buildCourse(course([lead, { id: 'free', pattern: 'freeform', params: { length: 1200 }, overrides: { add: [{ list: 'cookies', item: { x: 500, y: 0 } }] } }]));
     // The course starts at x -600, so the freeform piece starts at 900.
     expect(added.cookies).toContainEqual({ x: 1400, y: 0 });
+  });
+
+  it('moves and adds hurdles and rings, which are plain x positions', () => {
+    const hurdles: CourseDef['pieces'][number] = { id: 'h', pattern: 'steps', params: { steps: [{ pattern: 'hurdle' }, { pattern: 'flat', params: { length: 600 } }] } };
+    const before = buildCourse(course([lead, hurdles])).hurdles;
+    const after = buildCourse(course([lead, { ...hurdles, overrides: { move: { 'h/hurdles#0': { dx: 60, dy: 0 } }, add: [{ list: 'rings', item: { x: 300 } }] } }]));
+    expect(after.hurdles).toEqual([before[0]! + 60]);
+    expect(after.rings).toEqual([900 + 300]);
+  });
+
+  it('names every item by the piece that made it, for the editor', () => {
+    const def = course([lead, { ...route, overrides: { remove: ['split/cookies#0'], add: [{ list: 'cookies', item: { x: 100, y: 0 } }] } }]);
+    const { layout, items } = buildCourseWithPieces(def);
+    expect(items.cookies).toHaveLength(layout.cookies.length);
+    expect(items.branches).toHaveLength(layout.branches.length);
+    expect(items.branches[0]).toEqual({ piece: 'split', id: 'split/branches#0' });
+    // The removed treat is gone from the names too, and the added one is named by its place in the list.
+    expect(items.cookies[0]).toEqual({ piece: 'split', id: 'split/cookies#1' });
+    expect(items.cookies.at(-1)).toEqual({ piece: 'split', added: 0 });
+    // Moving an item by the name the editor got moves that very item.
+    const target = layout.cookies[3]!;
+    const name = items.cookies[3]!.id!;
+    const moved = buildCourse({ ...def, pieces: [lead, { ...def.pieces[1]!, overrides: { ...def.pieces[1]!.overrides, move: { [name]: { dx: 0, dy: 50 } } } }] });
+    expect(moved.cookies[3]).toEqual({ x: target.x, y: target.y + 50 });
   });
 
   it('refuses an item the piece never made', () => {

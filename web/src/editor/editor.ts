@@ -4,13 +4,20 @@
 // course, and save the course file into shared/courses/.
 
 import Phaser from 'phaser';
-import { type CourseDef, type PieceDef, type PieceSpan, buildCourseWithPieces, courseProblems } from '../../shared/courseData.ts';
+import { type CourseDef, type EditableList, EDITABLE_LISTS, type ItemRefs, type PieceDef, type PieceSpan, buildCourseWithPieces, courseProblems, levelFromCourse } from '../../shared/courseData.ts';
+import type { EffectKind } from '../../shared/effects.ts';
 import type { CourseLayout } from '../../shared/course.ts';
 import { PATTERNS, type ParamSpec, type ParamValue, type Params, type PatternName, type StepDef } from '../../shared/pieces/patterns.ts';
 import type { Mood, Treat } from '../../shared/levels/registry.ts';
 import type { CheckMode, LevelReport } from '../../tools/level/check.ts';
 import { button, el } from '../dom.ts';
 import { EditorScene } from './EditorScene.ts';
+import { type Arc, jumpArcs } from './arcs.ts';
+import { type ItemAt, LIST_NAMES, newItem } from './objects.ts';
+import { startGame } from '../game/startGame.ts';
+import { ENGLISH } from '../game/texts.ts';
+import { doorSpeed } from '../../shared/levels/speed.ts';
+import { type LintWarning, lintCourse, lintText } from '../../shared/pieces/lint.ts';
 import './editor.css';
 
 const PATTERN_NAMES = Object.keys(PATTERNS) as PatternName[];
@@ -18,6 +25,7 @@ const PATTERN_NAMES = Object.keys(PATTERNS) as PatternName[];
 const PIECE_PATTERNS = PATTERN_NAMES.filter((name) => !(PATTERNS[name] as { stepOnly?: boolean }).stepOnly);
 /** Patterns that can be a step inside `steps` or a route's ground stretch. */
 const STEP_PATTERNS = PATTERN_NAMES.filter((name) => name !== 'steps' && name !== 'freeform' && !PATTERNS[name].upperRoute);
+const POWER_UPS: EffectKind[] = ['turbo', 'magnet', 'shield', 'tripleJump'];
 const MOODS: Mood[] = ['aurora', 'christmas', 'finnish', 'lucia', 'blizzard', 'solstice', 'village'];
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** How long the course must stay unchanged before the bot checks it again. */
@@ -99,7 +107,7 @@ export async function startEditor(root: HTMLElement): Promise<void> {
   let undo: string[] = [];
   let redo: string[] = [];
   let selected: number | null = null;
-  let built: { layout: CourseLayout; pieces: PieceSpan[] } | null = null;
+  let built: { layout: CourseLayout; pieces: PieceSpan[]; items: ItemRefs } | null = null;
   let problems: string[] = [];
   let report: LevelReport | null = null;
   let checking: CheckMode | null = null;
@@ -107,6 +115,14 @@ export async function startEditor(root: HTMLElement): Promise<void> {
   let worker: Worker | null = null;
   let checkTimer = 0;
   let message = '';
+  let selectedItem: ItemAt | null = null;
+  let placing: EditableList | null = null;
+  let arcFrom: { x: number; y: number } | null = null;
+  let arcs: Arc[] = [];
+  const arcOptions = { turbo: false, triple: false };
+  const play = { invincible: true, slow: false };
+  let path: { x: number; y: number }[] = [];
+  let lint: LintWarning[] = [];
 
   const unsaved = () => JSON.stringify(def) !== saved;
 
@@ -120,6 +136,7 @@ export async function startEditor(root: HTMLElement): Promise<void> {
     if (undo.length > HISTORY_LIMIT) undo.shift();
     redo = [];
     def = draft;
+    selectedItem = null;
     rebuild();
   };
 
@@ -129,6 +146,7 @@ export async function startEditor(root: HTMLElement): Promise<void> {
     to.push(JSON.stringify(def));
     def = JSON.parse(text) as CourseDef;
     if (selected !== null && selected >= def.pieces.length) selected = null;
+    selectedItem = null;
     rebuild();
   };
 
@@ -144,6 +162,9 @@ export async function startEditor(root: HTMLElement): Promise<void> {
     }
     report = null;
     checkError = '';
+    path = [];
+    lint = built ? lintCourse(def, built.layout, built.pieces) : [];
+    arcs = built && arcFrom ? jumpArcs(built.layout, doorSpeed(def.speed.door), arcFrom, arcOptions) : [];
     scheduleCheck('quick');
     render();
   };
@@ -228,7 +249,134 @@ export async function startEditor(root: HTMLElement): Promise<void> {
 
   scene.onSelect = (index) => {
     selected = index;
+    selectedItem = null;
     render();
+  };
+
+  // ---------------------------------------------------------------------------
+  // Objects placed by hand: every move, removal and addition becomes the piece's overrides.
+
+  const refOf = (item: ItemAt) => built?.items[item.list][item.index];
+  const pieceIndexOf = (id: string) => def.pieces.findIndex((p) => p.id === id);
+  /** Drop empty override parts, so an undone hand edit leaves the file as it was. */
+  const tidy = (piece: PieceDef) => {
+    const o = piece.overrides;
+    if (!o) return;
+    if (o.move && Object.keys(o.move).length === 0) delete o.move;
+    if (o.remove && o.remove.length === 0) delete o.remove;
+    if (o.add && o.add.length === 0) delete o.add;
+    if (Object.keys(o).length === 0) delete piece.overrides;
+  };
+  const shiftFields = (item: Record<string, unknown>, dx: number, dy: number) => {
+    for (const f of ['x', 'x0', 'x1']) if (typeof item[f] === 'number') item[f] = (item[f] as number) + dx;
+    for (const f of ['y', 'top', 'base']) if (typeof item[f] === 'number') item[f] = (item[f] as number) + dy;
+  };
+
+  scene.onSelectItem = (item) => {
+    selectedItem = item;
+    const ref = refOf(item);
+    if (ref) selected = pieceIndexOf(ref.piece);
+    render();
+  };
+
+  scene.onMoveItem = (item, dx, dy) => {
+    const ref = refOf(item);
+    if (!ref) return;
+    const index = pieceIndexOf(ref.piece);
+    change((d) => {
+      const piece = d.pieces[index]!;
+      const o = (piece.overrides ??= {});
+      if (ref.id) {
+        const old = o.move?.[ref.id] ?? { dx: 0, dy: 0 };
+        const next = { dx: old.dx + dx, dy: old.dy + dy };
+        o.move ??= {};
+        if (next.dx === 0 && next.dy === 0) delete o.move[ref.id];
+        else o.move[ref.id] = next;
+      } else if (ref.added !== undefined) {
+        shiftFields(o.add![ref.added]!.item, dx, dy);
+      }
+      tidy(piece);
+    });
+    selected = index;
+    selectedItem = item;
+    render();
+  };
+
+  const removeItem = (item: ItemAt) => {
+    const ref = refOf(item);
+    if (!ref) return;
+    const index = pieceIndexOf(ref.piece);
+    change((d) => {
+      const piece = d.pieces[index]!;
+      const o = (piece.overrides ??= {});
+      if (ref.id) {
+        if (o.move) delete o.move[ref.id];
+        (o.remove ??= []).push(ref.id);
+      } else if (ref.added !== undefined) {
+        o.add!.splice(ref.added, 1);
+      }
+      tidy(piece);
+    });
+  };
+
+  scene.onPlace = (list, x, y) => {
+    if (!built) return;
+    // Into the selected piece if the point is in it, else into the piece under the point.
+    const span = selected !== null && built.pieces[selected] && x >= built.pieces[selected]!.x0 && x < built.pieces[selected]!.x1 ? selected : built.pieces.findIndex((p) => x >= p.x0 && x < p.x1);
+    if (span < 0) return;
+    const x0 = built.pieces[span]!.x0;
+    change((d) => {
+      const piece = d.pieces[span]!;
+      ((piece.overrides ??= {}).add ??= []).push({ list, item: newItem(list, x, y, x0) });
+    });
+    selected = span;
+    render();
+  };
+
+  scene.onArcs = (x, y) => {
+    arcFrom = { x, y };
+    arcs = built ? jumpArcs(built.layout, doorSpeed(def.speed.door), arcFrom, arcOptions) : [];
+    render();
+  };
+
+  // ---------------------------------------------------------------------------
+  // Test play: the real game in an overlay, from a chosen point.
+
+  const playFromHere = () => {
+    if (!built || problems.length > 0) return;
+    const startX = arcFrom?.x ?? (selected !== null ? built.pieces[selected]?.x0 : undefined) ?? built.layout.startX;
+    const overlay = el('div', 'editor-play');
+    page.append(overlay);
+    const run: { x: number; y: number }[] = [];
+    const close = () => {
+      handle.destroy();
+      overlay.remove();
+      path = run;
+      render();
+    };
+    const handle = startGame(overlay, {
+      level: levelFromCourse(def),
+      dogId: 'elmo',
+      outfit: {},
+      saveResult: async () => ({ status: 'test-course' }),
+      onExit: close,
+      exitLabel: 'Back to the editor',
+      texts: ENGLISH,
+      practice: {
+        startX: Math.max(built.layout.startX, Math.round(startX)),
+        invincible: play.invincible,
+        timeScale: play.slow ? 0.5 : 1,
+        onFrame: (state) => {
+          const b = state.dog.body;
+          const last = run.at(-1);
+          // A jump back means a lost heart: the path starts again from the flag.
+          if (last && b.center.x < last.x - 50) run.length = 0;
+          if (!last || Math.abs(b.center.x - last.x) >= 8 || Math.abs(b.center.y - b.half.y - last.y) >= 8) run.push({ x: b.center.x, y: b.center.y - b.half.y });
+        },
+      },
+    });
+    const back = button('editor-play-close', '✕ Back to the editor', close);
+    overlay.append(back);
   };
 
   // ---------------------------------------------------------------------------
@@ -248,8 +396,32 @@ export async function startEditor(root: HTMLElement): Promise<void> {
         selected,
         locked: def.pieces.map((p) => Boolean(p.locked)),
         report,
+        selectedItem,
+        arcs,
+        arcFrom,
+        path,
+        placing,
       });
     }
+  };
+
+  const check = (label: string, value: boolean, set: (v: boolean) => void) => {
+    const box = el('label', 'editor-check');
+    const input = el('input');
+    input.type = 'checkbox';
+    input.checked = value;
+    input.addEventListener('change', () => {
+      set(input.checked);
+      render();
+    });
+    box.append(input, document.createTextNode(label));
+    return box;
+  };
+  const playButton = () => {
+    const b = button('editor-primary', '▶ Play from here', playFromHere);
+    b.disabled = !built || problems.length > 0;
+    b.title = 'From the arc point (⌥-click), else from the selected piece, else from the start';
+    return b;
   };
 
   const renderTop = () => {
@@ -284,6 +456,19 @@ export async function startEditor(root: HTMLElement): Promise<void> {
       redoButton,
       reroll,
       full,
+      playButton(),
+      check('invincible', play.invincible, (v) => (play.invincible = v)),
+      check('slow', play.slow, (v) => (play.slow = v)),
+      el('span', 'editor-sep', '|'),
+      el('span', 'editor-hint', 'Arcs: ⌥-click'),
+      check('turbo', arcOptions.turbo, (v) => {
+        arcOptions.turbo = v;
+        if (arcFrom) scene.onArcs(arcFrom.x, arcFrom.y);
+      }),
+      check('triple', arcOptions.triple, (v) => {
+        arcOptions.triple = v;
+        if (arcFrom) scene.onArcs(arcFrom.x, arcFrom.y);
+      }),
       el('span', 'editor-message', message),
     );
   };
@@ -297,7 +482,7 @@ export async function startEditor(root: HTMLElement): Promise<void> {
         el('span', `editor-dot editor-${rating?.difficulty ?? 'unknown'}`),
         el('span', 'editor-piece-id', piece.id),
         el('span', 'editor-piece-pattern', piece.pattern),
-        el('span', 'editor-piece-lock', piece.locked ? '🔒' : ''),
+        el('span', 'editor-piece-lock', piece.locked ? '🔒' : lint.some((w) => w.piece === piece.id) ? '⚠' : ''),
       );
       item.addEventListener('click', () => {
         selected = i;
@@ -407,8 +592,35 @@ export async function startEditor(root: HTMLElement): Promise<void> {
       props.append(el('p', 'editor-note', 'One seed for the whole course: a change here can move the random details of every piece after it. Switch to per-piece seeds in the course settings to re-roll pieces on their own.'));
     }
 
+    for (const w of lint.filter((w) => w.piece === piece.id)) props.append(el('p', 'editor-flag', `⚠ ${w.message}`));
     props.append(el('h3', '', 'Parameters'));
     props.append(paramsForm(piece.pattern, piece.params ?? {}, (params) => edit((p) => (Object.keys(params).length > 0 ? (p.params = params) : delete p.params))));
+
+    props.append(el('h3', '', 'Place by hand'));
+    const places = el('div', 'editor-row');
+    for (const list of EDITABLE_LISTS) {
+      places.append(
+        button(placing === list ? 'editor-small editor-primary' : 'editor-small', LIST_NAMES[list], () => {
+          placing = placing === list ? null : list;
+          render();
+        }),
+      );
+    }
+    props.append(places);
+    if (placing) props.append(el('p', 'editor-note', `Click in the view to place a ${LIST_NAMES[placing].toLowerCase()}. Esc stops.`));
+    else props.append(el('p', 'editor-note', 'Drag an object to move it; click it, then Delete to remove it.'));
+
+    if (selectedItem) {
+      const ref = refOf(selectedItem);
+      props.append(el('h3', '', `Selected: ${LIST_NAMES[selectedItem.list]}`), el('p', 'editor-note', ref?.id ?? (ref?.added !== undefined ? 'placed by hand' : '')));
+      if (selectedItem.list === 'powerUps' && ref?.added !== undefined) {
+        const extra = piece.overrides?.add?.[ref.added];
+        const at = ref.added;
+        props.append(field('Kind', choice(POWER_UPS, String(extra?.item.kind ?? 'turbo'), (v) => edit((p) => (p.overrides!.add![at]!.item.kind = v)))));
+      }
+      const item = selectedItem;
+      props.append(button('', 'Remove', () => removeItem(item)));
+    }
 
     const o = piece.overrides;
     if (o) {
@@ -479,6 +691,7 @@ export async function startEditor(root: HTMLElement): Promise<void> {
       );
       for (const f of r.flags) parts.push(el('span', 'editor-flag', f));
     }
+    for (const w of lint) parts.push(el('span', 'editor-lint', `⚠ ${lintText(w)}`));
     footer.replaceChildren(...parts);
   };
 
@@ -486,11 +699,27 @@ export async function startEditor(root: HTMLElement): Promise<void> {
   // Keyboard shortcuts and leaving with unsaved changes.
 
   window.addEventListener('keydown', (e) => {
+    // The test play has the keys to itself.
+    if (document.querySelector('.editor-play')) return;
+    const typing = Boolean((e.target as Element | null)?.closest?.('input, select, textarea'));
+    if (!typing && (e.key === 'Delete' || e.key === 'Backspace') && selectedItem) {
+      e.preventDefault();
+      removeItem(selectedItem);
+      return;
+    }
+    if (e.key === 'Escape') {
+      placing = null;
+      selectedItem = null;
+      arcFrom = null;
+      arcs = [];
+      render();
+      return;
+    }
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key === 's') {
       e.preventDefault();
       void save();
-    } else if (mod && e.key.toLowerCase() === 'z' && !(e.target as HTMLElement).closest('input, select, textarea')) {
+    } else if (mod && e.key.toLowerCase() === 'z' && !typing) {
       e.preventDefault();
       if (e.shiftKey) restore(redo, undo);
       else restore(undo, redo);

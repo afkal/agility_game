@@ -326,20 +326,12 @@ function exposed(state: GameState, kind: Hazard['kind']): boolean {
   return kind === 'edge' || !shielded(state.effects);
 }
 
-/** Lose a heart if any hazard hurt the dog. Returns true when that was the last heart. */
-function checkHazards(state: GameState, dt: number, previousX: number): boolean {
-  state.grace = Math.max(state.grace - dt, 0);
-  const dogBox = bodyBox(state.dog.body);
-  if (!HAZARDS.some((h) => exposed(state, h.kind) && h.hurts(state, dogBox, previousX))) return false;
-
-  state.hearts = Math.max(state.hearts - 1, 0);
-  if (state.hearts === 0) {
-    state.phase = 'over';
-    state.events.push('heartLost', 'gameOver');
-    return true;
-  }
-
-  const x = state.latestCheckpoint ?? state.layout.startX;
+/**
+ * Put the dog standing at `x` with the view around it, as after losing a
+ * heart: what lies ahead (snowballs, reindeer, elves, icicles, power-ups)
+ * is set back to wait for the dog, and running power-ups end.
+ */
+export function placeDogAt(state: GameState, x: number): void {
   state.dog = dogStandingAt({ x, y: surfaceAt(state.layout, x) ?? GROUND_TOP });
   state.scroll = scrollWithHomeAt(x);
   // Every snowball still ahead of the view comes back, so retrying a stretch
@@ -356,6 +348,22 @@ function checkHazards(state: GameState, dt: number, previousX: number): boolean 
   // Power-ups end, and those ahead wait to be picked up again.
   state.effects = [];
   for (const p of state.powerUps) if (p.x > x) p.taken = false;
+}
+
+/** Lose a heart if any hazard hurt the dog. Returns true when that was the last heart. */
+function checkHazards(state: GameState, dt: number, previousX: number): boolean {
+  state.grace = Math.max(state.grace - dt, 0);
+  const dogBox = bodyBox(state.dog.body);
+  if (!HAZARDS.some((h) => exposed(state, h.kind) && h.hurts(state, dogBox, previousX))) return false;
+
+  state.hearts = Math.max(state.hearts - 1, 0);
+  if (state.hearts === 0) {
+    state.phase = 'over';
+    state.events.push('heartLost', 'gameOver');
+    return true;
+  }
+
+  placeDogAt(state, state.latestCheckpoint ?? state.layout.startX);
   state.grace = RESPAWN_GRACE;
   state.events.push('heartLost');
   return false;

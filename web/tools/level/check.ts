@@ -18,6 +18,7 @@ import type { CourseDef, PieceSpan } from '../../shared/courseData.ts';
 import { buildCourseWithPieces } from '../../shared/courseData.ts';
 import { type CourseLayout, lowerRoute } from '../../shared/course.ts';
 import { coursePoints } from '../../shared/coursePoints.ts';
+import { type LintWarning, lintCourse, lintText } from '../../shared/pieces/lint.ts';
 import { type GameState, newGame, update } from '../../shared/game.ts';
 import { doorSpeed } from '../../shared/levels/speed.ts';
 import { STARTING_HEARTS } from '../../shared/constants.ts';
@@ -83,6 +84,8 @@ export interface LevelReport {
   best: { treats: number; tricks: number; points: number };
   /** Things worth a look, in words. */
   flags: string[];
+  /** The course-building rules it breaks (warnings only). */
+  lint: LintWarning[];
 }
 
 /** Taps whose window is narrower than this are flagged as very hard. */
@@ -154,6 +157,7 @@ export function checkCourse(def: CourseDef, mode: CheckMode = 'quick'): LevelRep
     windows,
     best: { treats: bestTreats, tricks: bestTricks, points: coursePoints({ treats: bestTreats, tricks: bestTricks, hearts: STARTING_HEARTS }) },
     flags,
+    lint: lintCourse(def, layout, pieces),
   };
 }
 
@@ -285,6 +289,7 @@ export function reportText(r: LevelReport): string {
     }),
     `  Taps on the best line: ${r.windows.length}, tightest ${Math.min(...r.windows.map((w) => w.ms), Infinity)} ms`,
     ...r.flags.map((f) => `  ! ${f}`),
+    ...r.lint.map((w) => `  lint: ${lintText(w)}`),
   ];
   return lines.join('\n');
 }

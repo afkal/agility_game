@@ -12,6 +12,9 @@ import type { Mood, Treat } from '../../shared/levels/registry.ts';
 import type { Difficulty, LevelReport } from '../../tools/level/check.ts';
 import * as art from '../game/art.ts';
 import { drawCourse, makeTreatTexture } from '../game/courseView.ts';
+import type { EditableList } from '../../shared/courseData.ts';
+import type { Arc, ArcKind } from './arcs.ts';
+import { type ItemAt, boxOf, itemAt } from './objects.ts';
 
 export interface EditorView {
   layout: CourseLayout;
@@ -22,7 +25,20 @@ export interface EditorView {
   locked: boolean[];
   /** The bot's report, once it is in; null while it runs or after a change. */
   report: LevelReport | null;
+  /** The object picked by hand, outlined. */
+  selectedItem: ItemAt | null;
+  /** Jump arcs from a chosen point, and that point. */
+  arcs: Arc[];
+  arcFrom: { x: number; y: number } | null;
+  /** Where the dog went in the last test play. */
+  path: { x: number; y: number }[];
+  /** A kind of object waiting to be placed with the next click. */
+  placing: EditableList | null;
 }
+
+const ARC_COLORS: Record<ArcKind, number> = { single: 0xffffff, double: 0x7cd8ff, triple: 0x6ff09a };
+/** Hand moves snap to this many pixels. */
+const SNAP = 5;
 
 /** Heights above the snow where the 2nd, 3rd and 4th screen of a climb begin. */
 const SCREENS = [700, 1500, 2300];
@@ -42,6 +58,13 @@ const SKIES: Record<Mood, number> = {
 export class EditorScene extends Phaser.Scene {
   /** Called with a piece's index when the user clicks on it, or null for empty space. */
   onSelect: (index: number | null) => void = () => {};
+  /** An object was clicked (it is selected) or dragged by (dx, dy), world y up. */
+  onSelectItem: (item: ItemAt) => void = () => {};
+  onMoveItem: (item: ItemAt, dx: number, dy: number) => void = () => {};
+  /** A click while placing, or an alt-click for jump arcs; world coordinates, y up. */
+  onPlace: (list: EditableList, x: number, y: number) => void = () => {};
+  onArcs: (x: number, y: number) => void = () => {};
+  private ghost: Phaser.GameObjects.Graphics | null = null;
   private view: EditorView | null = null;
   private treat: Treat | undefined | null = null;
   private ready = false;
@@ -57,22 +80,50 @@ export class EditorScene extends Phaser.Scene {
     camera.setZoom(0.5);
     this.scale.on('resize', (size: Phaser.Structs.Size) => camera.setSize(size.width, size.height));
 
-    // Drag to pan; a click without a drag picks the piece under the pointer.
-    let down: { x: number; y: number; scrollX: number; scrollY: number } | null = null;
+    // Drag empty space to pan, drag an object to move it; a click picks a piece or an object.
+    // Alt-click shows jump arcs from the point; while placing, a click places.
+    const world = (p: Phaser.Input.Pointer) => {
+      const w = camera.getWorldPoint(p.x, p.y);
+      return { x: w.x, y: art.sy(0) - w.y };
+    };
+    let down: { x: number; y: number; scrollX: number; scrollY: number; item: ItemAt | null; at: { x: number; y: number } } | null = null;
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      down = { x: p.x, y: p.y, scrollX: camera.scrollX, scrollY: camera.scrollY };
+      const at = world(p);
+      down = null;
+      if (!this.view) return;
+      if ((p.event as MouseEvent).altKey) return this.onArcs(at.x, at.y);
+      if (this.view.placing) return this.onPlace(this.view.placing, at.x, at.y);
+      down = { x: p.x, y: p.y, scrollX: camera.scrollX, scrollY: camera.scrollY, item: itemAt(this.view.layout, at.x, at.y), at };
     });
+    const snapped = (p: Phaser.Input.Pointer) => {
+      const at = world(p);
+      return { dx: Math.round((at.x - down!.at.x) / SNAP) * SNAP, dy: Math.round((at.y - down!.at.y) / SNAP) * SNAP };
+    };
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (!down || !p.isDown) return;
-      camera.setScroll(down.scrollX - (p.x - down.x) / camera.zoom, down.scrollY - (p.y - down.y) / camera.zoom);
+      if (!down || !p.isDown || !this.view) return;
+      if (!down.item) {
+        camera.setScroll(down.scrollX - (p.x - down.x) / camera.zoom, down.scrollY - (p.y - down.y) / camera.zoom);
+        return;
+      }
+      const box = boxOf(this.view.layout, down.item.list, down.item.index);
+      if (!box || !this.ghost) return;
+      const { dx, dy } = snapped(p);
+      this.ghost.clear().lineStyle(3, 0xffe066, 1);
+      this.ghost.strokeRect(box.x0 + dx, art.sy(box.y1 + dy), box.x1 - box.x0, box.y1 - box.y0);
     });
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
-      if (down && Math.hypot(p.x - down.x, p.y - down.y) < 5 && this.view) {
-        const x = camera.getWorldPoint(p.x, p.y).x;
-        const index = this.view.pieces.findIndex((piece) => x >= piece.x0 && x < piece.x1);
+      if (!down || !this.view) return;
+      const click = Math.hypot(p.x - down.x, p.y - down.y) < 5;
+      if (down.item) {
+        const { dx, dy } = snapped(p);
+        if (click || (dx === 0 && dy === 0)) this.onSelectItem(down.item);
+        else this.onMoveItem(down.item, dx, dy);
+      } else if (click) {
+        const index = this.view.pieces.findIndex((piece) => down!.at.x >= piece.x0 && down!.at.x < piece.x1);
         this.onSelect(index >= 0 ? index : null);
       }
       down = null;
+      this.ghost?.clear();
     });
     // The wheel zooms around the pointer; with shift it pans sideways.
     this.input.on('wheel', (p: Phaser.Input.Pointer, _objects: unknown, dx: number, dy: number) => {
@@ -143,6 +194,42 @@ export class EditorScene extends Phaser.Scene {
     for (const icicle of layout.fallingIcicles) art.drawFallingIcicle(moving, icicle.x, GROUND_TOP + 200, GROUND_TOP + 140);
     for (const x of layout.snowballs) art.drawSnowball(moving, 14, x, art.sy(GROUND_TOP + 14));
     this.drawOverlay(view);
+    this.drawHandWork(view);
+    this.ghost = this.add.graphics().setDepth(60);
+  }
+
+  /** The picked object, jump arcs and the last test play's path. */
+  private drawHandWork(view: EditorView): void {
+    const g = this.add.graphics().setDepth(50);
+    if (view.selectedItem) {
+      const box = boxOf(view.layout, view.selectedItem.list, view.selectedItem.index);
+      if (box) {
+        g.lineStyle(3, 0xffe066, 1);
+        g.strokeRect(box.x0 - 4, art.sy(box.y1 + 4), box.x1 - box.x0 + 8, box.y1 - box.y0 + 8);
+      }
+    }
+    for (const arc of view.arcs) {
+      g.lineStyle(arc.kind === 'single' ? 3 : 2, ARC_COLORS[arc.kind], arc.kind === 'single' ? 0.95 : 0.7);
+      g.beginPath();
+      arc.points.forEach((pt, i) => (i === 0 ? g.moveTo(pt.x, art.sy(pt.y)) : g.lineTo(pt.x, art.sy(pt.y))));
+      g.strokePath();
+    }
+    if (view.arcFrom) {
+      g.fillStyle(0xffffff, 1);
+      g.fillCircle(view.arcFrom.x, art.sy(view.arcFrom.y), 7);
+    }
+    if (view.path.length > 1) {
+      g.lineStyle(4, 0xff6bd6, 0.9);
+      g.beginPath();
+      view.path.forEach((pt, i) => (i === 0 ? g.moveTo(pt.x, art.sy(pt.y)) : g.lineTo(pt.x, art.sy(pt.y))));
+      g.strokePath();
+    }
+  }
+
+  /** The point in the middle of the view, in world coordinates (y up). */
+  middle(): { x: number; y: number } {
+    const m = this.cameras.main.midPoint;
+    return { x: m.x, y: art.sy(0) - m.y };
   }
 
   private drawOverlay(view: EditorView): void {

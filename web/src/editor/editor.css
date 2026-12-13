@@ -202,3 +202,30 @@
 .editor-good { color: #6fd38f; }
 .editor-bad { color: #ff7b7f; }
 .editor-flag { color: #ffd27a; }
+
+.editor-check {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  color: #a9b6cc;
+}
+
+.editor-sep,
+.editor-hint {
+  color: #6c7a93;
+}
+
+.editor-play {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: #000;
+}
+
+.editor .editor-play-close {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 20;
+}
+.editor-lint { color: #c9a8ff; }
