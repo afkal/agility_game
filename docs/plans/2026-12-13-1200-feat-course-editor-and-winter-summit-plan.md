@@ -25,9 +25,10 @@ parent: 2026-12-12-2053-feat-winter-course-and-wider-launch-plan.md
 | D1 | Who uses the editor | **Decided:** a development tool only, like the outfit studio. |
 | D2 | Replace or add | **Decided:** add. Winter Wonderland stays as the easier course; Winter Summit is a second course, built after Christmas. |
 | D3 | How hard is "truly challenging" | **Decided 2026-12-13:** the upper route is challenging but doable after a few tries. The climbs a run must make rate at most *medium*; only the optional summit jump may be *hard*. Nothing on the Summit is *tight*. |
-| D4 | Which climbing structures | **Open.** Proposal: the spring branch (for the climbs and the summit jump), then the crumbling branch for the summit stretch. The icy ledge is cheap if wanted. |
+| D4 | Which climbing structures | **Decided 2026-12-13:** the spring branch (for the climbs and the summit jump) and the crumbling branch (for the summit stretch). |
 | D7 | Must the Summit have a ground route | **Decided 2026-12-13:** no. Lakes force the dog up: a lake cannot be jumped over, and falling in costs a heart. Partway, an island of solid ground (with a flag) gives a fresh chance to start climbing, so the difficulty stays fair. |
-| D8 | The summit reward | **Open.** Proposal: a dense cluster of treats on the reward ledge and a long fall from it, made for a flip chain, with the scoring unchanged. The alternative is a golden treat, which changes scoring and the biscuit balance. |
+| D8 | The summit reward | **Decided 2026-12-13:** a dense cluster of treats on the reward ledge and a long fall from it, made for a flip chain. Scoring is unchanged. |
+| D9 | Look of the new things | **Decided 2026-12-13:** wintry, not Christmassy. The course is *Winter* Summit, not Christmas: no baubles, candy stripes, gift wrapping or Santa. Snow, ice, frost, bare and snowy spruces, northern lights. |
 | D5 | Stars | **Void.** Stars were dropped in `0d69740`. A course shows the player's **record**: points = treats × 10 + trick points + 50 per heart left. Each run's **biscuits** add to a balance for a shop to come. If stars ever return, their thresholds come from the bot's best-route figures. |
 | D6 | Invincible test mode for the family | **Open.** It is an editor tool for now. Should it also become a practice mode in the game? |
 
@@ -285,7 +286,17 @@ Each lake stretch has three levels:
 - **Act 3, The Summit Lake (about 90 s; medium, with a hard optional jump).** The longest lake, about 6,000 px, with two islands. The middle path crosses it; from its start, a summit climb goes on up (springs, then crumbling branches if D4 includes them) to about 1,600 px, ending at the **summit jump**, the one *hard* move on the course, onto the reward ledge. The ledge's treats and the long fall back down to the far shore (flips) are where records are made. Missing the jump drops the dog onto the middle path.
 - **Finale (about 20 s; easy).** Solid ground, a last flip-friendly drop, the finish.
 
-### 5.3 What the tools need to know
+### 5.3 Look (D9)
+
+Wintry, not Christmassy. The existing branches carry red and gold baubles; the Summit's own structures do not:
+
+- **Spring branch:** a springy, snow-laden spruce bough that dips under the dog and flings it up, shedding a puff of snow; or a bent sapling bowed by snow. No ribbons or gifts.
+- **Crumbling branch:** a pale, frost-cracked branch (or a cornice of packed snow) that shakes, cracks and drops in a burst of snow and ice crumbs.
+- **Lake:** dark, cold open water with floes of ice and a frozen rim, steam in the air; islands are snowy rocks with a few bare birches. The fall in makes a splash.
+- **Sky and height:** the high sky layers (4.1) are stars and northern lights, and the crowns of giant snowy spruces.
+- The course itself uses the *aurora* mood. Older pieces placed on the Summit (branches, flags) keep their current look for now; plain, bauble-free versions of the branch and the flag are a small follow-up if they look out of place.
+
+### 5.4 What the tools need to know
 
 - **The ground-route check still holds, with a new meaning.** The bot's "finishes without power-ups" check takes away the upper routes and the power-ups and plays what is left. On the Summit the middle paths are ordinary branches, not upper routes, so the check now means "the mandatory climbs can be done". Only the summit stretch is an upper route.
 - **New lint rules:** a lake stretch must have a middle path that starts within reach of its shore or island (a jump arc from the flag reaches the first ledge); a flag on every shore and island before a climb; the summit's whole length has a middle path below it; no shield right before a lake (a shield blocks the fall damage today, so the fall rule needs checking before a shield and a lake meet).
