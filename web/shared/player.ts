@@ -36,6 +36,10 @@ export interface Dog {
   groundAngle: number | null;
   /** The second jump of this jump has been used; it comes back on landing. */
   airJumped: boolean;
+  /** A triple jump power-up is running: a third jump in the air is allowed. */
+  canTripleJump: boolean;
+  /** The third jump of this jump has been used; it comes back on landing. */
+  tripleJumped: boolean;
   /** Low down, crawling through a tunnel; jumps wait until it is out. */
   crawling: boolean;
   /** Sliding on ice at `slideSpeed`, not running. */
@@ -102,6 +106,8 @@ export function dogStandingAt(feet: Vec2): Dog {
     blocked: false,
     groundAngle: 0,
     airJumped: false,
+    canTripleJump: false,
+    tripleJumped: false,
     crawling: false,
     sliding: false,
     slideSpeed: 0,
@@ -166,6 +172,11 @@ export function moveDog(
     dog.body.velocity.y = AIR_JUMP_VELOCITY;
     dog.airJumped = true;
     dog.jumpBuffer = 0;
+  } else if (dog.jumpBuffer > 0 && dog.canTripleJump && !dog.tripleJumped && dog.body.velocity.y > -AIR_JUMP_LATEST_FALL) {
+    // With a triple jump power-up, a third tap jumps once more, as high as the second.
+    dog.body.velocity.y = AIR_JUMP_VELOCITY;
+    dog.tripleJumped = true;
+    dog.jumpBuffer = 0;
   }
 
   // A dog knocked off a dog walk falls through its plank, the only level ramp.
@@ -175,7 +186,10 @@ export function moveDog(
   dog.groundAngle = outcome.groundAngle;
 
   dog.coyote = dog.body.grounded ? COYOTE_TIME : Math.max(dog.coyote - dt, 0);
-  if (dog.body.grounded) dog.airJumped = false;
+  if (dog.body.grounded) {
+    dog.airJumped = false;
+    dog.tripleJumped = false;
+  }
   dog.jumpBuffer = Math.max(dog.jumpBuffer - dt, 0);
 }
 

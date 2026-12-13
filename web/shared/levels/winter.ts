@@ -6,8 +6,8 @@
 // route of branches above the ground, with more treats up there. The ground
 // route can always be finished on its own. Flips are switched on by its
 // rules, and three power-ups wait along the ground route: a turbo before a
-// long, easy stretch, a magnet before a stretch rich in treats, and a shield
-// before the elf's snowball.
+// long, easy stretch, a magnet before a stretch rich in treats, a shield
+// before the elf's snowball, and a triple jump before treats up in the sky.
 
 import { Builder } from '../builder.ts';
 import type { CourseLayout } from '../course.ts';
@@ -82,6 +82,10 @@ export function winterCourse(): CourseLayout {
   b.snowPile();
   b.hurdle();
   b.flat(300, true);
+  // Triple jump: treats up in the sky over easy ground, for eight seconds.
+  b.powerUp('tripleJump');
+  b.sky(1800);
+  b.flat(600, false);
   b.splitRoute(() => {
     b.flat(400, true);
     b.icePatch(300);

@@ -43,6 +43,8 @@ const WALK = 60;
 const JUMP = 190;
 const HIGH = 235;
 const DOUBLE = 300;
+/** Treats this high above the snow are out of a double jump's reach, but not a triple jump's. */
+const TRIPLE = 420;
 
 /**
  * Small groups of cookies, as offsets from a point on the surface: how far
@@ -189,6 +191,21 @@ export class Builder {
    */
   powerUp(kind: EffectKind, length = 300): void {
     (this.layout.powerUps ??= []).push({ x: this.x + length / 2, y: GROUND_TOP + WALK, kind });
+    this.ground(length);
+  }
+
+  /**
+   * Flat ground with treats so high up that only a triple jump reaches them:
+   * arcs of three, well above where a double jump gets to. The ground below
+   * is easy, so a run without the power-up just runs on.
+   */
+  sky(length: number): void {
+    const start = this.x;
+    for (let x = start + 300; x < start + length - 200; x += 600) {
+      this.cookie(x - 70, GROUND_TOP + TRIPLE - 20);
+      this.cookie(x, GROUND_TOP + TRIPLE);
+      this.cookie(x + 70, GROUND_TOP + TRIPLE - 20);
+    }
     this.ground(length);
   }
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GROUND_TOP } from '../shared/constants.ts';
 import { lowerRoute } from '../shared/course.ts';
 import { WINTER } from '../shared/levels/registry.ts';
 import { survivalRun } from './bot.ts';
@@ -28,13 +29,13 @@ describe('the Winter Course', () => {
     expect(state.phase).toBe('finished');
   }, 60_000);
 
-  it('has a turbo, a magnet and a shield, and the bot picks them up on its way and still finishes', () => {
+  it('has a turbo, a magnet, a shield and a triple jump, and the bot picks them up on its way and still finishes', () => {
     const kinds = new Set<string>();
     const { state, problems } = survivalRun(WINTER, (s) => {
       for (const e of s.effects) kinds.add(e.kind);
     });
-    expect(WINTER.build().powerUps?.map((p) => p.kind).sort()).toEqual(['magnet', 'shield', 'turbo']);
-    expect([...kinds].sort()).toEqual(['magnet', 'shield', 'turbo']);
+    expect(WINTER.build().powerUps?.map((p) => p.kind).sort()).toEqual(['magnet', 'shield', 'tripleJump', 'turbo']);
+    expect([...kinds].sort()).toEqual(['magnet', 'shield', 'tripleJump', 'turbo']);
     expect(problems).toEqual([]);
     expect(state.phase).toBe('finished');
   }, 60_000);
@@ -44,4 +45,11 @@ describe('the Winter Course', () => {
     expect(problems).toEqual([]);
     expect(state.phase).toBe('finished');
   }, 60_000);
+
+  it('has treats up in the sky that only a triple jump reaches', () => {
+    const layout = WINTER.build();
+    const triple = layout.powerUps!.find((p) => p.kind === 'tripleJump')!;
+    const sky = layout.cookies.filter((c) => c.x > triple.x && c.x < triple.x + 2600 && c.y > GROUND_TOP + 380);
+    expect(sky.length).toBeGreaterThanOrEqual(9);
+  });
 });

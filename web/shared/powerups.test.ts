@@ -49,3 +49,33 @@ describe('power-ups', () => {
     expect(newGame(flatCourse(8000), SPEED).powerUps).toEqual([]);
   });
 });
+
+describe('the triple jump power-up', () => {
+  /** Jump, double jump and try a third, returning the highest the dog got. */
+  const threeTaps = (state: ReturnType<typeof newGame>) => {
+    let peak = state.dog.body.center.y;
+    for (let f = 0; f < 240; f++) {
+      update(state, { jump: f === 0 || f === 24 || f === 48 }, DT);
+      peak = Math.max(peak, state.dog.body.center.y);
+      if (f > 2 && state.dog.body.grounded) break;
+    }
+    return peak;
+  };
+
+  it('lets the dog jump a third time in the air, higher than a double jump gets', () => {
+    const plain = newGame(flatCourse(8000), SPEED);
+    const triple = newGame(flatCourse(8000), SPEED);
+    triple.effects = [{ kind: 'tripleJump', timeLeft: 8 }];
+    expect(threeTaps(triple)).toBeGreaterThan(threeTaps(plain) + 60);
+  });
+
+  it('gives only one third jump per time in the air', () => {
+    const state = newGame(flatCourse(8000), SPEED);
+    state.effects = [{ kind: 'tripleJump', timeLeft: 8 }];
+    for (let f = 0; f < 60; f++) update(state, { jump: f === 0 || f === 24 || f === 48 }, DT);
+    expect(state.dog.tripleJumped).toBe(true);
+    const vy = state.dog.body.velocity.y;
+    update(state, { jump: true }, DT);
+    expect(state.dog.body.velocity.y).toBeLessThan(vy);
+  });
+});

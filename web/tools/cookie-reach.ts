@@ -19,11 +19,14 @@ import { LEVELS, levelForDay } from '../shared/levels/registry.ts';
 import { clone, DOUBLES, play, SINGLES, survivalRun } from './bot.ts';
 
 const QUICK = [[], ...SINGLES, ...DOUBLES];
+/** Three jumps, for a dog with a triple jump power-up running. */
+const TRIPLES = DOUBLES.filter((_, n) => n % 2 === 0).flatMap(([a, b]) => [12, 18, 24].map((k) => [a!, b!, b! + k]));
+const hasTripleJump = (s: GameState) => s.effects.some((e) => e.kind === 'tripleJump');
 const STEPS = [...SINGLES.filter((_, n) => n % 2 === 0), ...DOUBLES.filter((_, n) => n % 3 === 0)];
 
 /**
  * Whether cookie `i` at `x` can be collected from one of `starts`. A plan of
- * one or two jumps is tried first; failing that, the search climbs: it keeps
+ * one or two jumps is tried first, and three with a triple jump power-up running; failing that, the search climbs: it keeps
  * the places where the dog lands safely after a jump (a step of a gift
  * mountain, a branch) and jumps on from there, up to six landings deep, so
  * the far end of an upper route of branches is in reach too.
@@ -31,6 +34,7 @@ const STEPS = [...SINGLES.filter((_, n) => n % 2 === 0), ...DOUBLES.filter((_, n
 function canReach(starts: GameState[], i: number, x: number): boolean {
   const passed = (s: GameState) => s.cookies[i]!.taken || s.dog.body.center.x > x + 150;
   if (starts.some((st) => QUICK.some((taps) => play(st, taps, 200, passed).state.cookies[i]!.taken))) return true;
+  if (starts.some((st) => hasTripleJump(st) && TRIPLES.some((taps) => play(st, taps, 200, passed).state.cookies[i]!.taken))) return true;
   let frontier = starts;
   for (let depth = 0; depth < 6 && frontier.length > 0; depth++) {
     const landed = new Map<string, GameState>();

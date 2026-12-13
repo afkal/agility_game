@@ -3,7 +3,7 @@
 // dog picks up treats, and whether things that hit it cost a heart. A new
 // power-up is a new entry here.
 
-export type EffectKind = 'turbo' | 'magnet' | 'shield';
+export type EffectKind = 'turbo' | 'magnet' | 'shield' | 'tripleJump';
 
 /** An effect running on the dog, with the seconds it has left. */
 export interface Effect {
@@ -20,12 +20,15 @@ interface EffectRule {
   reach?: number;
   /** Things that hit the dog cost no heart. Falling and being left behind still do. */
   shield?: boolean;
+  /** The dog can jump a third time in the air, after its double jump. */
+  tripleJump?: boolean;
 }
 
 export const EFFECTS: Record<EffectKind, EffectRule> = {
   turbo: { duration: 4, speedFactor: 1.4 },
   magnet: { duration: 6, reach: 120 },
   shield: { duration: 5, shield: true },
+  tripleJump: { duration: 8, tripleJump: true },
 };
 
 /** Start an effect, or restart it if it is already running. */
@@ -47,6 +50,11 @@ export function speedFactor(effects: readonly Effect[]): number {
 /** How much further away treats are picked up; 0 with no effect running. */
 export function extraReach(effects: readonly Effect[]): number {
   return effects.reduce((reach, e) => Math.max(reach, EFFECTS[e.kind].reach ?? 0), 0);
+}
+
+/** Whether the dog may jump a third time in the air. */
+export function tripleJumps(effects: readonly Effect[]): boolean {
+  return effects.some((e) => EFFECTS[e.kind].tripleJump);
 }
 
 /** Whether things that hit the dog are shrugged off. */

@@ -540,7 +540,7 @@ export class PlayScene extends Phaser.Scene {
     }
     if (state.powerUps.length > 0) {
       this.powerUpLayer ??= this.add.graphics().setDepth(9);
-      drawPowerUpEffects(this.powerUpLayer, state.effects, body.center.x, art.sy(body.center.y), this.elapsed);
+      drawPowerUpEffects(this.powerUpLayer, state.effects, body.center.x, art.sy(body.center.y), this.elapsed, !state.dog.tripleJumped);
     }
     if (state.events.includes('cookie')) this.cheer(`+${POINTS_PER_COOKIE}`, 26, body.center.x, art.sy(body.center.y + 80));
     this.updateCheers(dt, body.center.x);

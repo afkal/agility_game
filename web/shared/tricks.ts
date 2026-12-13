@@ -35,12 +35,12 @@ export interface Tricks {
   chain: number;
   /** Seconds into the flip being drawn, or null when the dog is not flipping. */
   flipTime: number | null;
-  /** Whether this time in the air has been judged for a flip yet: once, at the top of the double jump. */
-  judged: boolean;
+  /** The air jumps this time in the air whose top has been judged for a flip: 0, 2 (the double jump) or 3 (a triple jump). */
+  judged: number;
 }
 
 export function newTricks(): Tricks {
-  return { points: 0, chain: 0, flipTime: null, judged: false };
+  return { points: 0, chain: 0, flipTime: null, judged: 0 };
 }
 
 /**
@@ -54,9 +54,11 @@ export function updateTricks(tricks: Tricks, dog: Dog, layout: CourseLayout, dt:
     tricks.flipTime += dt;
     if (dog.body.grounded || tricks.flipTime >= FLIP_TIME) tricks.flipTime = null;
   }
+  // The top of the double jump is judged, and the top of a triple jump again.
+  const jumps = dog.tripleJumped ? 3 : 2;
   const atTop = !dog.body.grounded && dog.airJumped && dog.body.velocity.y <= 0 && !dog.knockedOff && !dog.crawling;
-  if (atTop && !tricks.judged) {
-    tricks.judged = true;
+  if (atTop && tricks.judged < jumps && tricks.flipTime === null) {
+    tricks.judged = jumps;
     flip = fallTime(dog, layout) >= FLIP_MIN_FALL;
   }
   if (flip) {
@@ -65,7 +67,7 @@ export function updateTricks(tricks: Tricks, dog: Dog, layout: CourseLayout, dt:
     tricks.flipTime = 0;
   }
   if (dog.body.grounded) {
-    tricks.judged = false;
+    tricks.judged = 0;
     if (onSnowyGround(dog, layout)) tricks.chain = 0;
   }
   return flip;

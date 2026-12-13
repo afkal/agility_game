@@ -1,7 +1,7 @@
 // One run of a level: the state the rules keep and the per-frame update that
 // moves it on. The play scene draws from this state; tests drive it directly.
 
-import { type Effect, extraReach, shielded, speedFactor, startEffect, tickEffects } from './effects.ts';
+import { type Effect, extraReach, shielded, speedFactor, startEffect, tickEffects, tripleJumps } from './effects.ts';
 import { type Tricks, newTricks, updateTricks } from './tricks.ts';
 import {
   FALL_LIMIT,
@@ -195,6 +195,7 @@ export function update(state: GameState, input: GameInput, rawDt: number): void 
   runReindeer(state, dt);
   const previousX = state.dog.body.center.x;
   if (input.jump) state.dog.jumpBuffer = JUMP_BUFFER_TIME;
+  state.dog.canTripleJump = tripleJumps(state.effects);
   moveDog(state.dog, state.scroll, speed, state.solids, dt, state.layout);
   if (state.tricks && updateTricks(state.tricks, state.dog, state.layout, dt)) state.events.push('flip');
   spawnDueSnowballs(state);

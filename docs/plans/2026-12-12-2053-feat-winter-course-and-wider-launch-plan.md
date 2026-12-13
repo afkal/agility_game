@@ -63,7 +63,7 @@ Each phase is about one working session at today's pace.
 | 4 | Upper and lower route (done) | 1–2 | In the new game |
 | 5 | Flip (done, automatic on long falls) | 1 | In the new game |
 | 6 | Turbo, magnet and shield (done) | 1–1½ | In the new game |
-| 6b | Triple jump power-up | ½–1 | In the new game |
+| 6b | Triple jump power-up (done) | ½–1 | In the new game |
 | 7 | Hold-to-jump-higher experiment — dropped | – | – |
 
 Flip comes before turbo because it does not affect course design. Turbo does.
@@ -154,11 +154,17 @@ Before this phase, one new obstacle touched about seven places: layout, builder,
 - **Look:** round icons that bob on the course (orange with a lightning bolt, red with a horseshoe magnet, blue with a shield). Picking one up shows "Turbo!", "Magnet!" or "Shield!" with a chime. While running: orange speed lines behind the dog, a faint red ring as far as the magnet reaches, a blue bubble round the dog. Each blinks in its last second.
 - **Bot:** the survival bot picks up all three on its way and finishes without losing a heart; it also finishes with every power-up taken away.
 
-### Phase 6b: Triple jump power-up (next, not built)
+### Phase 6b: Triple jump power-up (done 2026-12-13)
 
-- **Idea (2026-12-13):** a new power-up: for a while the dog can jump a third time in the air, after its double jump. It takes the place of hold-to-jump as the way to reach higher, and the controls stay the same taps.
-- **To decide when building:** how long it lasts and how strong the third jump is (likely the double jump's speed); its icon and look; where it goes on the Winter Course, before something only a triple jump reaches, such as treats or a branch higher than a double jump gets to; whether a flip can come off a triple jump.
-- **Checks:** the course stays finishable without it; the bot and the treat-reach check learn the third jump while it runs.
+- **Rule:** a fourth power-up, `tripleJump`, lasts 8 s. While it runs, a third tap in the air after the double jump jumps once more, as strongly as the double jump (`Dog.canTripleJump`, `Dog.tripleJumped`, reset on landing). The controls stay taps. A flip is judged again at the top of a triple jump, so a triple jump from high up can flip.
+- **Reach, measured:** a double jump gets the dog's top about 351 above the snow, a triple jump about 463. `Builder.sky(length)` lays arcs of three treats at 420 and 400 above the snow over easy ground: out of a double jump's reach, fair for a triple jump. With a fixed tap rhythm the browser run took one or two of each three; good timing takes all.
+- **On the Winter Course:** a triple jump before a 1800-long stretch of sky treats (three arcs, nine treats), all passed within the power-up's 8 s (the last arc at about 6.7 s; a fourth arc at 8.75 s was out of time), between the second branch run and the high upper route.
+- **Look:** a green icon with three chevrons, "Triple jump!" on pickup, and green chevrons under the dog's paws while it runs: bright while the third jump is still unused, faint once it is spent.
+- **Checks:** the treat-reach check also tries three-tap plans while the power-up runs; tests cover the higher reach, one third jump per time in the air, and the sky treats.
+
+### App icon for Agility Camp (done 2026-12-13)
+
+- The new game has its own icon, not wintry, since later courses may be indoors, at a factory or on a beach: the schnauzer flying over a red and white agility bar in front of a yellow disc, on the game's navy. It is drawn by `tools/camp-icon.ts` and saved as `public/icons/camp-512.png`, `camp-192.png` and `camp-apple-touch.png`. The calendar keeps its Santa-hat icon.
 
 ### Phase 7: Hold to jump higher — dropped (2026-12-13)
 
