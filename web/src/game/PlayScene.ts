@@ -2,6 +2,7 @@
 // no game rules of its own.
 
 import { POWER_UP_NAMES, drawPowerUpEffects, makePowerUpTextures, powerUpTexture } from './powerUps.ts';
+import { type Reaction, Reactions } from './reactions.ts';
 import { POINTS_PER_COOKIE } from '../../shared/score.ts';
 import { DIZZY_CHAIN, FLIP_POINTS, FLIP_TIME } from '../../shared/tricks.ts';
 import type { CoatColour } from '../../shared/camp.ts';
@@ -111,6 +112,9 @@ export class PlayScene extends Phaser.Scene {
   /** Trick-point texts rising from the dog after flips. */
   private cheers: { text: Phaser.GameObjects.Text; age: number; dx: number }[] = [];
   private dizzyStars: Phaser.GameObjects.Graphics | null = null;
+  /** The dog's funny reactions: leaning in the turbo, a boast after an upper route, a sky treat. */
+  private readonly reactions = new Reactions();
+  private reaction: Reaction = { say: null, lean: 0, bounce: 1, scale: 1 };
   /** Seconds the dog stays dizzy after a chain of flips. */
   private dizzyTime = 0;
   private cameraY: number | null = null;
@@ -223,6 +227,7 @@ export class PlayScene extends Phaser.Scene {
     this.finale?.destroy();
     this.finale = null;
     this.christmasEve?.reset();
+    this.reactions.reset();
   }
 
   override update(_time: number, deltaMs: number): void {
@@ -508,6 +513,7 @@ export class PlayScene extends Phaser.Scene {
     this.drawGusts();
 
     const body = state.dog.body;
+    this.reaction = this.reactions.update(state, dt);
     // Place the picture by the paws, so it stays put when the dog crawls and
     // its body box gets lower.
     this.dog.setPosition(body.center.x, art.sy(body.center.y - body.half.y + DOG_HALF_SIZE.y));
@@ -519,7 +525,7 @@ export class PlayScene extends Phaser.Scene {
     // A flip turns the picture once round, forwards; the body box never turns.
     const flipTime = state.tricks?.flipTime ?? null;
     const flip = flipTime === null ? 0 : Math.PI * 2 * easeFlip(flipTime / FLIP_TIME);
-    this.dogPicture.setRotation(-this.tilt + step.wobble + flip);
+    this.dogPicture.setRotation(-this.tilt + step.wobble + flip + this.reaction.lean);
     // The dog is long and low: turned on end it reaches further down than in
     // the air, which looked like a faster fall. Lift it by that much, so its
     // lowest point keeps to the jump's path.
@@ -542,7 +548,15 @@ export class PlayScene extends Phaser.Scene {
       this.powerUpLayer ??= this.add.graphics().setDepth(9);
       drawPowerUpEffects(this.powerUpLayer, state.effects, body.center.x, art.sy(body.center.y), this.elapsed, !state.dog.tripleJumped);
     }
-    if (state.events.includes('cookie')) this.cheer(`+${POINTS_PER_COOKIE}`, 26, body.center.x, art.sy(body.center.y + 80));
+    const said = this.reaction.say;
+    if (state.events.includes('cookie')) {
+      if (said === 'Yum!') this.cheer(`Yum! +${POINTS_PER_COOKIE}`, 32, body.center.x, art.sy(body.center.y + 80));
+      else this.cheer(`+${POINTS_PER_COOKIE}`, 26, body.center.x, art.sy(body.center.y + 80));
+    }
+    if (said === 'Top dog!') {
+      this.cheer(said, 38, body.center.x, art.sy(body.center.y + 130));
+      this.options.sounds?.chime();
+    }
     this.updateCheers(dt, body.center.x);
     this.updateDizzy(body.center.x, art.sy(body.center.y + 48));
     this.mood.followDog(body.center.x - camera.scrollX, art.sy(body.center.y) - camera.scrollY);
@@ -588,9 +602,10 @@ export class PlayScene extends Phaser.Scene {
     const phase = this.stride * Math.PI;
     const lift = stepping ? Math.abs(Math.sin(phase)) : 0;
     const squash = stepping ? Math.cos(2 * phase) * 0.025 : 0;
-    this.dogPicture.y = -2 - lift * STEP_BOUNCE;
+    this.dogPicture.y = -2 - lift * STEP_BOUNCE * this.reaction.bounce;
     this.showJump(dt);
-    this.dogPicture.setScale(1 + squash, 1 - squash);
+    const grow = this.reaction.scale;
+    this.dogPicture.setScale((1 + squash) * grow, (1 - squash) * grow);
 
     for (const p of this.puffs) {
       if (!p.image.visible) continue;

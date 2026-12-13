@@ -166,6 +166,14 @@ Before this phase, one new obstacle touched about seven places: layout, builder,
 
 - The new game has its own icon, not wintry, since later courses may be indoors, at a factory or on a beach: the black schnauzer flying over a red and white agility bar, on one flat warm yellow (a first version with a yellow disc on navy looked busy). It is drawn by `tools/camp-icon.ts` and saved as `public/icons/camp-512.png`, `camp-192.png` and `camp-apple-touch.png`. The calendar keeps its Santa-hat icon.
 
+### Humour reactions (first set done 2026-12-13)
+
+- `src/game/reactions.ts` holds the dog's reactions. They change only how the dog looks and what it says, never the game state, so calendar doors and golden replays are untouched.
+- **Turbo:** the dog leans forward and runs with bigger, eager bounds.
+- **Upper route:** running at least three quarters of an upper route on high, the dog says "Top dog!" (with a chime) at its far end and puffs its chest out: nose up, a little bigger, for under a second.
+- **Sky treat:** a treat taken above a double jump's reach shows "Yum! +10".
+- Already there: dizzy stars after three chained flips. Ideas left: ears flapping in the turbo (needs ears as their own picture), a "Boing!" when the shield shrugs a hit off.
+
 ### Phase 7: Hold to jump higher — dropped (2026-12-13)
 
 - **Tried and taken out:** a switch made a quick tap jump lower and a held one as high as before. After trying it, the user kept the taps and the double jump: the double jump is a decision made in the air, a tap is the clearest control on a phone, and every course, the flip and the bot's checks are built on it. The user's first idea, a long press reaching as high as today's double jump and replacing it, was dropped for the same reasons.
