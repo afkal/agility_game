@@ -24,7 +24,7 @@ parent: 2026-12-12-2053-feat-winter-course-and-wider-launch-plan.md
 |---|---|---|
 | D1 | Who uses the editor | **Decided:** a development tool only, like the outfit studio. |
 | D2 | Replace or add | **Decided:** add. Winter Wonderland stays as the easier course; Winter Summit is a second course, built after Christmas. |
-| D3 | How hard is "truly challenging" | **Open.** Proposal: on the Summit's last climb, a skilled adult gets to the top in about one try in five (the *summit* band in 4.4). Should the children reach the first crown? |
+| D3 | How hard is "truly challenging" | **Open.** Proposal: on the Summit's last climb, a skilled adult gets to the top only with tight taps (the *tight* band in 4.4). Should the children reach the first crown? |
 | D4 | Which climbing structures | **Open.** Spring branch first (recommended). Choose the others from 4.3. |
 | D5 | Stars | **Void.** Stars were dropped in `0d69740`. A course shows the player's **record**: points = treats × 10 + trick points + 50 per heart left. Each run's **biscuits** add to a balance for a shop to come. If stars ever return, their thresholds come from the bot's best-route figures. |
 | D6 | Invincible test mode for the family | **Open.** It is an editor tool for now. Should it also become a practice mode in the game? |
@@ -129,7 +129,7 @@ The most important part: the editor shows its findings, the tests enforce them, 
 2. **Upper and lower route separately:** the best haul (treats, trick points) and the difficulty of each.
 3. **Unreachable treats and power-ups**, with their positions.
 4. **Difficulty profile along the course:** for every jump on the best route, the timing window, meaning the widest run of tap frames that work, in milliseconds, for the first tap and the air tap. A 2-frame window is 33 ms (very hard); 8 frames is 133 ms (comfortable). Narrow and steep jumps are flagged.
-5. **Success estimate** per upper route: a player model follows the bot's best line, with every tap shifted by a random timing error of σ = 35 ms ("skilled") or 70 ms ("child"), and reports the share of 500 runs that reach the route's end. This number decides a route's band (4.4).
+5. ~~**Success estimate**~~ (replaced by relative bands, see 2.3) per upper route: a player model follows the bot's best line, with every tap shifted by a random timing error of σ = 35 ms ("skilled") or 70 ms ("child"), and reports the share of 500 runs that reach the route's end. This number decides a route's band (4.4).
 6. **Maximum points** through `coursePoints`: each piece's best haul along the best route, with flips counted at the game's trick points and full hearts.
 
 The output is a text report for the CLI and JSON for the editor. `web/tools/courses.test.ts` runs the quick mode on every course of the new game: finishable, no unreachable treats unless the course allows them, and every upper route inside the band its piece claims.
@@ -137,11 +137,11 @@ The output is a text report for the CLI and JSON for the editor. `web/tools/cour
 ### 2.3 Phase 2 as built (2026-12-13)
 
 - `tools/level/search.ts`: the beam search. Every few frames each state taps or not; states that lose a heart drop out; alike states (height band, vertical speed, jumps left, x bucket, running power-ups, and whether the run has been up on a route this piece) merge, keeping more points; a cap per height band keeps the beam small, so upper and ground runs both survive. Treats the coarse beam misses get a finer local beam from its own snapshots before them (high ones first), then exact one-, two- and three-tap plans frame by frame. States are copied with a plain deep copy that shares the layout and the fixed solids: `structuredClone` took 76 % of the time, and the copy is checked to give identical futures.
-- `tools/level/check.ts`: `checkCourse(def, 'quick' | 'full')` searches piece by piece (pieces with an upper route with the finer step), carrying the best exit states of each height band into the next piece. The report: the ground route with upper routes and power-ups taken away finishes; reachable and unreachable treats and power-ups; per piece the treats reached, and for route pieces the best upper and ground haul and the upper route's success share for a skilled player (σ 35 ms) and a child (σ 70 ms) — a run counts if the dog lands on the route's last branch and stays safe to the piece's end; the timing window of every tap on the best line (how far it may move with the dog safe and at most one treat lost over the next 1.5 s); the best line's treats, trick points and points via `coursePoints`; flags in words. `buildCourseWithPieces` gives each piece's span.
+- `tools/level/check.ts`: `checkCourse(def, 'quick' | 'full')` searches piece by piece (pieces with an upper route with the finer step), carrying the best exit states of each height band into the next piece. The report: the ground route with upper routes and power-ups taken away finishes; reachable and unreachable treats and power-ups; per piece the treats reached and its difficulty; for route pieces the best upper and ground haul, each with its own difficulty; the timing window of every tap on the best line; the best line's treats, trick points and points via `coursePoints`; flags in words. `buildCourseWithPieces` gives each piece's span.
+- **Difficulty is relative, not a probability (decided 2026-12-13).** An earlier draft estimated how often a skilled player and a child get along each upper route (Monte Carlo with σ 35/70 ms). The user found absolute probabilities meaningless, since they rest on an invented error model; what matters is comparing pieces and routes with each other and with how they feel to play. So: a tap's window is how far it may move earlier or later (up to 250 ms each way, the other taps staying put) with the dog still coming down on the same thing (the same ledge, branch or the snow, within 50 px of height, so slopes count as one place) and coming to no harm for 1.5 s. A piece or route is rated by its tightest tap: easy ≥ 150 ms, medium ≥ 100, hard ≥ 50, tight below.
 - `npm run check:level [-- --full] [--json] [id ...]`: text or JSON, exit code 1 if a course does not finish or has unreachable treats. `tools/courses.test.ts` runs the quick check on every file in `shared/courses/`.
-- **Winter Wonderland, quick mode (8 s):** finishes without power-ups; all 191 treats and all four power-ups reachable; best line 151 treats. Upper routes: treetops-1 skilled 63 % / child 48 %, high-route 57 % / 23 %, treetops-2 40 % / 33 %. One flagged tap: an air jump at x 28274 with a 33 ms window.
-- **Full mode (14.5 s, not minutes):** the same reach, best line 151 treats and 2600 trick points; success shares treetops-1 40 % / 26 %, high-route 16 % / 6 %, treetops-2 38 % / 30 %; eight air jumps flagged at 17–33 ms, most of them branch-to-branch hops on upper routes.
-- **Known weakness, to fix before the figures decide bands:** the success share and the tap windows follow the one best line the search happened to find, so they move between quick and full mode (treetops-1 63 % vs 40 %). A tap window also counts a lost treat as failure, so a hop over a row of treats looks tighter than the jump itself is. Next step: judge a route by the best of several lines and measure windows against landing on the next ledge, not against the haul.
+- **Winter Wonderland, quick mode (9 s), full mode (13 s):** finishes without power-ups; all 191 treats and all four power-ups reachable; best line 151 treats. The three upper routes rate easy in both modes (tightest hops about 250–270 ms). The tightest move is jumping into the floating tunnel in tunnel-and-icicles for the treats inside (50 ms quick, 33 ms full) — optional, since the dog can run under it.
+- **Known limit:** ratings follow the best line found, so an optional fancy move on that line (a precise air jump for a treat) can rate a piece harder in one mode than the other (turbo-run: easy in quick, hard in full). Ratings of the safe way through a piece would need a search for the most relaxed line; worth it only if the editor shows the noise matters.
 - Not yet: the cache (quick mode is already about 8 s), and rebuilding `cookie-reach.ts` on this search (it still works on its own).
 
 ## Part 3: The Visual Editor (`/ratastudio`, dev server only)
@@ -174,7 +174,7 @@ The output is a text report for the CLI and JSON for the editor. `web/tools/cour
 
 - **Drawing:** a Phaser scene draws the `CourseLayout` with the same `art.ts` functions as `PlayScene`, but with a free 2D camera. `PlayScene`'s static course drawing becomes a function that both scenes call, so the editor always matches the game.
 - **Jump arcs:** from any chosen point (on the snow, a ledge, or a moment in the air), the editor draws the area a single, double and triple jump can reach, and the same with turbo running, all computed with the real physics at the course speed. A ledge inside the area can be reached; one near its edge is hard by construction.
-- **Bot overlay:** the best and easiest routes as lines, unreachable treats and power-ups in red, the difficulty profile as a strip under the view (it follows the horizontal pan), and each upper route's band and success estimate.
+- **Bot overlay:** the best and easiest routes as lines, unreachable treats and power-ups in red, the difficulty profile as a strip under the view (it follows the horizontal pan), and each upper route's band and tightest tap.
 - **Editing:** add, remove and reorder pieces; tune parameters in the properties panel; drag single objects (each drag becomes an override); multi-select; undo and redo.
 - **Re-roll and lock:** re-roll the selected piece, or every unlocked piece in a selected stretch, with new seeds. Locked pieces stay. Re-rolls can be filtered: "keep only results whose upper route is *hard*" asks the quick bot to try a few seeds in the Worker and offers the first ones that pass.
 - **Play from here:** builds a throwaway `Level` and runs the real `startGame` in an overlay, starting at the cursor as if from a checkpoint (the same respawn path in `game.ts`, `scrollWithHomeAt`). Options: **invincible** (hearts do not drop, so a long climb can be tried to the top), and **slow motion 0.5×**. Back in the editor, the run's path is drawn over the course.
@@ -227,16 +227,16 @@ Left out on purpose: wall jumps (a tap near a wall would need a second meaning, 
 
 ### 4.4 Skill bands (for D3)
 
-A piece declares the band of its upper route; the bot's success estimate (2.2, item 5) has to land in that band:
+*Changed 2026-12-13:* bands are by the tightest tap's timing window, not by a success probability (see 2.3). A piece declares the band of its upper route; the bot's rating has to land in it:
 
-| Band | Skilled (σ 35 ms) reaches the end | Child (σ 70 ms) reaches the end |
-|---|---|---|
-| easy | > 90 % | > 70 % |
-| medium | 60–90 % | 20–60 % |
-| hard | 30–60 % | < 20 % |
-| summit | 10–35 % | ~0 % |
+| Band | Tightest tap window |
+|---|---|
+| easy | ≥ 150 ms |
+| medium | 100–150 ms |
+| hard | 50–100 ms |
+| tight (summit) | < 50 ms |
 
-The ground route is always held to "child > 90 %". The bands are a first guess, to be tuned against the family's real attempts.
+The ground route is always held to easy or medium. The thresholds are a first guess, to be tuned against how pieces feel to the family.
 
 ## Part 5: Winter Summit (after Christmas)
 

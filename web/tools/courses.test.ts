@@ -16,10 +16,10 @@ describe('every course of the new game, checked by the bot', () => {
       expect(report.treats.unreachable).toEqual([]);
       expect(report.powerUps.filter((p) => !p.reachable)).toEqual([]);
       expect(report.best.treats).toBeGreaterThan(0);
-      // Every upper route can be run, by a skilled player at least now and then.
+      // Every upper route can be run.
       for (const piece of report.pieces.filter((p) => p.pattern === 'routeSplit')) {
         expect(piece.upper, piece.id).toBeDefined();
-        expect(piece.upper!.skilled, piece.id).toBeGreaterThan(0);
+        expect(piece.upper!.difficulty, piece.id).not.toBe('tight');
       }
     }, 120_000);
   }
