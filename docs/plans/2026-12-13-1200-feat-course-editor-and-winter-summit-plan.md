@@ -24,8 +24,10 @@ parent: 2026-12-12-2053-feat-winter-course-and-wider-launch-plan.md
 |---|---|---|
 | D1 | Who uses the editor | **Decided:** a development tool only, like the outfit studio. |
 | D2 | Replace or add | **Decided:** add. Winter Wonderland stays as the easier course; Winter Summit is a second course, built after Christmas. |
-| D3 | How hard is "truly challenging" | **Open.** Proposal: on the Summit's last climb, a skilled adult gets to the top only with tight taps (the *tight* band in 4.4). Should the children reach the first crown? |
-| D4 | Which climbing structures | **Open.** Spring branch first (recommended). Choose the others from 4.3. |
+| D3 | How hard is "truly challenging" | **Decided 2026-12-13:** the upper route is challenging but doable after a few tries. The climbs a run must make rate at most *medium*; only the optional summit jump may be *hard*. Nothing on the Summit is *tight*. |
+| D4 | Which climbing structures | **Open.** Proposal: the spring branch (for the climbs and the summit jump), then the crumbling branch for the summit stretch. The icy ledge is cheap if wanted. |
+| D7 | Must the Summit have a ground route | **Decided 2026-12-13:** no. Lakes force the dog up: a lake cannot be jumped over, and falling in costs a heart. Partway, an island of solid ground (with a flag) gives a fresh chance to start climbing, so the difficulty stays fair. |
+| D8 | The summit reward | **Open.** Proposal: a dense cluster of treats on the reward ledge and a long fall from it, made for a flip chain, with the scoring unchanged. The alternative is a golden treat, which changes scoring and the biscuit balance. |
 | D5 | Stars | **Void.** Stars were dropped in `0d69740`. A course shows the player's **record**: points = treats × 10 + trick points + 50 per heart left. Each run's **biscuits** add to a balance for a shop to come. If stars ever return, their thresholds come from the bot's best-route figures. |
 | D6 | Invincible test mode for the family | **Open.** It is an editor tool for now. Should it also become a practice mode in the game? |
 
@@ -258,15 +260,39 @@ The ground route is always held to easy or medium. The thresholds are a first gu
 
 ## Part 5: Winter Summit (after Christmas)
 
-This is a proposal to shape in the editor, not a final layout. It is about 3½ minutes at around Winter Wonderland's speed (about 55,000 px), in three acts with checkpoints between them. Every act has an honest ground route. The vertical routes hold the treats, the flips and the bragging rights.
+*Rewritten 2026-12-13 after D3 and D7.* A proposal to shape in the editor, not a final layout: about 3½ minutes at around Winter Wonderland's speed (about 55,000 px).
 
-- **Act 1, Forest Edge (about 60 s, teaches; easy to medium).** Familiar obstacles, then a low treetops split (300 px or less). Then the first **spring branch**, over safe ground, with a treat arc above it, so the player learns the bounce where a miss costs nothing. Then a short climb to the top of the first screen (about 600 px) and a long, flip-friendly drop.
-- **Act 2, The Great Spruce (about 70 s; hard).** A split at a giant spruce. The upper route climbs to about **1,300 px** (the second screen) with springs, a crumbling stretch and an icy ledge, if D4 includes them. Two **safety nets**, at about 450 and 900 px, mean a miss costs treats but not the run. A treat ring waits at the crown, and the descent is built for a flip chain. Down on the ground: snowballs, ice, the weave, and the elf with a shield before it.
-- **Act 3, Aurora Ladder (about 70 s; summit).** A **triple jump** at the foot of the climb (8 s, about 2,050 px of course), then updrafts and moving branches up to about **2,200 px** (more than three screens). A second triple jump waits *on* the route at about 1,300 px, so only a player still up there gets it, and that is what carries them to the top. The last third has no safety nets. At the summit: a **golden treat** worth many biscuits, and a bell. Then the longest fall of the game, down to the finish stretch.
+### 5.1 The idea
 
-**Points:** the upper routes are where a record is made, through more treats, flips from high falls, and the golden treat. The bot's maximum points and the gap between the ground route's best and the upper route's best show whether the climb is worth its risk.
+The Summit is a climbing course. Its big stretches are **lakes**: long gaps in the ground, too wide for any jump (wider than a triple jump with the turbo carries, so over about 1,400 px), with the existing pond look and the existing rule that falling in costs a heart and sends the dog back to the last flag. The only way across a lake is up.
 
-**Done when:** the ground route finishes with no heart lost and with every power-up missed; every treat is reachable; Act 2's upper route measures *hard* and Act 3's *summit*; the family has played it and at least one person has reached the summit.
+Each lake stretch has three levels:
+
+| Level | Height above the snow | Role |
+|---|---|---|
+| **Lake** | 0 | Falling in costs a heart. |
+| **Middle path** | about 500–900 px (the second screen) | The way across, which every run must take. The climb up to it from the shore rates at most *medium*: doable after a few tries. It may come down in steps and climb again, but it never gives out over the water without a way on. |
+| **Summit** | about 1,300–2,000 px | Optional, an `upperRoutes` entry. A harder climb from the middle path, then **one hard jump** to the **reward ledge** (D8). A missed jump falls onto the middle path below, never into the lake: the middle path runs under the whole summit stretch as its safety net. |
+
+**Islands:** a long lake is broken by islands of solid snow, each with a flag. A run that fell in starts again on the shore or the last island, close to the climb, so a few tries cost little time. Each island starts a new climb, which may be easier than the one before, so a player who keeps failing still has a fair way on.
+
+**Hearts:** the three hearts make the lakes matter. A heart lost in a lake is also 50 points off the record, so a clean climb pays. Three falls end the run, which is why the mandatory climbs stay at *medium* or below.
+
+### 5.2 The course, in acts
+
+- **Act 1, Forest Edge (about 50 s; easy).** Familiar obstacles and a low treetops split. The **spring branch** appears alone over solid ground with a treat arc above it, so the bounce is learnt where a miss costs nothing. A short climb over solid ground with a flag after it: the first taste of the middle path, with snow underneath.
+- **Act 2, First Lake (about 60 s; medium).** A flag on the shore, then a lake about 3,000 px wide with one island. The climb from the shore to the middle path (springs and branches) rates *medium*. On the island: a flag and a second, easier climb. No summit yet.
+- **Act 3, The Summit Lake (about 90 s; medium, with a hard optional jump).** The longest lake, about 6,000 px, with two islands. The middle path crosses it; from its start, a summit climb goes on up (springs, then crumbling branches if D4 includes them) to about 1,600 px, ending at the **summit jump**, the one *hard* move on the course, onto the reward ledge. The ledge's treats and the long fall back down to the far shore (flips) are where records are made. Missing the jump drops the dog onto the middle path.
+- **Finale (about 20 s; easy).** Solid ground, a last flip-friendly drop, the finish.
+
+### 5.3 What the tools need to know
+
+- **The ground-route check still holds, with a new meaning.** The bot's "finishes without power-ups" check takes away the upper routes and the power-ups and plays what is left. On the Summit the middle paths are ordinary branches, not upper routes, so the check now means "the mandatory climbs can be done". Only the summit stretch is an upper route.
+- **New lint rules:** a lake stretch must have a middle path that starts within reach of its shore or island (a jump arc from the flag reaches the first ledge); a flag on every shore and island before a climb; the summit's whole length has a middle path below it; no shield right before a lake (a shield blocks the fall damage today, so the fall rule needs checking before a shield and a lake meet).
+- **Bands:** the course test asks that every mandatory climb rates *medium* or easier and the summit jump at most *hard* (D3).
+- **Patterns:** `lake` (a gap of a given width with islands at given places) and `climb` (a staircase of branches or spring branches from a height to a height, with a step size), plus the spring branch from Part 4. The middle path and the summit are built from these in the editor and tuned by hand edits.
+
+**Done when:** the run without power-ups and upper routes finishes; every treat is reachable; every mandatory climb rates *medium* or easier and the summit jump *hard*; the family has played it, and someone has made the summit jump within a few tries.
 
 ## Phases
 
@@ -277,7 +303,7 @@ Each phase is about one working session at today's pace. After every phase the t
 | 1 | **Courses as data** (done 2026-12-13) | `courseData.ts` (types, validator, `buildCourse`, `levelFromCourse`); pattern library wrapping the builder methods, with metadata; `seedMode`; Winter Wonderland as `winter-wonderland.json`, proven identical (deep-equal plus the replay fingerprint). | – |
 | 2 | **Checking bot** (done 2026-12-13; cache and the `cookie-reach.ts` rebuild left for later) | Per-piece search with cache, quick and full modes; `npm run check:level <id>`; report items 1–6 scored with `coursePoints`; `courses.test.ts`; `cookie-reach.ts` rebuilt on the same search. | 1 |
 | 3 | **Editor** (done 2026-12-13: 3a view, pieces, parameters, re-roll and locks, bot overlay, undo, save; 3b jump arcs, hand edits, play from here, lint) | `/ratastudio` and plugin; 2D view with the game's art; jump arcs (including turbo); bot overlay and difficulty strip; editing pieces, parameters and single objects (overrides); re-roll with locks; play from here (invincible, slow motion); save; lint. May take two sessions. | 1, 2 |
-| 4 | **Tall camera and climbing structures** | `rules.tall` camera, high sky layers and the height cue; the spring branch, then the structures chosen in D4, each with bot support, a pattern and a palette entry. | 2 (bot support) |
+| 4 | **Tall camera and climbing structures** | `rules.tall` camera, high sky layers and the height cue; the spring branch, then the structures chosen in D4, each with bot support, a pattern and a palette entry; the `lake` and `climb` patterns and the Summit lint rules (5.3). | 2 (bot support) |
 | 5 | **Winter Summit** | Built in the editor in `seedMode: 'piece'`; tuned by the bot's bands and by family play; added to `CAMP_COURSES` beside Winter Wonderland. | 3, 4 |
 | 6 | **Generator** | Drafts from pieces by the lint rules, a seed and a length, filtered through the quick bot; opens in the editor as a draft. | 3 |
 
