@@ -101,6 +101,15 @@ interface PieceDef {
 
 Calendar safety: doors never go through `buildCourse`, and their layouts gain none of the new optional fields. A test asserts that every door's `build()` has no new keys.
 
+### 1.5 Phase 1 as built (2026-12-13)
+
+- `shared/pieces/patterns.ts`: 26 patterns. `steps` (a run of builder calls as one piece), `freeform` (snowy ground; everything in it hand-placed), `routeSplit` (an upper route over a ground stretch of steps), and one pattern for each builder method Winter Wonderland uses. Each has a parameter schema (number ranges, enums, lists, nested steps, defaults), a difficulty 1–5, the mechanics it introduces and requires, and whether it lays an upper route.
+- `shared/courseData.ts`: `CourseDef` and `PieceDef`, `buildCourse`, `levelFromCourse`, and a strict validator (`courseProblems`, `parseCourse`) that names every problem: unknown fields, patterns or parameters, missing or out-of-range values, duplicate piece ids, a calendar day, malformed item ids.
+- `Builder.reseed(seed)` gives each piece its own random sources in `seedMode: 'piece'`; calendar doors never call it.
+- Overrides work on cookies, power-ups, branches, hurdles, snowmen, rings, snow piles and tables: move shifts `x`/`x0`/`x1` and `y`/`top`; remove also takes the item out of its upper route; add places items from the piece's start. An override naming an item the piece did not make is an error (the editor will show it as stale).
+- `shared/courses/winter-wonderland.json`: 14 pieces cut at the flags and where routes join, `seedMode: 'course'`, seed 100. The registry builds `WINTER` from it, and `shared/levels/winter.ts` is gone. A test pins the layout's SHA-256, recorded from the code version: identical, and it stays so until the course is meant to change.
+- Tests (`shared/courseData.test.ts`): the fingerprint, the validator's messages, per-piece seeds leave other pieces alone, overrides, every pattern lays out and validates, and calendar doors have no `powerUps` or `upperRoutes`. The golden replays are unchanged.
+
 ## Part 2: The Checking Bot (`npm run check:level <id>`)
 
 The most important part: the editor shows its findings, the tests enforce them, and the generator relies on them.
@@ -237,7 +246,7 @@ Each phase is about one working session at today's pace. After every phase the t
 
 | # | Phase | Delivers | Depends on |
 |---|---|---|---|
-| 1 | **Courses as data** | `courseData.ts` (types, validator, `buildCourse`, `levelFromCourse`); pattern library wrapping the builder methods, with metadata; `seedMode`; Winter Wonderland as `winter-wonderland.json`, proven identical (deep-equal plus the replay fingerprint). | – |
+| 1 | **Courses as data** (done 2026-12-13) | `courseData.ts` (types, validator, `buildCourse`, `levelFromCourse`); pattern library wrapping the builder methods, with metadata; `seedMode`; Winter Wonderland as `winter-wonderland.json`, proven identical (deep-equal plus the replay fingerprint). | – |
 | 2 | **Checking bot** | Per-piece search with cache, quick and full modes; `npm run check:level <id>`; report items 1–6 scored with `coursePoints`; `courses.test.ts`; `cookie-reach.ts` rebuilt on the same search. | 1 |
 | 3 | **Editor** | `/ratastudio` and plugin; 2D view with the game's art; jump arcs (including turbo); bot overlay and difficulty strip; editing pieces, parameters and single objects (overrides); re-roll with locks; play from here (invincible, slow motion); save; lint. May take two sessions. | 1, 2 |
 | 4 | **Tall camera and climbing structures** | `rules.tall` camera, high sky layers and the height cue; the spring branch, then the structures chosen in D4, each with bot support, a pattern and a palette entry. | 2 (bot support) |

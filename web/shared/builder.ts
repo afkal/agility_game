@@ -134,12 +134,12 @@ export class Builder {
     startX: 0,
     finishX: 0,
   };
-  private readonly random: () => number;
+  private random: () => number;
   /**
    * A second random source for the varied cookie shapes, so the doors laid
    * out before them draw the same numbers from `random` as they always have.
    */
-  private readonly variety: () => number;
+  private variety: () => number;
   private readonly varied: boolean;
   /** How many gift mountains the course has had, from a random first shape. */
   private mountains: number | undefined;
@@ -153,6 +153,17 @@ export class Builder {
     this.variety = seeded(seed * 7_919 + 17);
     this.varied = seed >= FIRST_VARIED_DOOR;
     this.speed = speed;
+  }
+
+  /**
+   * Start drawing from fresh random sources, as a new builder with `seed`
+   * would. A course made of pieces each with its own seed calls this before
+   * every piece, so re-rolling one piece leaves the others as they were.
+   * Calendar doors never call it.
+   */
+  reseed(seed: number): void {
+    this.random = seeded(seed);
+    this.variety = seeded(seed * 7_919 + 17);
   }
 
   /** A group of cookies in `shape` around `x`, measured from the surface at `base`. */

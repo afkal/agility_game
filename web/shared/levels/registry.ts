@@ -9,7 +9,8 @@ import { door8, door9, door10, door11, door12, door13, door14 } from './week2.ts
 import { door15, door16, door17, door18, door19, door20, door21 } from './week3.ts';
 import { door22, door23, door24 } from './week4.ts';
 import { warmupCourse } from './warmup.ts';
-import { WINTER_SPEED, winterCourse } from './winter.ts';
+import winterWonderland from '../courses/winter-wonderland.json' with { type: 'json' };
+import { levelFromCourse, parseCourse } from '../courseData.ts';
 
 /** A level's look beyond the course itself. */
 export type Mood = 'christmas' | 'finnish' | 'lucia' | 'blizzard' | 'solstice' | 'aurora' | 'village';
@@ -85,19 +86,18 @@ export const LEVELS: readonly Level[] = [
 export const WARMUP: Level = { day: 0, name: 'Lämmittelyrata', speed: DOOR_ONE_SPEED, build: warmupCourse };
 
 /**
- * Winter Wonderland, the first course of the new game outside the calendar.
- * Its day is only an id: it is never a door and its results are never saved.
+ * Winter Wonderland, the first course of the new game outside the calendar,
+ * made of pieces in `shared/courses/winter-wonderland.json`. Its day is only
+ * an id: it is never a door.
+ *
+ * It mixes the calendar's best obstacles with stretches that have an upper
+ * route of branches above the ground, with more treats up there. The ground
+ * route can always be finished on its own. Flips are on, and four power-ups
+ * wait along the ground route: a turbo before a long, easy stretch, a magnet
+ * before the high route, a shield before the elf's snowball, and a triple
+ * jump before treats up in the sky.
  */
-export const WINTER: Level = {
-  day: 100,
-  name: 'Winter Wonderland',
-  speed: WINTER_SPEED,
-  build: winterCourse,
-  mood: 'aurora',
-  treat: 'biscuit',
-  rules: { tricks: true },
-  ownPoints: true,
-};
+export const WINTER: Level = levelFromCourse(parseCourse(winterWonderland));
 
 /** The level for a door, the warm-up course for day 0, or Winter Wonderland. */
 /** The new game's courses, in the order its course list shows them. */
