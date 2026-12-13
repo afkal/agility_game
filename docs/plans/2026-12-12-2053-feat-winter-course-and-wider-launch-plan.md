@@ -62,7 +62,7 @@ Each phase is about one working session at today's pace.
 | 3c | Bring a calendar dog and its items into the new game (family beta) — on hold | 1 | Yes |
 | 4 | Upper and lower route (done) | 1–2 | In the new game |
 | 5 | Flip (done, automatic on long falls) | 1 | In the new game |
-| 6 | Turbo, then magnet and shield | 1–1½ | Test mode only |
+| 6 | Turbo, magnet and shield (done) | 1–1½ | In the new game |
 | 7 | Hold-to-jump-higher experiment (setting) | ½ | Test mode only |
 
 Flip comes before turbo because it does not affect course design. Turbo does.
@@ -146,11 +146,12 @@ Before this phase, one new obstacle touched about seven places: layout, builder,
 - **Not on calendar doors (decided 2026-12-13):** flips were tried on calendar doors just for show and taken out again: they stay a surprise of the new game, and the calendar stays as it was through the season. Calendar doors keep the "+10" for each gingerbread.
 - **Measured on the Winter Course:** in random runs over an upper route, flips came only from jumps off branches 250–400 above the snow, in about one run in five.
 
-### Phase 6: Power-ups
+### Phase 6: Power-ups (done 2026-12-13)
 
-- Turbo: a pace multiplier through the effects hook. The scroll and the dog speed up together.
-- Jump distance grows with speed. A course with turbo must be designed for it: place turbo before long, easy stretches. The bot also runs the course with turbo active from every turbo pickup.
-- Magnet and shield then reuse the same hooks.
+- **Pickups:** the layout has an optional `powerUps` list (`PowerUpSpot`: x, y, kind). Calendar doors have none, so their course fingerprints and golden replays are unchanged. `Builder.powerUp(kind)` puts one on its own 300-wide stretch of snow at running height: running on picks it up, jumping over it misses it. Picking one up starts its effect from `shared/effects.ts` (turbo ×1.4 for 4 s, magnet +120 reach for 6 s, shield for 5 s). Losing a heart ends running effects, and power-ups ahead of the checkpoint come back.
+- **On the Winter Course:** a turbo after the second flag, before a 2600-long stretch with treats and nothing to jump; a magnet before the high upper route; a shield just before the elf's snowball.
+- **Look:** round icons that bob on the course (orange with a lightning bolt, red with a horseshoe magnet, blue with a shield). Picking one up shows "Turbo!", "Magnet!" or "Shield!" with a chime. While running: orange speed lines behind the dog, a faint red ring as far as the magnet reaches, a blue bubble round the dog. Each blinks in its last second.
+- **Bot:** the survival bot picks up all three on its way and finishes without losing a heart; it also finishes with every power-up taken away.
 
 ### Phase 7: Hold to jump higher
 

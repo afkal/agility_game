@@ -4,8 +4,10 @@
 //
 // It mixes the calendar's best obstacles with stretches that have an upper
 // route of branches above the ground, with more treats up there. The ground
-// route can always be finished on its own. Later phases add flips and
-// power-ups, switched on by its rules.
+// route can always be finished on its own. Flips are switched on by its
+// rules, and three power-ups wait along the ground route: a turbo before a
+// long, easy stretch, a magnet before a stretch rich in treats, and a shield
+// before the elf's snowball.
 
 import { Builder } from '../builder.ts';
 import type { CourseLayout } from '../course.ts';
@@ -48,6 +50,9 @@ export function winterCourse(): CourseLayout {
   b.icePatch(350);
   b.flat(300, true);
   b.checkpoint();
+  // Turbo: about four seconds of extra speed over a long stretch with nothing to jump.
+  b.powerUp('turbo');
+  b.flat(2600, true);
   b.aframe();
   b.flat(300, true);
   b.branches('climb');
@@ -55,7 +60,7 @@ export function winterCourse(): CourseLayout {
   b.flat(300, true);
   b.weave();
   b.snowman();
-  b.flat(300, true);
+  b.powerUp('magnet');
   b.splitRoute(() => {
     b.flat(300, true);
     b.snowballs([300]);
@@ -63,6 +68,7 @@ export function winterCourse(): CourseLayout {
   }, 'high');
   b.flat(300, true);
   b.auroraArc('seesaw');
+  b.powerUp('shield');
   b.elfThrow();
   b.flat(300, true);
   b.checkpoint();

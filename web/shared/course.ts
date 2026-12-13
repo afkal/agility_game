@@ -1,6 +1,7 @@
 // Course layouts as data, and the geometry queries the rules, the drawing
 // and the layout checks share. `builder.ts` lays the courses out.
 
+import type { EffectKind } from './effects.ts';
 import {
   SNOWMAN_HEIGHT,
   SNOWMAN_WIDTH,
@@ -48,6 +49,13 @@ export interface Tunnel {
 }
 
 export type BranchShape = 'climb' | 'descend' | 'ladder' | 'long' | 'bridge';
+
+/** A power-up waiting on the course. */
+export interface PowerUpSpot {
+  x: number;
+  y: number;
+  kind: EffectKind;
+}
 
 export interface Branch {
   x0: number;
@@ -147,6 +155,8 @@ export interface CourseLayout {
    * too; this only says which ones they are. Calendar doors have none.
    */
   upperRoutes?: UpperRoute[];
+  /** Power-ups to pick up by running into them, on courses whose rules have them. Calendar doors have none. */
+  powerUps?: PowerUpSpot[];
 }
 
 export interface UpperRoute {

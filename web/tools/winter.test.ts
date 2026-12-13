@@ -27,4 +27,21 @@ describe('the Winter Course', () => {
     expect(problems).toEqual([]);
     expect(state.phase).toBe('finished');
   }, 60_000);
+
+  it('has a turbo, a magnet and a shield, and the bot picks them up on its way and still finishes', () => {
+    const kinds = new Set<string>();
+    const { state, problems } = survivalRun(WINTER, (s) => {
+      for (const e of s.effects) kinds.add(e.kind);
+    });
+    expect(WINTER.build().powerUps?.map((p) => p.kind).sort()).toEqual(['magnet', 'shield', 'turbo']);
+    expect([...kinds].sort()).toEqual(['magnet', 'shield', 'turbo']);
+    expect(problems).toEqual([]);
+    expect(state.phase).toBe('finished');
+  }, 60_000);
+
+  it('can be finished with every power-up missed', () => {
+    const { state, problems } = survivalRun({ ...WINTER, build: () => ({ ...WINTER.build(), powerUps: [] }) });
+    expect(problems).toEqual([]);
+    expect(state.phase).toBe('finished');
+  }, 60_000);
 });

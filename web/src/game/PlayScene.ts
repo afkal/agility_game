@@ -1,6 +1,7 @@
 // The play scene: runs the rules every frame and draws their state. It owns
 // no game rules of its own.
 
+import { POWER_UP_NAMES, drawPowerUpEffects, makePowerUpTextures, powerUpTexture } from './powerUps.ts';
 import { POINTS_PER_COOKIE } from '../../shared/score.ts';
 import { DIZZY_CHAIN, FLIP_POINTS, FLIP_TIME } from '../../shared/tricks.ts';
 import type { CoatColour } from '../../shared/camp.ts';
@@ -93,6 +94,9 @@ export class PlayScene extends Phaser.Scene {
   private chunks: Phaser.GameObjects.Graphics[] = [];
   private checkpointFlags: Phaser.GameObjects.Graphics[] = [];
   private cookieImages: Phaser.GameObjects.Image[] = [];
+  private powerUpImages: Phaser.GameObjects.Image[] = [];
+  /** Speed lines, magnet ring and shield bubble around the dog. */
+  private powerUpLayer: Phaser.GameObjects.Graphics | null = null;
   private snowballImages: Phaser.GameObjects.Image[] = [];
   private dog!: Phaser.GameObjects.Container;
   private dogPicture!: Phaser.GameObjects.Container;
@@ -378,6 +382,8 @@ export class PlayScene extends Phaser.Scene {
         : // On the longest night the cookies glow through the dark.
           this.add.image(c.x, art.sy(c.y), 'cookie').setDepth(this.options.level.mood === 'solstice' ? 26 : 5),
     );
+    if (this.state.powerUps.length > 0 && !this.textures.exists(powerUpTexture('turbo'))) makePowerUpTextures(this);
+    this.powerUpImages = this.state.powerUps.map((p) => this.add.image(p.x, art.sy(p.y), powerUpTexture(p.kind)).setDepth(5));
   }
 
   private createDog(): void {
@@ -479,6 +485,12 @@ export class PlayScene extends Phaser.Scene {
       image.setVisible(!c.taken);
       image.y = art.sy(c.y) + Math.sin(this.elapsed * 2.5 + c.x * 0.01) * 4;
     });
+    state.powerUps.forEach((p, i) => {
+      const image = this.powerUpImages[i]!;
+      image.setVisible(!p.taken);
+      image.y = art.sy(p.y) + Math.sin(this.elapsed * 3 + p.x * 0.01) * 6;
+      image.setScale(1 + Math.sin(this.elapsed * 5) * 0.06);
+    });
 
     while (this.snowballImages.length < state.snowballs.length) {
       this.snowballImages.push(this.add.image(0, 0, 'snowball').setDepth(6));
@@ -521,6 +533,15 @@ export class PlayScene extends Phaser.Scene {
     if (state.events.includes('knockedOff')) this.puff(body.center.x, art.sy(body.center.y), 10);
     if (state.events.includes('flip') && state.tricks) this.flipCheer(state.tricks.chain, body.center.x, art.sy(body.center.y + 150));
     // Each treat shows the points it is worth.
+    if (state.events.includes('powerUp')) {
+      const kind = state.effects.at(-1)?.kind;
+      if (kind) this.cheer(POWER_UP_NAMES[kind], 36, body.center.x, art.sy(body.center.y + 120));
+      this.options.sounds?.chime();
+    }
+    if (state.powerUps.length > 0) {
+      this.powerUpLayer ??= this.add.graphics().setDepth(9);
+      drawPowerUpEffects(this.powerUpLayer, state.effects, body.center.x, art.sy(body.center.y), this.elapsed);
+    }
     if (state.events.includes('cookie')) this.cheer(`+${POINTS_PER_COOKIE}`, 26, body.center.x, art.sy(body.center.y + 80));
     this.updateCheers(dt, body.center.x);
     this.updateDizzy(body.center.x, art.sy(body.center.y + 48));

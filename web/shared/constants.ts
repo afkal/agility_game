@@ -49,6 +49,8 @@ export const FALL_LIMIT = -520;
 export const HURDLE_WIDTH = 16;
 export const HURDLE_HEIGHT = 45;
 export const COOKIE_RADIUS = 18;
+/** How close the dog must come to a power-up to pick it up: a little more than a treat, since there are few. */
+export const POWER_UP_RADIUS = 30;
 
 /** A snowman on the course: the dog must jump clear of it, and knocking it costs a heart. */
 export const SNOWMAN_WIDTH = 40;

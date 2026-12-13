@@ -1,6 +1,7 @@
 // The builder that lays the courses out, obstacle by obstacle, with the
 // cookies that go with each.
 
+import type { EffectKind } from './effects.ts';
 import {
   SNOWMAN_HEIGHT,
   SNOWMAN_WIDTH,
@@ -180,6 +181,15 @@ export class Builder {
 
   cookie(x: number, y: number): void {
     this.layout.cookies.push({ x, y });
+  }
+
+  /**
+   * A power-up on its own stretch of snow, at the height the dog runs past,
+   * so running on picks it up. Jumping over it misses it.
+   */
+  powerUp(kind: EffectKind, length = 300): void {
+    (this.layout.powerUps ??= []).push({ x: this.x + length / 2, y: GROUND_TOP + WALK, kind });
+    this.ground(length);
   }
 
   /**

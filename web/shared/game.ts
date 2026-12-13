@@ -1,7 +1,7 @@
 // One run of a level: the state the rules keep and the per-frame update that
 // moves it on. The play scene draws from this state; tests drive it directly.
 
-import { type Effect, extraReach, shielded, speedFactor, tickEffects } from './effects.ts';
+import { type Effect, extraReach, shielded, speedFactor, startEffect, tickEffects } from './effects.ts';
 import { type Tricks, newTricks, updateTricks } from './tricks.ts';
 import {
   FALL_LIMIT,
@@ -31,6 +31,7 @@ import {
   SEESAW_TIP_DELAY,
   SEESAW_TIP_TIME,
   COOKIE_RADIUS,
+  POWER_UP_RADIUS,
   DOG_WALK_HEIGHT,
   ELF_BALL_RADIUS,
   ELF_FAR_FLIGHT_TIME,
@@ -40,6 +41,7 @@ import {
 import {
   type CourseLayout,
   type ElfThrow,
+  type PowerUpSpot,
   beamGiftBox,
   reindeerBox,
   seesawRamp,
@@ -68,7 +70,7 @@ export interface Cookie {
 }
 
 /** Something that happened during an update, for sounds and visual cues. */
-export type GameEvent = 'cookie' | 'checkpoint' | 'heartLost' | 'gameOver' | 'finish' | 'knockedOff' | 'flip';
+export type GameEvent = 'cookie' | 'checkpoint' | 'heartLost' | 'gameOver' | 'finish' | 'knockedOff' | 'flip' | 'powerUp';
 
 export interface GameState {
   layout: CourseLayout;
@@ -96,6 +98,8 @@ export interface GameState {
   hearts: number;
   gingerbread: number;
   cookies: Cookie[];
+  /** The course's power-ups and whether each has been picked up. */
+  powerUps: (PowerUpSpot & { taken: boolean })[];
   /** Whether the dog has passed each checkpoint, in layout order. */
   checkpointsReached: boolean[];
   /** X of the latest checkpoint passed, if any. */
@@ -137,6 +141,7 @@ export function newGame(layout: CourseLayout, speed: number, tricks = false): Ga
     hearts: STARTING_HEARTS,
     gingerbread: 0,
     cookies: layout.cookies.map((c) => ({ x: c.x, y: c.y, taken: false })),
+    powerUps: (layout.powerUps ?? []).map((p) => ({ ...p, taken: false })),
     checkpointsReached: layout.checkpoints.map(() => false),
     latestCheckpoint: null,
     grace: 0,
@@ -198,6 +203,7 @@ export function update(state: GameState, input: GameInput, rawDt: number): void 
   knockOffDogWalk(state);
   if (checkHazards(state, dt, previousX)) return;
   collectCookies(state);
+  collectPowerUps(state);
   checkFinish(state);
 }
 
@@ -346,6 +352,9 @@ function checkHazards(state: GameState, dt: number, previousX: number): boolean 
   state.icicleDrops = state.icicleDrops.map((d, i) => (state.layout.fallingIcicles[i]!.x > x ? { drop: 0, speed: 0 } : d));
   const ahead = rightEdge(state.scroll);
   state.pendingSnowballs = state.layout.snowballs.filter((sx) => sx > ahead);
+  // Power-ups end, and those ahead wait to be picked up again.
+  state.effects = [];
+  for (const p of state.powerUps) if (p.x > x) p.taken = false;
   state.grace = RESPAWN_GRACE;
   state.events.push('heartLost');
   return false;
@@ -513,6 +522,18 @@ function collectCookies(state: GameState): void {
       state.gingerbread += 1;
       state.events.push('cookie');
     }
+  }
+}
+
+/** Running into a power-up starts its effect. */
+function collectPowerUps(state: GameState): void {
+  if (state.powerUps.length === 0) return;
+  const dogBox = bodyBox(state.dog.body);
+  for (const p of state.powerUps) {
+    if (p.taken || !overlaps(aabbFromCenter(p, { x: POWER_UP_RADIUS, y: POWER_UP_RADIUS }), dogBox)) continue;
+    p.taken = true;
+    state.effects = startEffect(state.effects, p.kind);
+    state.events.push('powerUp');
   }
 }
 
