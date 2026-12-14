@@ -1,0 +1,499 @@
+{
+  "id": "winter-wonderland",
+  "day": 100,
+  "name": "Winter Wonderland",
+  "speed": {
+    "door": 20
+  },
+  "mood": "aurora",
+  "treat": "biscuit",
+  "rules": {
+    "tricks": true
+  },
+  "seed": 100,
+  "seedMode": "course",
+  "pieces": [
+    {
+      "id": "opening",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 900,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "hurdle"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "branches",
+            "params": {
+              "shape": "ladder"
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "ring"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "seesaw",
+            "params": {
+              "then": "branch"
+            }
+          },
+          {
+            "pattern": "snowman"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "auroraArc",
+            "params": {
+              "from": "branch"
+            }
+          },
+          {
+            "pattern": "tunnelThenHurdle"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "treetops-1",
+      "pattern": "routeSplit",
+      "params": {
+        "lower": [
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "hurdle"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 400,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "snowman"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 700,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "to-flag-1",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "flag-1",
+      "pattern": "checkpoint"
+    },
+    {
+      "id": "gifts-and-ice",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "dogWalk",
+            "params": {
+              "gifts": [
+                "gift",
+                "pair"
+              ]
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "giftMountain"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "snowballs",
+            "params": {
+              "gaps": [
+                220,
+                480
+              ]
+            }
+          },
+          {
+            "pattern": "wideGap"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 400,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "icePatch",
+            "params": {
+              "length": 350
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "flag-2",
+      "pattern": "checkpoint"
+    },
+    {
+      "id": "turbo-run",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "powerUp",
+            "params": {
+              "kind": "turbo"
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 2600,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "aframe"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "branches",
+            "params": {
+              "shape": "climb"
+            }
+          },
+          {
+            "pattern": "reindeer",
+            "params": {
+              "speed": 130
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "weave"
+          },
+          {
+            "pattern": "snowman"
+          },
+          {
+            "pattern": "powerUp",
+            "params": {
+              "kind": "magnet"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "high-route",
+      "pattern": "routeSplit",
+      "params": {
+        "shape": "high",
+        "lower": [
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "snowballs",
+            "params": {
+              "gaps": [
+                300
+              ]
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 600,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "elf",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "auroraArc",
+            "params": {
+              "from": "seesaw"
+            }
+          },
+          {
+            "pattern": "powerUp",
+            "params": {
+              "kind": "shield"
+            }
+          },
+          {
+            "pattern": "elfThrow"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "flag-3",
+      "pattern": "checkpoint"
+    },
+    {
+      "id": "tunnel-and-icicles",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "floatingTunnel"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "icicleRow",
+            "params": {
+              "drops": [
+                false,
+                true,
+                false
+              ]
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "giftMountain"
+          },
+          {
+            "pattern": "ring"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "snowPile"
+          },
+          {
+            "pattern": "hurdle"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "triple-sky",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "powerUp",
+            "params": {
+              "kind": "tripleJump"
+            }
+          },
+          {
+            "pattern": "sky",
+            "params": {
+              "length": 1800
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 600,
+              "cookies": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "treetops-2",
+      "pattern": "routeSplit",
+      "params": {
+        "lower": [
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 400,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "icePatch",
+            "params": {
+              "length": 300
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 600,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "finale",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 300,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "auroraArc",
+            "params": {
+              "from": "branch"
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 600,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

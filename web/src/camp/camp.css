@@ -1,0 +1,448 @@
+/* The new game: laid out for a phone held sideways. */
+:root {
+  --camp-night: #1e3a5f;
+  --camp-snow: #f7faff;
+  --camp-gold: #facc38;
+  --camp-red: #d91f29;
+  font-family: FiraSans-Bold, system-ui, sans-serif;
+  color: var(--camp-snow);
+  -webkit-text-size-adjust: 100%;
+}
+
+html,
+body {
+  background: #24456e;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.camp-screen {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: max(1rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
+    max(1.5rem, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 30% 0%, #3d6a9c, #24456e 60%, #1a3352);
+}
+
+.camp-split {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+}
+
+.camp-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  text-align: center;
+}
+
+.camp-side {
+  flex: 1 1 0;
+  max-width: 26rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.camp-title {
+  margin: 0;
+  font-size: clamp(2rem, 7vh, 3.4rem);
+  color: var(--camp-gold);
+  text-shadow: 0 3px 0 #9a7412;
+}
+
+.camp-title-small {
+  font-size: clamp(1.5rem, 5vh, 2.2rem);
+}
+
+.camp-lead {
+  margin: 0;
+  font-size: 1.05rem;
+  opacity: 0.9;
+}
+
+.camp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.camp-forms {
+  gap: 0.6rem;
+}
+
+.camp-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.camp-input {
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 0.6rem;
+  font-size: 1.1rem;
+  color: var(--camp-night);
+}
+
+.camp-error {
+  min-height: 1.1em;
+  margin: 0;
+  font-size: 0.85rem;
+  color: #ffb3b3;
+}
+
+.camp-button {
+  padding: 0.65rem 1.2rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--camp-red);
+  color: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.camp-button-secondary {
+  background: var(--camp-snow);
+  color: var(--camp-night);
+}
+
+.camp-button:disabled {
+  opacity: 0.6;
+}
+
+.camp-link {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--camp-snow);
+  text-decoration: underline;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.camp-pin {
+  margin: 0;
+  font-size: 2.6rem;
+  letter-spacing: 0.1em;
+  color: var(--camp-gold);
+}
+
+.camp-dog-preview {
+  align-items: center;
+}
+
+.camp-dog-picture {
+  width: min(42vh, 18rem);
+  height: auto;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+}
+
+.camp-dog-name {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.camp-dog-preview .camp-link {
+  align-self: center;
+}
+
+.camp-colours {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.camp-colour {
+  flex: 1;
+  padding: 0.55rem;
+  border: 3px solid transparent;
+  border-radius: 0.8rem;
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--camp-snow);
+  cursor: pointer;
+}
+
+.camp-colour[aria-checked='true'] {
+  border-color: var(--camp-gold);
+  background: rgba(250, 204, 56, 0.2);
+}
+
+.camp-rotate {
+  display: none;
+  color: var(--camp-snow);
+}
+
+/* Any upright screen up to a tablet's size: phones, whatever their pointer reports. */
+@media (orientation: portrait) and (max-width: 1100px) {
+  .camp-rotate {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    background: #24456e;
+    text-align: center;
+  }
+
+  .camp-rotate-icon {
+    font-size: 3rem;
+  }
+
+  /* Nothing behind the prompt scrolls or shows through. */
+  body:has(.camp-rotate) {
+    overflow: hidden;
+  }
+}
+
+.camp-rotate-lock {
+  margin-top: 0.5rem;
+}
+
+.camp-collars {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.camp-collar {
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.camp-collar[aria-checked='true'] {
+  border-color: var(--camp-gold);
+  box-shadow: 0 0 0 2px var(--camp-night), 0 0 10px rgba(250, 204, 56, 0.8);
+}
+
+/* Menu screens: a bar on top, the screen's own content below it. */
+.camp-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.camp-menu > .camp-split,
+.camp-menu > .camp-cards {
+  flex: 1;
+}
+
+.camp-menu {
+  padding-bottom: 0;
+}
+
+.camp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.4rem;
+}
+
+.camp-brand {
+  font-size: 1.3rem;
+  color: var(--camp-gold);
+  text-shadow: 0 2px 0 #9a7412;
+}
+
+.camp-stats {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.camp-stat {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 1rem;
+}
+
+.camp-page {
+  flex: 1;
+}
+
+.camp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.4rem;
+}
+
+.camp-brand {
+  font-size: 1.3rem;
+  color: var(--camp-gold);
+  text-shadow: 0 2px 0 #9a7412;
+}
+
+.camp-stats {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.camp-stat {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 1rem;
+}
+
+.camp-main-menu {
+  gap: 0.8rem;
+}
+
+/* The dog editor fits a phone held sideways, bar and all. */
+.camp-menu .camp-panel {
+  gap: 0.35rem;
+  padding: 0.6rem 0.9rem;
+}
+
+.camp-menu .camp-panel .camp-title-small {
+  font-size: clamp(1.2rem, 4.5vh, 1.8rem);
+}
+
+.camp-menu .camp-input {
+  padding: 0.4rem 0.6rem;
+}
+
+.camp-menu .camp-colour {
+  padding: 0.4rem;
+}
+
+.camp-menu .camp-error:empty {
+  min-height: 0;
+}
+
+.camp-menu .camp-button {
+  padding: 0.5rem 1.2rem;
+}
+
+/* Cards side by side in the middle of the screen: dogs on the Dog tab, courses on the Courses tab. */
+.camp-cards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  overflow-x: auto;
+}
+
+.camp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 12rem;
+  padding: 1rem 1.4rem;
+  border: none;
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--camp-snow);
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+}
+
+.camp-card:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.camp-course-card {
+  background: linear-gradient(160deg, #2f6d5a, #1f4d6e);
+}
+
+.camp-card .camp-dog-picture {
+  width: min(34vh, 12rem);
+}
+
+.camp-card-icon {
+  font-size: 3rem;
+  line-height: 1.1;
+}
+
+.camp-card-name {
+  font-size: 1.5rem;
+}
+
+.camp-card-note {
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+/* The navigation along the bottom of every menu screen. */
+.camp-nav {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-inline: calc(-1 * max(1.5rem, env(safe-area-inset-left)));
+  padding: 0.35rem 1rem max(0.35rem, env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.camp-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 9rem;
+  justify-content: center;
+  padding: 0.4rem 1rem;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--camp-snow);
+  font-size: 1.1rem;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.camp-nav-item[aria-current='page'] {
+  background: rgba(250, 204, 56, 0.2);
+  color: var(--camp-gold);
+  opacity: 1;
+}
+
+.camp-nav-icon {
+  font-size: 1.3rem;
+}
+
+/* A menu screen is exactly the screen's height: the content area gives way, the bar and navigation stay. */
+.camp-menu {
+  height: 100dvh;
+  min-height: 0;
+  gap: 0.3rem;
+  padding-top: max(0.6rem, env(safe-area-inset-top));
+}
+
+.camp-menu > .camp-split,
+.camp-menu > .camp-cards {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.camp-menu > .camp-split {
+  align-items: center;
+}
