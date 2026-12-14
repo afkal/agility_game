@@ -179,8 +179,11 @@ export const GUST_SHARE = 0.7;
  */
 export const SPRING_BOUNCE_VELOCITY = 950;
 export const SPRING_BOOST_VELOCITY = 1370;
-/** How long after a plain bounce a tap still turns it into a boost. */
-export const SPRING_TAP_WINDOW = 0.12;
+/**
+ * How long after a plain bounce a tap still turns it into a boost. Generous:
+ * the bounce comes by itself, and a tap from a phone often arrives late.
+ */
+export const SPRING_TAP_WINDOW = 0.3;
 /** Crumbling branches hold this long after the dog lands on one, shaking, then drop. */
 export const CRUMBLE_DELAY = 0.4;
 /** How long a dropped crumbling branch takes to fall out of sight, for drawing. */

@@ -39,13 +39,14 @@ describe('spring branches', () => {
     expect(bounce(true)).toBeGreaterThan(480);
   });
 
-  it('turns a tap right after a plain bounce into the boost', () => {
+  it.each([0, 16])('turns a tap %i frames after a plain bounce into the boost', (wait) => {
     const state = startRun(flatCourse(3000, { springs: [spring] }));
     tap(state);
     let highest = -Infinity;
     for (let t = 0; t < 2.5; t += FRAME) {
       update(state, { jump: false }, FRAME);
       if (state.events.includes('spring')) {
+        for (let f = 0; f < wait; f++) update(state, { jump: false }, FRAME);
         update(state, { jump: true }, FRAME);
         for (let u = 0; u < 1.5; u += FRAME) {
           update(state, { jump: false }, FRAME);
@@ -97,11 +98,15 @@ describe('the Winter Summit jump', () => {
     return false;
   }
   const airTaps = Array.from({ length: 110 }, (_, i) => i + 6);
+  /** Boost taps from just before landing to the end of the tap window after the bounce. */
+  const boostTaps = Array.from({ length: 12 }, (_, i) => 2 + i * 2);
 
   it('needs the boost and a second jump after it', () => {
     expect(airTaps.some((a) => lands(launch.x1, [a]))).toBe(false);
-    expect(lands(launch.x1, [4])).toBe(false);
+    expect(boostTaps.some((b) => lands(launch.x1, [b]) || lands(launch.x1 + 25, [b]))).toBe(false);
     expect(airTaps.some((a) => lands(launch.x1, [4, a]))).toBe(true);
+    // A boost tapped late, well after the spring has bounced the dog, still makes it.
+    expect(airTaps.some((a) => a > 18 && lands(launch.x1 - 60, [18, a]))).toBe(true);
   });
 
   it('catches a double jump off the last crumbling branch on the launch spring', () => {
@@ -127,7 +132,7 @@ describe('the Winter Summit jump', () => {
   });
 
   it('works only from the far end of the spring, with a narrow second tap', () => {
-    expect(airTaps.some((a) => lands(launch.x0 + 20, [4, a]))).toBe(false);
+    expect(boostTaps.some((b) => airTaps.some((a) => a > b && lands(launch.x0 + 20, [b, a])))).toBe(false);
     const window = airTaps.filter((a) => lands(launch.x1, [4, a])).length;
     expect(window).toBeGreaterThan(3);
     expect(window).toBeLessThan(40);

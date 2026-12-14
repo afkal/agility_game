@@ -560,14 +560,20 @@ function crumbleBranches(state: GameState, dt: number): void {
   ];
 }
 
-/** A tap right after a plain spring bounce turns it into a boost. */
+/**
+ * A tap soon after a plain spring bounce turns it into a boost, as high as
+ * one tapped at landing: the dog gets just the speed to reach that apex.
+ */
 function boostAfterBounce(state: GameState, dt: number): void {
   const spring = state.spring;
   if (!spring) return;
   spring.time += dt;
   const dog = state.dog;
-  if (dog.jumpBuffer > 0 && !spring.boosted && spring.time <= SPRING_TAP_WINDOW) {
-    dog.body.velocity.y = Math.max(dog.body.velocity.y, SPRING_BOOST_VELOCITY - GRAVITY * spring.time);
+  const pad = state.layout.springs?.[spring.index];
+  if (pad && dog.jumpBuffer > 0 && !spring.boosted && spring.time <= SPRING_TAP_WINDOW) {
+    const risen = dog.body.center.y - dog.body.half.y - pad.top;
+    const toApex = Math.sqrt(Math.max(SPRING_BOOST_VELOCITY ** 2 - 2 * GRAVITY * risen, 0));
+    dog.body.velocity.y = Math.max(dog.body.velocity.y, toApex);
     spring.boosted = true;
     dog.jumpBuffer = 0;
   }
