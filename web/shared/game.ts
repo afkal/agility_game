@@ -593,6 +593,7 @@ function bounceOnSprings(state: GameState, wasGrounded: boolean): void {
   const boosted = dog.jumpBuffer > 0;
   dog.body.velocity.y = boosted ? SPRING_BOOST_VELOCITY : SPRING_BOUNCE_VELOCITY;
   dog.body.grounded = false;
+  dog.springFlight = true;
   dog.jumpBuffer = 0;
   dog.coyote = 0;
   state.spring = { index, time: 0, boosted };

@@ -77,6 +77,38 @@ describe('crumbling branches', () => {
   });
 });
 
+describe('the second jump in a spring flight', () => {
+  const spring = { x0: 100, x1: 900, top: GROUND_TOP + 80 };
+
+  /** Bounce with a boost, then tap once more on the first frame `when` holds; return the vertical speed right after. */
+  function tapWhen(when: (vy: number) => boolean): number {
+    const state = startRun(flatCourse(3000, { springs: [spring] }));
+    tap(state);
+    for (let t = 0; t < 3; t += FRAME) {
+      update(state, { jump: false }, FRAME);
+      if (state.events.includes('spring')) break;
+    }
+    update(state, { jump: true }, FRAME);
+    for (let t = 0; t < 3; t += FRAME) {
+      const vy = state.dog.body.velocity.y;
+      if (when(vy)) {
+        update(state, { jump: true }, FRAME);
+        return state.dog.body.velocity.y;
+      }
+      update(state, { jump: false }, FRAME);
+    }
+    throw new Error('never happened');
+  }
+
+  it('does not cut a boost short', () => {
+    expect(tapWhen((vy) => vy > 1000)).toBeGreaterThan(900);
+  });
+
+  it('still jumps when the dog falls fast', () => {
+    expect(tapWhen((vy) => vy < -700)).toBeGreaterThan(500);
+  });
+});
+
 describe('the Winter Summit jump', () => {
   const layout = buildCourse(parseCourse(winterSummit));
   const launch = layout.springs!.at(-1)!;
@@ -131,10 +163,10 @@ describe('the Winter Summit jump', () => {
     expect(caught / timings.length).toBeGreaterThan(0.75);
   });
 
-  it('works only from the far end of the spring, with a narrow second tap', () => {
+  it('works only from the far end of the spring, with the second tap from the top of the arc on', () => {
     expect(boostTaps.some((b) => airTaps.some((a) => a > b && lands(launch.x0 + 20, [b, a])))).toBe(false);
     const window = airTaps.filter((a) => lands(launch.x1, [4, a])).length;
     expect(window).toBeGreaterThan(3);
-    expect(window).toBeLessThan(40);
+    expect(window).toBeLessThan(60);
   });
 });

@@ -36,6 +36,12 @@ export interface Dog {
   groundAngle: number | null;
   /** The second jump of this jump has been used; it comes back on landing. */
   airJumped: boolean;
+  /**
+   * Flung up by a spring and not landed since. In such a flight the second
+   * jump waits until the dog has slowed to it (so it never cuts a boost
+   * short) and still works however fast the dog falls.
+   */
+  springFlight: boolean;
   /** A triple jump power-up is running: a third jump in the air is allowed. */
   canTripleJump: boolean;
   /** The third jump of this jump has been used; it comes back on landing. */
@@ -106,6 +112,7 @@ export function dogStandingAt(feet: Vec2): Dog {
     blocked: false,
     groundAngle: 0,
     airJumped: false,
+    springFlight: false,
     canTripleJump: false,
     tripleJumped: false,
     crawling: false,
@@ -167,12 +174,12 @@ export function moveDog(
     dog.body.grounded = false;
     dog.jumpBuffer = 0;
     dog.coyote = 0;
-  } else if (dog.jumpBuffer > 0 && !dog.airJumped && dog.body.velocity.y > -AIR_JUMP_LATEST_FALL) {
+  } else if (dog.jumpBuffer > 0 && !dog.airJumped && airJumpAllowed(dog)) {
     // A second tap in the air jumps again from where the dog is.
     dog.body.velocity.y = AIR_JUMP_VELOCITY;
     dog.airJumped = true;
     dog.jumpBuffer = 0;
-  } else if (dog.jumpBuffer > 0 && dog.canTripleJump && !dog.tripleJumped && dog.body.velocity.y > -AIR_JUMP_LATEST_FALL) {
+  } else if (dog.jumpBuffer > 0 && dog.canTripleJump && !dog.tripleJumped && airJumpAllowed(dog)) {
     // With a triple jump power-up, a third tap jumps once more, as high as the second.
     dog.body.velocity.y = AIR_JUMP_VELOCITY;
     dog.tripleJumped = true;
@@ -188,9 +195,16 @@ export function moveDog(
   dog.coyote = dog.body.grounded ? COYOTE_TIME : Math.max(dog.coyote - dt, 0);
   if (dog.body.grounded) {
     dog.airJumped = false;
+    dog.springFlight = false;
     dog.tripleJumped = false;
   }
   dog.jumpBuffer = Math.max(dog.jumpBuffer - dt, 0);
+}
+
+/** Whether a jump in the air may fire now: not once the dog falls fast, except in a spring flight. */
+function airJumpAllowed(dog: Dog): boolean {
+  const vy = dog.body.velocity.y;
+  return dog.springFlight ? vy <= AIR_JUMP_VELOCITY : vy > -AIR_JUMP_LATEST_FALL;
 }
 
 function isPlank(solid: Solid): boolean {
