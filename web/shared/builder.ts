@@ -106,7 +106,9 @@ const SPRING_STEP = 200;
 const PATH_LENGTH = 300;
 const PATH_GAP = 150;
 /** The summit jump: the gap from the last crumbling branch to the reward ledge, and the ledge. */
-const SUMMIT_GAP = 455;
+const SUMMIT_GAP = 380;
+/** The launching spring is long, so a double jump off the last crumbling branch still lands on it. */
+const SUMMIT_SPRING_LENGTH = 260;
 /** How far below the reward ledge the launching spring is: more than a plain bounce reaches. */
 const SUMMIT_SPRING_DROP = 380;
 const REWARD_LENGTH = 520;
@@ -1107,7 +1109,7 @@ export class Builder {
     }
     // The summit jump: a spring below the reward ledge and well short of it. Only a boosted bounce
     // with a second jump after it carries the dog up there.
-    const launch = this.spring(sx - 100, 160, summitTop - SUMMIT_SPRING_DROP);
+    const launch = this.spring(sx - 100, SUMMIT_SPRING_LENGTH, summitTop - SUMMIT_SPRING_DROP);
     const reward = this.ledgeAt(launch.x1 + SUMMIT_GAP, REWARD_LENGTH, summitTop, route);
     for (let row = 0; row < 3; row++) {
       for (let dx = 40; dx < REWARD_LENGTH - 80; dx += 50) {

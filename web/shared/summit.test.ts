@@ -104,10 +104,32 @@ describe('the Winter Summit jump', () => {
     expect(airTaps.some((a) => lands(launch.x1, [4, a]))).toBe(true);
   });
 
+  it('catches a double jump off the last crumbling branch on the launch spring', () => {
+    const crumble = layout.crumbles!.at(-1)!;
+    /** Jump from the start of the last crumbling branch on frames `j1` and `j2`; say whether the dog bounces on the launch spring. */
+    function bounces(j1: number, j2: number): boolean {
+      const s = newGame(layout, doorSpeed(20), true);
+      const x = crumble.x0 + 30;
+      s.dog.body.center = { x, y: crumble.top + s.dog.body.half.y };
+      s.dog.body.grounded = true;
+      s.scroll = scrollWithHomeAt(x);
+      s.grace = 1e9;
+      for (let f = 0; f < 200; f++) {
+        update(s, { jump: f === j1 || f === j2 }, FRAME);
+        if (s.events.includes('spring')) return s.spring?.index === layout.springs!.length - 1;
+        if (s.dog.body.center.y < launch.top - 300) return false;
+      }
+      return false;
+    }
+    const timings = Array.from({ length: 10 }, (_, i) => i * 3).flatMap((j1) => Array.from({ length: 12 }, (_, i) => [j1, j1 + 4 + i * 3] as const));
+    const caught = timings.filter(([j1, j2]) => bounces(j1, j2)).length;
+    expect(caught / timings.length).toBeGreaterThan(0.75);
+  });
+
   it('works only from the far end of the spring, with a narrow second tap', () => {
     expect(airTaps.some((a) => lands(launch.x0 + 20, [4, a]))).toBe(false);
     const window = airTaps.filter((a) => lands(launch.x1, [4, a])).length;
     expect(window).toBeGreaterThan(3);
-    expect(window).toBeLessThan(20);
+    expect(window).toBeLessThan(40);
   });
 });
