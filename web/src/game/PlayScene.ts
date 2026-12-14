@@ -53,8 +53,8 @@ export interface Practice {
   invincible?: boolean;
   /** Game speed: 0.5 is slow motion. */
   timeScale?: number;
-  /** Called after every step of the rules. */
-  onFrame?: (state: GameState) => void;
+  /** Called after every step of the rules, with whether jump was pressed for it. */
+  onFrame?: (state: GameState, pressed: boolean) => void;
 }
 
 /** How strongly the dog shows through a tunnel it crawls in. */
@@ -290,7 +290,7 @@ export class PlayScene extends Phaser.Scene {
         this.state.dog.body.center.y = practice.startY + this.state.dog.body.half.y;
         this.state.dog.body.grounded = false;
       }
-      practice?.onFrame?.(this.state);
+      practice?.onFrame?.(this.state, this.jumpQueued);
       if (this.state.events.includes('cookie')) this.options.sounds?.chime();
       if (this.state.events.includes('finish')) {
         this.celebrate();

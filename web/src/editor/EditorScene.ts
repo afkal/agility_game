@@ -15,6 +15,7 @@ import { drawCourse, makeTreatTexture } from '../game/courseView.ts';
 import type { EditableList } from '../../shared/courseData.ts';
 import type { Arc, ArcKind } from './arcs.ts';
 import { type ItemAt, boxOf, itemAt } from './objects.ts';
+import { type Mark, MARK_COLORS } from './taps.ts';
 
 export interface EditorView {
   layout: CourseLayout;
@@ -34,6 +35,8 @@ export interface EditorView {
   arcFrom: { x: number; y: number } | null;
   /** Where the dog went in the last test play. */
   path: { x: number; y: number }[];
+  /** Taps in the last test play, and the jumps they fired. */
+  marks: Mark[];
   /** A kind of object waiting to be placed with the next click. */
   placing: EditableList | null;
 }
@@ -225,6 +228,15 @@ export class EditorScene extends Phaser.Scene {
       g.beginPath();
       view.path.forEach((pt, i) => (i === 0 ? g.moveTo(pt.x, art.sy(pt.y)) : g.lineTo(pt.x, art.sy(pt.y))));
       g.strokePath();
+    }
+    for (const mark of view.marks) {
+      if (mark.kind === 'tap') {
+        g.lineStyle(3, MARK_COLORS.tap, 1);
+        g.strokeCircle(mark.x, art.sy(mark.y), 11);
+      } else {
+        g.fillStyle(MARK_COLORS[mark.kind], 1);
+        g.fillCircle(mark.x, art.sy(mark.y), 7);
+      }
     }
   }
 

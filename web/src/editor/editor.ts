@@ -18,6 +18,7 @@ import { startGame } from '../game/startGame.ts';
 import { ENGLISH } from '../game/texts.ts';
 import { doorSpeed } from '../../shared/levels/speed.ts';
 import { type LintWarning, lintCourse, lintText } from '../../shared/pieces/lint.ts';
+import { type Mark, MARK_LABELS, tapLog } from './taps.ts';
 import './editor.css';
 
 const PATTERN_NAMES = Object.keys(PATTERNS) as PatternName[];
@@ -122,6 +123,7 @@ export async function startEditor(root: HTMLElement): Promise<void> {
   const arcOptions = { turbo: false, triple: false };
   const play = { invincible: true, slow: false };
   let path: { x: number; y: number }[] = [];
+  let marks: Mark[] = [];
   let lint: LintWarning[] = [];
 
   const unsaved = () => JSON.stringify(def) !== saved;
@@ -163,6 +165,7 @@ export async function startEditor(root: HTMLElement): Promise<void> {
     report = null;
     checkError = '';
     path = [];
+    marks = [];
     lint = built ? lintCourse(def, built.layout, built.pieces) : [];
     arcs = built && arcFrom ? jumpArcs(built.layout, doorSpeed(def.speed.door), arcFrom, arcOptions) : [];
     scheduleCheck('quick');
@@ -348,10 +351,12 @@ export async function startEditor(root: HTMLElement): Promise<void> {
     const overlay = el('div', 'editor-play');
     page.append(overlay);
     const run: { x: number; y: number }[] = [];
+    const log = tapLog();
     const close = () => {
       handle.destroy();
       overlay.remove();
       path = run;
+      marks = log.marks;
       render();
     };
     const handle = startGame(overlay, {
@@ -367,11 +372,15 @@ export async function startEditor(root: HTMLElement): Promise<void> {
         ...(arcFrom ? { startY: arcFrom.y } : {}),
         invincible: play.invincible,
         timeScale: play.slow ? 0.5 : 1,
-        onFrame: (state) => {
+        onFrame: (state, pressed) => {
           const b = state.dog.body;
           const last = run.at(-1);
           // A jump back means a lost heart: the path starts again from the flag.
-          if (last && b.center.x < last.x - 50) run.length = 0;
+          if (last && b.center.x < last.x - 50) {
+            run.length = 0;
+            log.clear();
+          }
+          log.record(state, pressed);
           if (!last || Math.abs(b.center.x - last.x) >= 8 || Math.abs(b.center.y - b.half.y - last.y) >= 8) run.push({ x: b.center.x, y: b.center.y - b.half.y });
         },
       },
@@ -402,6 +411,7 @@ export async function startEditor(root: HTMLElement): Promise<void> {
         arcs,
         arcFrom,
         path,
+        marks,
         placing,
       });
     }
@@ -699,6 +709,10 @@ export async function startEditor(root: HTMLElement): Promise<void> {
       for (const f of r.flags) parts.push(el('span', 'editor-flag', f));
     }
     for (const w of lint) parts.push(el('span', 'editor-lint', `⚠ ${lintText(w)}`));
+    if (marks.length > 0) {
+      parts.push(el('strong', '', 'Last test play:'));
+      for (const [kind, label] of Object.entries(MARK_LABELS)) parts.push(el('span', `editor-mark editor-mark-${kind}`, label));
+    }
     footer.replaceChildren(...parts);
   };
 
