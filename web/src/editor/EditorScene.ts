@@ -20,6 +20,8 @@ export interface EditorView {
   layout: CourseLayout;
   pieces: PieceSpan[];
   mood: Mood | undefined;
+  /** A tall course, drawn wintry (no baubles, lakes). */
+  tall: boolean;
   treat: Treat | undefined;
   selected: number | null;
   locked: boolean[];
@@ -182,7 +184,7 @@ export class EditorScene extends Phaser.Scene {
       this.treat = view.treat;
     }
     const layout = view.layout;
-    const course = drawCourse(this, layout, view.mood);
+    const course = drawCourse(this, layout, view.mood, { wintry: view.tall });
     for (const g of course.chunks) g.setVisible(true);
     // The moving parts, at rest.
     const moving = this.add.graphics().setDepth(2);

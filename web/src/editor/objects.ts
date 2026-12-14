@@ -21,7 +21,7 @@ export interface ItemAt {
 }
 
 /** Lists in the order they are picked from: small things on top of big ones. */
-const PICK_ORDER: EditableList[] = ['cookies', 'powerUps', 'hurdles', 'rings', 'snowmen', 'branches', 'snowPiles', 'tables'];
+const PICK_ORDER: EditableList[] = ['cookies', 'powerUps', 'hurdles', 'rings', 'snowmen', 'branches', 'springs', 'crumbles', 'snowPiles', 'tables'];
 
 /** Names for the editor's buttons. */
 export const LIST_NAMES: Record<EditableList, string> = {
@@ -33,6 +33,8 @@ export const LIST_NAMES: Record<EditableList, string> = {
   rings: 'Ring',
   snowPiles: 'Snow pile',
   tables: 'Gift box',
+  springs: 'Spring',
+  crumbles: 'Crumbling branch',
 };
 
 export function boxOf(layout: CourseLayout, list: EditableList, index: number): Box | null {
@@ -44,7 +46,9 @@ export function boxOf(layout: CourseLayout, list: EditableList, index: number): 
       return around((item as Record<string, number>).x!, (item as Record<string, number>).y!, 26);
     case 'powerUps':
       return around((item as Record<string, number>).x!, (item as Record<string, number>).y!, 40);
-    case 'branches': {
+    case 'branches':
+    case 'springs':
+    case 'crumbles': {
       const b = item as Record<string, number>;
       return { x0: b.x0!, y0: b.top! - 26, x1: b.x1!, y1: b.top! + 8 };
     }
@@ -90,6 +94,10 @@ export function newItem(list: EditableList, x: number, y: number, pieceX0: numbe
       return { x: dx, y: Math.max(up, GROUND_TOP + 40) };
     case 'powerUps':
       return { x: dx, y: Math.max(up, GROUND_TOP + 60), kind: 'turbo' };
+    case 'springs':
+      return { x0: dx - 80, x1: dx + 80, top: Math.max(up, GROUND_TOP + 40) };
+    case 'crumbles':
+      return { x0: dx - 100, x1: dx + 100, top: Math.max(up, GROUND_TOP + 100) };
     case 'branches':
       return { x0: dx - 110, x1: dx + 110, top: Math.max(up, GROUND_TOP + 100) };
     case 'hurdles':

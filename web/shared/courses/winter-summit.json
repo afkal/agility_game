@@ -1,0 +1,149 @@
+{
+  "id": "winter-summit",
+  "day": 101,
+  "name": "Winter Summit",
+  "speed": {
+    "door": 20
+  },
+  "mood": "aurora",
+  "treat": "biscuit",
+  "rules": {
+    "tricks": true,
+    "tall": true
+  },
+  "seed": 101,
+  "seedMode": "piece",
+  "pieces": [
+    {
+      "id": "forest-edge",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 900,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "hurdle"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 600,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "hurdle"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 700,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "first-spring",
+      "pattern": "springPad",
+      "params": {
+        "length": 1000
+      }
+    },
+    {
+      "id": "flag-1",
+      "pattern": "checkpoint"
+    },
+    {
+      "id": "first-climb",
+      "pattern": "climb",
+      "params": {
+        "kind": "branches",
+        "height": 500,
+        "rise": 130
+      }
+    },
+    {
+      "id": "flag-2",
+      "pattern": "checkpoint"
+    },
+    {
+      "id": "spring-climb",
+      "pattern": "climb",
+      "params": {
+        "kind": "springs",
+        "height": 700,
+        "rise": 130
+      }
+    },
+    {
+      "id": "first-lake",
+      "pattern": "lake",
+      "params": {
+        "width": 3000,
+        "islands": [
+          1500
+        ],
+        "islandLength": 800,
+        "height": 500,
+        "climb": "branches",
+        "rise": 130,
+        "summit": false,
+        "summitHeight": 1500
+      }
+    },
+    {
+      "id": "between",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 1200,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "summit-lake",
+      "pattern": "lake",
+      "params": {
+        "width": 6000,
+        "islands": [
+          2200,
+          4300
+        ],
+        "islandLength": 800,
+        "height": 600,
+        "climb": "springs",
+        "rise": 130,
+        "summit": true,
+        "summitHeight": 1500
+      }
+    },
+    {
+      "id": "finale",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 1500,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

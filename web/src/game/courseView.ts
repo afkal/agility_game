@@ -5,7 +5,7 @@
 // play scene's own.
 
 import Phaser from 'phaser';
-import { COOKIE_RADIUS, GROUND_TOP, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, TUNNEL_INNER_HEIGHT, WEAVE_POLE_SPACING, WORLD_WIDTH } from '../../shared/constants.ts';
+import { COOKIE_RADIUS, GROUND_TOP, LAKE_MIN_WIDTH, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, TUNNEL_INNER_HEIGHT, WEAVE_POLE_SPACING, WORLD_WIDTH } from '../../shared/constants.ts';
 import { type CourseLayout, dogWalkParts, gapsOf, hurdleBox } from '../../shared/course.ts';
 import { elfHandHeight } from '../../shared/game.ts';
 import type { Mood, Treat } from '../../shared/levels/registry.ts';
@@ -26,7 +26,19 @@ export interface CourseObjects {
   checkpointFlags: Phaser.GameObjects.Graphics[];
   cookieImages: Phaser.GameObjects.Image[];
   powerUpImages: Phaser.GameObjects.Image[];
+  /** One drawing per crumbling branch, placed at its start and top, for the play scene to shake and drop. */
+  crumbles: Phaser.GameObjects.Graphics[];
+  /** One drawing per spring, for the play scene to dip when the dog bounces. */
+  springs: Phaser.GameObjects.Graphics[];
 }
+
+/** How the course looks beyond its mood. */
+export interface CourseStyle {
+  /** Wintry, not Christmassy (Winter Summit): branches without baubles, lakes for wide gaps. */
+  wintry?: boolean;
+}
+
+
 
 /** The 'cookie' texture: gingerbread men in the calendar, dog biscuits elsewhere. */
 export function makeTreatTexture(scene: Phaser.Scene, treat: Treat | undefined): void {
@@ -39,7 +51,7 @@ export function makeTreatTexture(scene: Phaser.Scene, treat: Treat | undefined):
 }
 
 /** Draw the still course into `scene`. Needs the 'cookie' texture (see makeTreatTexture). */
-export function drawCourse(scene: Phaser.Scene, layout: CourseLayout, mood: Mood | undefined): CourseObjects {
+export function drawCourse(scene: Phaser.Scene, layout: CourseLayout, mood: Mood | undefined, style: CourseStyle = {}): CourseObjects {
   const chunks: Phaser.GameObjects.Graphics[] = [];
   const end = layout.finishX + WORLD_WIDTH * 2;
   for (let x = layout.ground[0]![0]; x < end; x += CHUNK) {
@@ -58,9 +70,31 @@ export function drawCourse(scene: Phaser.Scene, layout: CourseLayout, mood: Mood
       x = end;
     }
   }
-  for (const [x0, x1] of gapsOf(layout)) art.drawPond(chunkAt(x0), x0, x1);
+  const gaps = gapsOf(layout);
+  for (const [x0, x1] of gaps) {
+    if (style.wintry && x1 - x0 >= LAKE_MIN_WIDTH) art.drawLake(chunkAt(x0), x0, x1);
+    else art.drawPond(chunkAt(x0), x0, x1);
+  }
+  if (style.wintry) {
+    // An island: a short run of ground with a lake on both sides.
+    for (const [x0, x1] of layout.ground) {
+      const lakeBefore = gaps.some(([g0, g1]) => g1 === x0 && g1 - g0 >= LAKE_MIN_WIDTH);
+      const lakeAfter = gaps.some(([g0, g1]) => g0 === x1 && g1 - g0 >= LAKE_MIN_WIDTH);
+      if (lakeBefore && lakeAfter) art.drawIslandRock(chunkAt(x0), x0 + 90);
+    }
+  }
   for (const x of layout.hurdles) art.drawHurdle(chunkAt(x), hurdleBox(x));
-  for (const branch of layout.branches) art.drawBranch(chunkAt(branch.x0), branch);
+  for (const branch of layout.branches) art.drawBranch(chunkAt(branch.x0), branch, style.wintry);
+  const springs = (layout.springs ?? []).map((b) => {
+    const g = scene.add.graphics().setDepth(1);
+    art.drawSpring(g, b);
+    return g;
+  });
+  const crumbles = (layout.crumbles ?? []).map((b) => {
+    const g = scene.add.graphics().setDepth(1).setPosition(b.x0, art.sy(b.top));
+    art.drawCrumble(g, b);
+    return g;
+  });
   // The near half of each ring goes in front of the dog, so it jumps through, not past.
   const ringFronts = scene.add.graphics().setDepth(11);
   for (const x of layout.rings) {
@@ -134,5 +168,5 @@ export function drawCourse(scene: Phaser.Scene, layout: CourseLayout, mood: Mood
   );
   if ((layout.powerUps ?? []).length > 0 && !scene.textures.exists(powerUpTexture('turbo'))) makePowerUpTextures(scene);
   const powerUpImages = (layout.powerUps ?? []).map((p) => scene.add.image(p.x, art.sy(p.y), powerUpTexture(p.kind)).setDepth(5));
-  return { chunks, checkpointFlags, cookieImages, powerUpImages };
+  return { chunks, checkpointFlags, cookieImages, powerUpImages, crumbles, springs };
 }

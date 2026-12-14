@@ -8,7 +8,7 @@ import { POINTS_PER_COOKIE } from '../../shared/score.ts';
 import { DIZZY_CHAIN, FLIP_POINTS, FLIP_TIME } from '../../shared/tricks.ts';
 import type { CoatColour } from '../../shared/camp.ts';
 import Phaser from 'phaser';
-import { STARTING_HEARTS, REINDEER_WIDTH, DOG_HALF_SIZE, ELF_BALL_RADIUS, GROUND_TOP, SEESAW_LENGTH, JUMP_VELOCITY, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
+import { CRUMBLE_DELAY, CRUMBLE_FALL_TIME, GRAVITY, STARTING_HEARTS, REINDEER_WIDTH, DOG_HALF_SIZE, ELF_BALL_RADIUS, GROUND_TOP, SEESAW_LENGTH, JUMP_VELOCITY, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
 import { type CourseLayout, reindeerBox, seesawRamp } from '../../shared/course.ts';
 import { type GameState, advance, placeDogAt, elfBallAt, elfFlightTime, fallingIcicleBox, newGame, seesawTip } from '../../shared/game.ts';
 import { type Level, levelTitle } from '../../shared/levels/registry.ts';
@@ -47,6 +47,8 @@ export interface PlaySceneOptions {
 export interface Practice {
   /** Start standing here, and come back here after losing a heart. */
   startX?: number;
+  /** Start in the air with the feet at this height, falling onto whatever is below (only the first time). */
+  startY?: number;
   /** Hearts never run out. */
   invincible?: boolean;
   /** Game speed: 0.5 is slow motion. */
@@ -67,6 +69,17 @@ const MAX_AIR_TILT = 0.45;
 const HEADROOM = 90;
 /** How quickly the view follows the dog up and back down, per second. */
 const CAMERA_RATE = 6;
+/** A tall course's camera follows a fall faster than a climb. */
+const CAMERA_FALL_RATE = 10;
+/** On a tall course the view holds still while the feet are between these shares of the way down. */
+const HIGH_BAND_TOP = 0.5;
+const HIGH_BAND_BOTTOM = 0.72;
+/** How fast the high sky moves when the view climbs, as a share. */
+const HIGH_SKY_FACTOR = 0.4;
+/** How long a spring stays dipped after a bounce. */
+const SPRING_DIP_TIME = 0.12;
+/** Pixels to a metre, for the altitude shown on a tall course. */
+const PX_PER_METRE = 50;
 /** How much bigger a reindeer is drawn than its hit box. */
 const REINDEER_LOOK_SCALE = 1.35;
 /** Distance the dog covers in one running step, for the bounce and snow puffs. */
@@ -100,6 +113,11 @@ export class PlayScene extends Phaser.Scene {
   private state!: GameState;
   private jumpQueued = false;
   private chunks: Phaser.GameObjects.Graphics[] = [];
+  private crumbleGraphics: Phaser.GameObjects.Graphics[] = [];
+  private crumbleDropped: boolean[] = [];
+  private springGraphics: Phaser.GameObjects.Graphics[] = [];
+  private springDipped = -1;
+  private altitude: Phaser.GameObjects.Text | null = null;
   private checkpointFlags: Phaser.GameObjects.Graphics[] = [];
   private cookieImages: Phaser.GameObjects.Image[] = [];
   private powerUpImages: Phaser.GameObjects.Image[] = [];
@@ -232,6 +250,11 @@ export class PlayScene extends Phaser.Scene {
     if (x !== undefined) {
       placeDogAt(state, x);
       state.latestCheckpoint = x;
+      const y = this.options.practice?.startY;
+      if (y !== undefined) {
+        state.dog.body.center.y = y + state.dog.body.half.y;
+        state.dog.body.grounded = false;
+      }
     }
     return state;
   }
@@ -262,6 +285,11 @@ export class PlayScene extends Phaser.Scene {
       const practice = this.options.practice;
       advance(this.state, { jump: this.jumpQueued }, dt * (practice?.timeScale ?? 1));
       if (practice?.invincible && this.state.events.includes('heartLost')) this.state.hearts = STARTING_HEARTS;
+      // A test play that began in the air comes back there, not to the ground below (which may be a lake).
+      if (practice?.startY !== undefined && this.state.events.includes('heartLost') && this.state.latestCheckpoint === practice.startX) {
+        this.state.dog.body.center.y = practice.startY + this.state.dog.body.half.y;
+        this.state.dog.body.grounded = false;
+      }
       practice?.onFrame?.(this.state);
       if (this.state.events.includes('cookie')) this.options.sounds?.chime();
       if (this.state.events.includes('finish')) {
@@ -312,8 +340,20 @@ export class PlayScene extends Phaser.Scene {
     this.elfBalls = this.add.graphics().setDepth(6);
     this.reindeerGraphics = this.add.graphics().setDepth(7);
     this.gustStreaks = this.add.graphics().setDepth(29);
-    const course = drawCourse(this, this.state.layout, this.options.level.mood);
+    const tall = Boolean(this.options.level.rules?.tall);
+    const course = drawCourse(this, this.state.layout, this.options.level.mood, { wintry: tall });
     this.chunks = course.chunks;
+    this.crumbleGraphics = course.crumbles;
+    this.crumbleDropped = course.crumbles.map(() => false);
+    this.springGraphics = course.springs;
+    if (tall) {
+      art.drawHighSky(this.add.graphics().setScrollFactor(0, HIGH_SKY_FACTOR).setDepth(-150));
+      this.altitude = this.add
+        .text(0, 0, '', { fontFamily: 'sans-serif', fontSize: '22px', color: '#e8f4ff', stroke: '#14244a', strokeThickness: 4 })
+        .setScrollFactor(0)
+        .setDepth(40)
+        .setOrigin(1, 0);
+    }
     this.checkpointFlags = course.checkpointFlags;
     this.cookieImages = course.cookieImages;
     this.powerUpImages = course.powerUpImages;
@@ -368,6 +408,68 @@ export class PlayScene extends Phaser.Scene {
   }
   private eyeShut = false;
 
+  /**
+   * The camera of a tall course: no ceiling. While the dog's feet stay in a
+   * band of the view (between half and three quarters of the way down) the
+   * view holds still; outside it the view follows, faster on the way down, so
+   * a long fall never takes the dog off screen. It never shows below the snow.
+   */
+  private followHigh(camera: Phaser.Cameras.Scene2D.Camera, bottomY: number, dt: number): void {
+    const body = this.state.dog.body;
+    const feet = art.sy(body.center.y - body.half.y);
+    const current = this.cameraY ?? bottomY;
+    const share = (feet - current) / camera.height;
+    let target = current;
+    if (share < HIGH_BAND_TOP) target = feet - camera.height * HIGH_BAND_TOP;
+    else if (share > HIGH_BAND_BOTTOM) target = feet - camera.height * HIGH_BAND_BOTTOM;
+    target = Math.min(bottomY, target);
+    const rate = target > current ? CAMERA_FALL_RATE : CAMERA_RATE;
+    this.cameraY = this.cameraY === null ? target : current + (target - current) * Math.min(dt * rate, 1);
+  }
+
+  /** Crumbling branches shake and drop, springs dip, and the altitude shows on a tall course. */
+  private renderClimbing(camera: Phaser.Cameras.Scene2D.Camera): void {
+    const { state } = this;
+    (state.layout.crumbles ?? []).forEach((b, i) => {
+      const g = this.crumbleGraphics[i]!;
+      const time = state.crumbleTimes[i] ?? null;
+      if (time === null) {
+        g.setPosition(b.x0, art.sy(b.top)).setAlpha(1).setVisible(true);
+        this.crumbleDropped[i] = false;
+      } else if (time < CRUMBLE_DELAY) {
+        g.setPosition(b.x0 + Math.sin(time * 70) * 3 * (time / CRUMBLE_DELAY + 0.3), art.sy(b.top));
+      } else {
+        const fall = time - CRUMBLE_DELAY;
+        if (!this.crumbleDropped[i]) {
+          this.crumbleDropped[i] = true;
+          this.puff((b.x0 + b.x1) / 2, art.sy(b.top), 8);
+        }
+        g.setPosition(b.x0, art.sy(b.top) + 0.5 * GRAVITY * fall * fall).setAlpha(Math.max(1 - fall / CRUMBLE_FALL_TIME, 0));
+        g.setVisible(fall < CRUMBLE_FALL_TIME);
+      }
+    });
+    // The spring the dog just bounced on dips for a moment.
+    const spring = state.spring;
+    const dipped = spring && spring.time < SPRING_DIP_TIME ? spring.index : -1;
+    if (dipped !== this.springDipped) {
+      for (const i of [this.springDipped, dipped]) {
+        if (i < 0) continue;
+        const g = this.springGraphics[i]!;
+        g.clear();
+        art.drawSpring(g, state.layout.springs![i]!, i === dipped ? 1 : 0);
+      }
+      if (dipped >= 0) this.puff(state.dog.body.center.x, art.sy(state.layout.springs![dipped]!.top), 6);
+      this.springDipped = dipped;
+    }
+    if (this.altitude) {
+      const body = state.dog.body;
+      const metres = Math.round((body.center.y - body.half.y - GROUND_TOP) / PX_PER_METRE);
+      // Shown once the dog is above the first screen.
+      this.altitude.setVisible(camera.scrollY < 0);
+      this.altitude.setText(`▲ ${metres} m`).setPosition(camera.width - 16, 60);
+    }
+  }
+
   private render(dt: number): void {
     this.blink();
     const { state } = this;
@@ -377,9 +479,14 @@ export class PlayScene extends Phaser.Scene {
     // It rises when the dog climbs high enough to leave the top of the view.
     const bottomY = WORLD_HEIGHT - camera.height;
     const dogTop = art.sy(state.dog.body.center.y + state.dog.body.half.y);
-    const targetY = Math.max(0, Math.min(bottomY, dogTop - HEADROOM));
-    this.cameraY = this.cameraY === null ? targetY : this.cameraY + (targetY - this.cameraY) * Math.min(dt * CAMERA_RATE, 1);
-    camera.scrollY = this.cameraY;
+    if (this.options.level.rules?.tall) {
+      this.followHigh(camera, bottomY, dt);
+    } else {
+      const targetY = Math.max(0, Math.min(bottomY, dogTop - HEADROOM));
+      this.cameraY = this.cameraY === null ? targetY : this.cameraY + (targetY - this.cameraY) * Math.min(dt * CAMERA_RATE, 1);
+    }
+    camera.scrollY = this.cameraY!;
+    this.renderClimbing(camera);
 
     for (const b of this.backdrops) {
       const x = (((b.baseX - state.scroll * b.depth) % b.span) + b.span) % b.span;

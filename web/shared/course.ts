@@ -157,6 +157,10 @@ export interface CourseLayout {
   upperRoutes?: UpperRoute[];
   /** Power-ups to pick up by running into them, on courses whose rules have them. Calendar doors have none. */
   powerUps?: PowerUpSpot[];
+  /** Springy boughs that fling the dog up when it lands on them (Winter Summit). Calendar doors have none. */
+  springs?: Branch[];
+  /** Frost-cracked branches that drop a moment after the dog lands on them (Winter Summit). Calendar doors have none. */
+  crumbles?: Branch[];
 }
 
 export interface UpperRoute {
@@ -302,6 +306,8 @@ export function solidsOf(layout: CourseLayout): Solid[] {
     for (const ramp of aframeRamps(a)) solids.push({ kind: 'ramp', ramp });
   }
   for (const branch of layout.branches) solids.push({ kind: 'ledge', ledge: branch });
+  // Springs hold like branches; the bounce is a rule of its own. Crumbling branches are not fixed: see the game.
+  for (const spring of layout.springs ?? []) solids.push({ kind: 'ledge', ledge: spring });
   for (const tunnel of layout.tunnels) {
     solids.push({ kind: 'box', box: tunnelRoof(tunnel) });
     if (tunnel.base) solids.push({ kind: 'box', box: tunnelFloor(tunnel) });

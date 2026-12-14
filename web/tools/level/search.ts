@@ -146,7 +146,8 @@ function prune(walkers: Walker[], perBand: number): Walker[] {
   }
   const bands = new Map<number, Walker[]>();
   for (const w of byKey.values()) {
-    const band = Math.round(w.state.dog.body.center.y / 40) * 2 + (w.high > 0 ? 1 : 0);
+    // Runs with a jump left are kept apart from those without, so a climb that needs one is not crowded out.
+    const band = (Math.round(w.state.dog.body.center.y / 40) * 2 + (w.high > 0 ? 1 : 0)) * 2 + (canTap(w.state) ? 1 : 0);
     let list = bands.get(band);
     if (!list) bands.set(band, (list = []));
     list.push(w);

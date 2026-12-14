@@ -364,6 +364,7 @@ export async function startEditor(root: HTMLElement): Promise<void> {
       texts: ENGLISH,
       practice: {
         startX: Math.max(built.layout.startX, Math.round(startX)),
+        ...(arcFrom ? { startY: arcFrom.y } : {}),
         invincible: play.invincible,
         timeScale: play.slow ? 0.5 : 1,
         onFrame: (state) => {
@@ -392,6 +393,7 @@ export async function startEditor(root: HTMLElement): Promise<void> {
         layout: built.layout,
         pieces: built.pieces,
         mood: def.mood,
+        tall: Boolean(def.rules?.tall),
         treat: def.treat,
         selected,
         locked: def.pieces.map((p) => Boolean(p.locked)),
@@ -657,6 +659,11 @@ export async function startEditor(root: HTMLElement): Promise<void> {
     tricks.checked = Boolean(def.rules?.tricks);
     tricks.addEventListener('change', () => change((d) => (d.rules = { ...d.rules, tricks: tricks.checked })));
     props.append(field('Flips score', tricks));
+    const tall = el('input');
+    tall.type = 'checkbox';
+    tall.checked = Boolean(def.rules?.tall);
+    tall.addEventListener('change', () => change((d) => (d.rules = { ...d.rules, tall: tall.checked })));
+    props.append(field('Tall (wintry, high camera)', tall));
     number('Course seed', def.seed, -1_000_000_000, 1_000_000_000, (d, v) => (d.seed = v));
     props.append(
       field(

@@ -7,6 +7,7 @@
 import type Phaser from 'phaser';
 import {
   GROUND_BOTTOM,
+  WORLD_WIDTH,
   GROUND_TOP,
   EAVE_BOTTOM,
   EAVE_HALF_WIDTH,
@@ -156,7 +157,7 @@ export function drawSnowman(g: G, x: number, width: number, height: number, base
 }
 
 /** A snowy spruce branch in the air, with a few baubles hanging under it. */
-export function drawBranch(g: G, b: Branch): void {
+export function drawBranch(g: G, b: Branch, plain = false): void {
   rect(g, TRUNK, b.x0 - 6, b.top - 14, b.x1, b.top - 6);
   g.fillStyle(PINE_GREEN, 1);
   for (let x = b.x0 + 6; x < b.x1; x += 22) {
@@ -168,6 +169,12 @@ export function drawBranch(g: G, b: Branch): void {
   }
   g.fillStyle(SNOW_WHITE, 1);
   g.fillRoundedRect(b.x0 - 8, sy(b.top + 3), b.x1 - b.x0 + 14, 9, 4.5);
+  // On a wintry (not Christmassy) course the branches carry snow, not baubles.
+  if (plain) {
+    g.fillStyle(SNOW_WHITE, 0.9);
+    for (let x = b.x0 + 20; x < b.x1 - 10; x += 47) g.fillEllipse(x, sy(b.top - 20), 14, 7);
+    return;
+  }
   const colors = [CANDY_RED, GOLD, CANDY_RED];
   const step = (b.x1 - b.x0) / (colors.length + 1);
   colors.forEach((color, i) => {
@@ -175,6 +182,112 @@ export function drawBranch(g: G, b: Branch): void {
     rect(g, 0x8a8a8a, x - 0.75, b.top - 27, x + 0.75, b.top - 18);
     circle(g, color, x, b.top - 31, 6);
   });
+}
+
+const FROST = 0xe4f1ff;
+const PALE_WOOD = 0xb7a58c;
+const COLD_WATER = 0x1d3f63;
+const FLOE = 0xe9f4fb;
+
+/**
+ * A spring branch (Winter Summit): a springy spruce bough, bowed under a
+ * thick cushion of snow, on a curled root that shows it gives. `dip` (0 to 1)
+ * bends it down, for the moment the dog lands. Wintry, not Christmassy.
+ */
+export function drawSpring(g: G, b: Branch, dip = 0): void {
+  const sag = 10 * dip;
+  const mid = (b.x0 + b.x1) / 2;
+  // The curled root under it: two loops, the sign of a spring.
+  g.lineStyle(4, TRUNK, 1);
+  for (const dx of [-30, 30]) g.strokeEllipse(mid + dx, sy(b.top - 26 + sag / 2), 22, 18 - sag * 0.6);
+  rect(g, TRUNK, b.x0 - 4, b.top - 13 + sag, b.x1 + 4, b.top - 6 + sag);
+  g.fillStyle(PINE_GREEN, 1);
+  for (let x = b.x0 + 8; x < b.x1; x += 20) g.fillEllipse(x, sy(b.top - 10 + sag), 30, 16);
+  // The snow cushion, thicker in the middle.
+  g.fillStyle(SNOW_WHITE, 1);
+  g.fillRoundedRect(b.x0 - 8, sy(b.top + 10 - sag), b.x1 - b.x0 + 16, 14, 7);
+  g.fillEllipse(mid, sy(b.top + 10 - sag), (b.x1 - b.x0) * 0.6, 14);
+  g.fillStyle(SNOW_SHADE, 1);
+  g.fillRoundedRect(b.x0 - 4, sy(b.top - 1 - sag), b.x1 - b.x0 + 8, 4, 2);
+}
+
+/**
+ * A crumbling branch (Winter Summit): a pale, frost-cracked branch with a
+ * thin crust of snow. Drawn around its own origin at (b.x0, b.top) so the
+ * play scene can shake and drop it by moving the graphics.
+ */
+export function drawCrumble(g: G, b: Branch): void {
+  const len = b.x1 - b.x0;
+  // Local coordinates: x from the branch's start, y down from its top.
+  g.fillStyle(PALE_WOOD, 1);
+  g.fillRect(-6, 4, len + 8, 11);
+  // Cracks.
+  g.lineStyle(2, 0x6f604e, 1);
+  for (let x = 30; x < len - 10; x += 55) {
+    g.lineBetween(x, 4, x + 8, 10);
+    g.lineBetween(x + 8, 10, x + 3, 15);
+  }
+  // Frost on top, icicles hanging under it.
+  g.fillStyle(FROST, 1);
+  g.fillRoundedRect(-8, -4, len + 12, 8, 4);
+  g.fillStyle(SNOW_WHITE, 0.85);
+  for (let x = 14; x < len; x += 38) g.fillTriangle(x - 4, 15, x + 4, 15, x, 26);
+}
+
+/**
+ * A lake (Winter Summit): dark, cold open water too wide to jump, with ice
+ * floes and a frozen rim on each shore.
+ */
+export function drawLake(g: G, x0: number, x1: number): void {
+  rect(g, COLD_WATER, x0, GROUND_BOTTOM - 200, x1, GROUND_TOP - 60);
+  // Ripples.
+  g.lineStyle(2, 0x2f5f8a, 0.8);
+  for (let x = x0 + 40, i = 0; x < x1 - 60; x += 130, i++) g.lineBetween(x, sy(GROUND_TOP - 75 - (i % 3) * 18), x + 50, sy(GROUND_TOP - 75 - (i % 3) * 18));
+  // Ice floes riding on the water, spaced by a fixed pattern so the drawing is the same every time.
+  g.fillStyle(FLOE, 1);
+  for (let x = x0 + 120, i = 0; x < x1 - 160; x += 260 + (i % 4) * 70, i++) {
+    const w = 70 + ((i * 37) % 60);
+    g.fillEllipse(x, sy(GROUND_TOP - 62), w, 12);
+  }
+  // The frozen rim on both shores.
+  g.fillStyle(ICE, 1);
+  g.fillTriangle(x0, sy(GROUND_TOP - 40), x0 + 70, sy(GROUND_TOP - 62), x0, sy(GROUND_TOP - 70));
+  g.fillTriangle(x1, sy(GROUND_TOP - 40), x1 - 70, sy(GROUND_TOP - 62), x1, sy(GROUND_TOP - 70));
+}
+
+/**
+ * The sky high above the hills, for a tall course: stars that thicken with
+ * height and bands of northern lights, drawn above the first screen (screen
+ * y below 0), for a layer that moves slower than the course.
+ */
+export function drawHighSky(g: G): void {
+  let seed = 7;
+  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 260; i++) {
+    const y = -1600 * Math.sqrt(random());
+    g.fillStyle(0xffffff, 0.4 + random() * 0.6);
+    g.fillCircle(random() * WORLD_WIDTH, y, random() < 0.1 ? 2.2 : 1.2);
+  }
+  AURORA_COLORS.forEach((color, i) => {
+    g.fillStyle(color, 0.16);
+    const base = -500 - i * 260;
+    for (let x = -40; x < WORLD_WIDTH + 40; x += 40) g.fillEllipse(x, base + Math.sin(x / 170 + i) * 60, 90, 140);
+  });
+}
+
+/** A snowy rock and a bare birch, to show an island in a lake. */
+export function drawIslandRock(g: G, x: number): void {
+  g.fillStyle(0x8c96a3, 1);
+  g.fillEllipse(x, sy(GROUND_TOP + 18), 110, 50);
+  g.fillStyle(SNOW_WHITE, 1);
+  g.fillEllipse(x - 6, sy(GROUND_TOP + 34), 90, 22);
+  // A bare birch: white trunk, dark marks, thin twigs.
+  rect(g, 0xf3f3ee, x + 60, GROUND_TOP, x + 68, GROUND_TOP + 150);
+  g.fillStyle(0x333333, 1);
+  for (const h of [30, 70, 110]) g.fillRect(x + 60, sy(GROUND_TOP + h), 5, 3);
+  g.lineStyle(2, 0x6b5a4a, 1);
+  g.lineBetween(x + 64, sy(GROUND_TOP + 120), x + 40, sy(GROUND_TOP + 160));
+  g.lineBetween(x + 64, sy(GROUND_TOP + 135), x + 90, sy(GROUND_TOP + 170));
 }
 
 /**

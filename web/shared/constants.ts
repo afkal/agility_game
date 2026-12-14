@@ -171,3 +171,19 @@ export const REINDEER_START_AHEAD = 960;
 
 /** In a gust of headwind the dog moves forward only this share as fast in the air. */
 export const GUST_SHARE = 0.7;
+
+/**
+ * Spring branches (Winter Summit): landing on one flings the dog up by
+ * itself, about 1.4 times as high as a jump; a tap just before landing or
+ * right after the bounce makes a big boost, about 520 px.
+ */
+export const SPRING_BOUNCE_VELOCITY = 950;
+export const SPRING_BOOST_VELOCITY = 1370;
+/** How long after a plain bounce a tap still turns it into a boost. */
+export const SPRING_TAP_WINDOW = 0.12;
+/** Crumbling branches hold this long after the dog lands on one, shaking, then drop. */
+export const CRUMBLE_DELAY = 0.4;
+/** How long a dropped crumbling branch takes to fall out of sight, for drawing. */
+export const CRUMBLE_FALL_TIME = 0.6;
+/** A gap at least this wide is a lake (Winter Summit): no jump crosses it, and it is drawn as open water. */
+export const LAKE_MIN_WIDTH = 700;

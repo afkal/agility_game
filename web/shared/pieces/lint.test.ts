@@ -31,4 +31,15 @@ describe('course lint', () => {
     const crowded = course([lead, { id: 'h', pattern: 'freeform', params: { length: 1000 }, overrides: { add: [{ list: 'hurdles', item: { x: 300 } }, { list: 'rings', item: { x: 340 } }] } }]);
     expect(lint(crowded).some((w) => w.includes('stand on each other'))).toBe(true);
   });
+
+  it('passes a lake built by the lake pattern, and warns of one with no path or flag', () => {
+    const lake = course([lead, { id: 'lake', pattern: 'lake', params: { islands: [1500] } }, { id: 'after', pattern: 'flat', params: { length: 1500 } }]);
+    expect(lint(lake).filter((w) => w.includes('lake') || w.includes('flag at'))).toEqual([]);
+    // The same water with everything over it taken away.
+    const { layout } = buildCourseWithPieces(lake);
+    const bare = course([lead, { id: 'lake', pattern: 'lake', params: { islands: [1500] }, overrides: { remove: layout.branches.map((_, i) => `lake/branches#${i}`), add: [] } }]);
+    const bareWarnings = lint(bare);
+    expect(bareWarnings.some((w) => w.includes('the path over the lake gives out'))).toBe(true);
+    expect(bareWarnings.some((w) => w.includes('no climb starts within reach'))).toBe(true);
+  });
 });

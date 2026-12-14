@@ -25,7 +25,7 @@ import { doorSpeed } from './levels/speed.ts';
 import { type Params, type ParamSpec, type PatternName, type StepDef, PATTERNS, isPatternName, withDefaults } from './pieces/patterns.ts';
 
 /** Layout lists whose items a piece may move, remove or add by hand. */
-export const EDITABLE_LISTS = ['cookies', 'powerUps', 'branches', 'hurdles', 'snowmen', 'rings', 'snowPiles', 'tables'] as const;
+export const EDITABLE_LISTS = ['cookies', 'powerUps', 'branches', 'hurdles', 'snowmen', 'rings', 'snowPiles', 'tables', 'springs', 'crumbles'] as const;
 export type EditableList = (typeof EDITABLE_LISTS)[number];
 
 /** Position fields shifted sideways and up when an item is moved. */

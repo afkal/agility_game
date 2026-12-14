@@ -37,6 +37,8 @@ export interface CourseRules {
   tricks?: boolean;
   /** Power-ups to pick up, such as turbo. */
   powerUps?: boolean;
+  /** A tall course: the camera follows the dog up with no ceiling (Winter Summit). */
+  tall?: boolean;
 }
 
 export type Treat = 'gingerbread' | 'biscuit';

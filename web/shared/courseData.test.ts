@@ -153,6 +153,7 @@ describe('the pattern library', () => {
     freeform: { length: 600 },
     routeSplit: { lower: [{ pattern: 'flat', params: { length: 1600 } }] },
     flat: { length: 600 },
+    lake: { islands: [1500] },
     branches: { shape: 'ladder' },
     auroraArc: { from: 'branch' },
     dogWalk: { gifts: ['gift'] },

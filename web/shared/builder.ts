@@ -93,6 +93,21 @@ const SEESAW_COOKIE_HEIGHT = 320;
 
 /** Sky cookies float above the top of a single jump, so they need the second jump. */
 const SKY_COOKIE_LIFT = DOUBLE - 10;
+/** Lakes (Winter Summit): the shore before the water, with its flag, and the far shore after it. */
+const SHORE = 700;
+const FAR_SHORE = 900;
+/** How far after a lake's flag its climb starts: room for the jump onto it. */
+const CLIMB_FROM_FLAG = 250;
+/** How high a spring step climbs: a plain bounce reaches about 250 px above the spring. */
+const SPRING_STEP = 200;
+/** The middle path's branches and the jumps between them. */
+const PATH_LENGTH = 300;
+const PATH_GAP = 150;
+/** The summit jump: the gap from the last crumbling branch to the reward ledge, and the ledge. */
+const SUMMIT_GAP = 380;
+/** How far below the reward ledge the launching spring is: more than a plain bounce reaches. */
+const SUMMIT_SPRING_DROP = 380;
+const REWARD_LENGTH = 520;
 
 /** A small seeded random source, so a course is the same on every build. */
 function seeded(seed: number): () => number {
@@ -933,6 +948,173 @@ export class Builder {
       cookie(branch.x1 + gap / 2, branch.top + JUMP - 40);
       x = branch.x1 + gap;
     }
+    (this.layout.upperRoutes ??= []).push(route);
+  }
+
+  /**
+   * Solid snow with a spring on it, low enough to jump onto, and treats up
+   * where a plain bounce and a boosted one go. A miss costs nothing.
+   */
+  springPad(length: number): void {
+    const x0 = this.x;
+    this.ground(length);
+    const spring = this.spring(x0 + length / 2 - 80, 160, GROUND_TOP + 50);
+    const mid = (spring.x0 + spring.x1) / 2;
+    for (const [dx, dy] of [[-40, 170], [40, 240], [120, 250]] as const) this.cookie(mid + dx, spring.top + dy);
+    for (const [dx, dy] of [[100, 450], [180, 500], [260, 470]] as const) this.cookie(mid + dx, spring.top + dy);
+  }
+
+  /** A climb (see `climb`) over solid snow to `height`, then solid snow on for the drop. */
+  climbOverSnow(kind: 'branches' | 'springs', height: number, rise: number): void {
+    const x0 = this.x;
+    const end = this.climb(x0 + 150, GROUND_TOP, GROUND_TOP + height, kind, rise);
+    // A last treat out over the drop, for a flip on the way down.
+    this.cookie(end + 160, GROUND_TOP + height + 40);
+    this.ground(end + 700 - x0);
+  }
+
+  /** A springy bough (Winter Summit): landing on it flings the dog up. */
+  spring(x0: number, length: number, top: number): Branch {
+    const spring = { x0, x1: x0 + length, top };
+    (this.layout.springs ??= []).push(spring);
+    return spring;
+  }
+
+  /** A frost-cracked branch (Winter Summit) that drops a moment after the dog lands on it. */
+  crumble(x0: number, length: number, top: number): Branch {
+    const branch = { x0, x1: x0 + length, top };
+    (this.layout.crumbles ??= []).push(branch);
+    return branch;
+  }
+
+  /**
+   * A climb of ledges from just above `fromTop` up to `toTop`, starting at
+   * `x` and going forward. `branches` is a staircase of branches `rise`
+   * apart; `springs` puts a spring before each branch, so the dog bounces
+   * up a bigger step. Returns where the last ledge ends. Treats sit on the
+   * steps. Nothing here moves the builder along: the ground under the climb
+   * is laid apart.
+   */
+  climb(x: number, fromTop: number, toTop: number, kind: 'branches' | 'springs', rise: number, route?: { branches: Branch[]; cookies: Vec2[] }): number {
+    const treat = (cx: number, cy: number) => {
+      const c = { x: cx, y: cy };
+      this.layout.cookies.push(c);
+      route?.cookies.push(c);
+    };
+    let top = fromTop;
+    while (top < toTop - 1) {
+      if (kind === 'springs') {
+        // A spring a little up, then a branch high above it: the bounce carries the dog there.
+        const spring = this.spring(x, 220, top + 40);
+        top = Math.min(toTop, spring.top + SPRING_STEP);
+        const branch = this.ledgeAt(spring.x0 + 230, 280, top, route);
+        treat(branch.x0 + 140, branch.top + WALK);
+        x = branch.x1 + 130;
+      } else {
+        top = Math.min(toTop, top + rise);
+        const branch = this.ledgeAt(x, 220, top, route);
+        treat(branch.x0 + 110, branch.top + WALK);
+        x = branch.x1 + 120;
+      }
+    }
+    return x - (kind === 'springs' ? 130 : 120);
+  }
+
+  private ledgeAt(x0: number, length: number, top: number, route?: { branches: Branch[] }): Branch {
+    const branch = { x0, x1: x0 + length, top };
+    this.layout.branches.push(branch);
+    route?.branches.push(branch);
+    return branch;
+  }
+
+  /**
+   * A lake (Winter Summit): open water too wide to jump, with islands, and
+   * a middle path of branches above it that every run must climb up to.
+   *
+   * - A shore with a flag, then the lake, broken by islands (centres given
+   *   from the lake's start), each with a flag and its own climb back up.
+   * - From the shore, a climb (`climb`, `rise`) up to the middle path at
+   *   `height` above the snow; the path runs in branches over the water,
+   *   with a jump between each, and ends over the far shore.
+   * - With `summit`, an optional upper route climbs on from the path's
+   *   start (springs, then crumbling branches) to `summitHeight`, ending in
+   *   one hard jump onto a reward ledge heaped with treats. Missing the
+   *   jump drops the dog onto the middle path, which runs under it all.
+   */
+  lake(options: { width: number; islands: number[]; islandLength: number; height: number; climb: 'branches' | 'springs'; rise: number; summit: boolean; summitHeight: number }): void {
+    const { width, islands, islandLength, height, climb, rise, summit, summitHeight } = options;
+    const shore = this.x;
+    // The flag first, then room to run and jump onto the climb, also after coming back to the flag.
+    this.checkpoint();
+    this.ground(SHORE - 300);
+    const lakeX0 = this.x;
+    // Water and islands.
+    const islandSpans: [number, number][] = [];
+    let at = 0;
+    for (const centre of [...islands].sort((a, b) => a - b)) {
+      const from = Math.max(at, centre - islandLength / 2);
+      this.x = lakeX0 + from;
+      islandSpans.push([this.x, this.x + islandLength]);
+      this.ground(150);
+      this.checkpoint();
+      this.ground(Math.max(islandLength - 450, 0));
+      at = this.x - lakeX0;
+    }
+    this.x = Math.max(this.x, lakeX0 + width);
+    const lakeX1 = this.x;
+    this.ground(FAR_SHORE);
+    const pathTop = GROUND_TOP + height;
+
+    // The climb from the shore and the middle path.
+    let x = this.climb(shore + CLIMB_FROM_FLAG + 150, GROUND_TOP, pathTop, climb, rise) + 130;
+    const path: Branch[] = [];
+    while (x < lakeX1 + 60) {
+      const branch = this.ledgeAt(x, PATH_LENGTH, pathTop);
+      path.push(branch);
+      // Under a summit the path keeps fewer treats: the climb is where they are.
+      for (const dx of summit && path.length > 1 ? [150] : [70, 150, 230]) this.cookie(branch.x0 + dx, branch.top + WALK);
+      this.cookie(branch.x1 + PATH_GAP / 2, branch.top + JUMP - 40);
+      x = branch.x1 + PATH_GAP;
+    }
+    // Each island has its own way back up to the path.
+    for (const [i0] of islandSpans) this.climb(i0 + 300 + CLIMB_FROM_FLAG, GROUND_TOP, pathTop, climb, rise);
+    // An island's climb ends on the path itself: where its last ledge runs into a path branch, they become one.
+    const level = this.layout.branches.filter((b) => b.top === pathTop && b.x1 > lakeX0 && b.x0 < lakeX1 + FAR_SHORE).sort((a, b) => a.x0 - b.x0);
+    for (let i = 1; i < level.length; i++) {
+      const prev = level[i - 1]!;
+      const cur = level[i]!;
+      if (cur.x0 > prev.x1) continue;
+      prev.x1 = Math.max(prev.x1, cur.x1);
+      this.layout.branches.splice(this.layout.branches.indexOf(cur), 1);
+      const at = path.indexOf(cur);
+      if (at >= 0) path.splice(at, 1);
+      level.splice(i--, 1);
+    }
+
+    if (!summit || path.length < 4) return;
+    // The summit: springs up from the path, crumbling branches along the top, then the jump.
+    const route = { x0: path[0]!.x0, x1: lakeX1, branches: [] as Branch[], cookies: [] as Vec2[] };
+    let sx = this.climb(path[1]!.x0, pathTop, GROUND_TOP + summitHeight - 150, 'springs', rise, route) + 140;
+    const summitTop = GROUND_TOP + summitHeight;
+    for (let i = 0; i < 3; i++) {
+      const branch = this.crumble(sx, 200, summitTop - 150 + i * 50);
+      const c = { x: branch.x0 + 100, y: branch.top + WALK };
+      this.layout.cookies.push(c);
+      route.cookies.push(c);
+      sx = branch.x1 + 150;
+    }
+    // The summit jump: a spring below the reward ledge and well short of it. Only a boosted bounce
+    // with a second jump after it carries the dog up there.
+    const launch = this.spring(sx - 100, 160, summitTop - SUMMIT_SPRING_DROP);
+    const reward = this.ledgeAt(launch.x1 + SUMMIT_GAP, REWARD_LENGTH, summitTop, route);
+    for (let row = 0; row < 3; row++) {
+      for (let dx = 40; dx < REWARD_LENGTH - 20; dx += 50) {
+        const c = { x: reward.x0 + dx, y: reward.top + WALK + row * 70 };
+        this.layout.cookies.push(c);
+        route.cookies.push(c);
+      }
+    }
+    route.x1 = Math.max(route.x1, reward.x1);
     (this.layout.upperRoutes ??= []).push(route);
   }
 

@@ -5,6 +5,11 @@ import { type Effect, extraReach, shielded, speedFactor, startEffect, tickEffect
 import { type Tricks, newTricks, updateTricks } from './tricks.ts';
 import {
   FALL_LIMIT,
+  CRUMBLE_DELAY,
+  GRAVITY,
+  SPRING_BOOST_VELOCITY,
+  SPRING_BOUNCE_VELOCITY,
+  SPRING_TAP_WINDOW,
   GROUND_TOP,
   JUMP_BUFFER_TIME,
   MAX_FRAME_DELTA,
@@ -70,7 +75,7 @@ export interface Cookie {
 }
 
 /** Something that happened during an update, for sounds and visual cues. */
-export type GameEvent = 'cookie' | 'checkpoint' | 'heartLost' | 'gameOver' | 'finish' | 'knockedOff' | 'flip' | 'powerUp';
+export type GameEvent = 'cookie' | 'checkpoint' | 'heartLost' | 'gameOver' | 'finish' | 'knockedOff' | 'flip' | 'powerUp' | 'spring';
 
 export interface GameState {
   layout: CourseLayout;
@@ -117,6 +122,10 @@ export interface GameState {
   tricks: Tricks | null;
   /** Events from the latest update. */
   events: GameEvent[];
+  /** Seconds since the dog first stood on each crumbling branch, or null while it waits. */
+  crumbleTimes: (number | null)[];
+  /** The latest spring bounce: which spring, seconds since, and whether it was a boost. */
+  spring: { index: number; time: number; boosted: boolean } | null;
 }
 
 export interface GameInput {
@@ -129,7 +138,11 @@ export function newGame(layout: CourseLayout, speed: number, tricks = false): Ga
   const startSurface = surfaceAt(layout, layout.startX) ?? GROUND_TOP;
   return {
     layout,
-    solids: [...fixedSolidsOf(layout), ...layout.seesaws.map((x): Solid => ({ kind: 'ramp', ramp: seesawRamp(x, 0) }))],
+    solids: [
+      ...fixedSolidsOf(layout),
+      ...layout.seesaws.map((x): Solid => ({ kind: 'ramp', ramp: seesawRamp(x, 0) })),
+      ...(layout.crumbles ?? []).map((ledge): Solid => ({ kind: 'ledge', ledge })),
+    ],
     fixedSolids: fixedSolidsOf(layout),
     seesawTimes: layout.seesaws.map(() => null),
     elfTimes: layout.elfThrows.map(() => null),
@@ -151,6 +164,8 @@ export function newGame(layout: CourseLayout, speed: number, tricks = false): Ga
     effects: [],
     tricks: tricks ? newTricks() : null,
     events: [],
+    crumbleTimes: (layout.crumbles ?? []).map(() => null),
+    spring: null,
   };
 }
 
@@ -193,10 +208,14 @@ export function update(state: GameState, input: GameInput, rawDt: number): void 
   dropIcicles(state, dt);
   throwSnowballs(state, dt);
   runReindeer(state, dt);
+  crumbleBranches(state, dt);
   const previousX = state.dog.body.center.x;
   if (input.jump) state.dog.jumpBuffer = JUMP_BUFFER_TIME;
   state.dog.canTripleJump = tripleJumps(state.effects);
+  boostAfterBounce(state, dt);
+  const wasGrounded = state.dog.body.grounded;
   moveDog(state.dog, state.scroll, speed, state.solids, dt, state.layout);
+  bounceOnSprings(state, wasGrounded);
   if (state.tricks && updateTricks(state.tricks, state.dog, state.layout, dt)) state.events.push('flip');
   spawnDueSnowballs(state);
   moveSnowballs(state, dt);
@@ -348,6 +367,9 @@ export function placeDogAt(state: GameState, x: number): void {
   // Power-ups end, and those ahead wait to be picked up again.
   state.effects = [];
   for (const p of state.powerUps) if (p.x > x) p.taken = false;
+  // Crumbling branches ahead are whole again.
+  state.crumbleTimes = state.crumbleTimes.map((t, i) => (state.layout.crumbles![i]!.x1 > x ? null : t));
+  state.spring = null;
 }
 
 /** Lose a heart if any hazard hurt the dog. Returns true when that was the last heart. */
@@ -510,6 +532,65 @@ function tipSeesaws(state: GameState, dt: number): void {
     ...state.fixedSolids,
     ...state.layout.seesaws.map((x0, i): Solid => ({ kind: 'ramp', ramp: seesawRamp(x0, seesawTip(state, i)) })),
   ];
+}
+
+/** Whether the dog stands on this branch right now. */
+function standsOn(state: GameState, b: { x0: number; x1: number; top: number }): boolean {
+  const body = state.dog.body;
+  return body.grounded && Math.abs(body.center.y - body.half.y - b.top) < 1 && body.center.x + body.half.x > b.x0 && body.center.x - body.half.x < b.x1;
+}
+
+/**
+ * Start the clock on each crumbling branch the dog stands on; once it has
+ * held for CRUMBLE_DELAY it drops out of the solids. Courses without
+ * crumbling branches are left alone.
+ */
+function crumbleBranches(state: GameState, dt: number): void {
+  const crumbles = state.layout.crumbles;
+  if (!crumbles || crumbles.length === 0) return;
+  state.crumbleTimes = crumbles.map((b, i) => {
+    const time = state.crumbleTimes[i] ?? null;
+    if (time !== null) return time + dt;
+    return standsOn(state, b) ? 0 : null;
+  });
+  state.solids = [
+    ...state.fixedSolids,
+    ...state.layout.seesaws.map((x0, i): Solid => ({ kind: 'ramp', ramp: seesawRamp(x0, seesawTip(state, i)) })),
+    ...crumbles.filter((_, i) => (state.crumbleTimes[i] ?? 0) < CRUMBLE_DELAY).map((ledge): Solid => ({ kind: 'ledge', ledge })),
+  ];
+}
+
+/** A tap right after a plain spring bounce turns it into a boost. */
+function boostAfterBounce(state: GameState, dt: number): void {
+  const spring = state.spring;
+  if (!spring) return;
+  spring.time += dt;
+  const dog = state.dog;
+  if (dog.jumpBuffer > 0 && !spring.boosted && spring.time <= SPRING_TAP_WINDOW) {
+    dog.body.velocity.y = Math.max(dog.body.velocity.y, SPRING_BOOST_VELOCITY - GRAVITY * spring.time);
+    spring.boosted = true;
+    dog.jumpBuffer = 0;
+  }
+}
+
+/**
+ * Landing on a spring flings the dog straight back up: a boost if the
+ * player tapped just before landing, else a plain bounce. The dog keeps its
+ * air jumps, as after any landing.
+ */
+function bounceOnSprings(state: GameState, wasGrounded: boolean): void {
+  const springs = state.layout.springs;
+  if (!springs || springs.length === 0 || wasGrounded || !state.dog.body.grounded) return;
+  const index = springs.findIndex((b) => standsOn(state, b));
+  if (index < 0) return;
+  const dog = state.dog;
+  const boosted = dog.jumpBuffer > 0;
+  dog.body.velocity.y = boosted ? SPRING_BOOST_VELOCITY : SPRING_BOUNCE_VELOCITY;
+  dog.body.grounded = false;
+  dog.jumpBuffer = 0;
+  dog.coyote = 0;
+  state.spring = { index, time: 0, boosted };
+  state.events.push('spring');
 }
 
 /** How far seesaw `i` has tipped, from 0 (resting on its near end) to 1 (on its far end). */

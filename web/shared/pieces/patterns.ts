@@ -36,7 +36,7 @@ export interface StepDef {
 }
 
 /** Mechanics a pattern can introduce to the player or need them to know. */
-export type Mechanic = 'jump' | 'doubleJump' | 'crawl' | 'seesaw' | 'ice' | 'upperRoute' | 'flip' | EffectKind;
+export type Mechanic = 'jump' | 'doubleJump' | 'crawl' | 'seesaw' | 'ice' | 'upperRoute' | 'flip' | 'spring' | 'crumble' | 'lake' | EffectKind;
 
 export interface Pattern {
   /** One line for the editor's palette. */
@@ -111,6 +111,56 @@ export const PATTERNS = {
     requires: [],
     upperRoute: false,
     place: (b, p) => b.flat(n(p, 'length'), p.cookies as boolean),
+  },
+  springPad: {
+    summary: 'A spring over solid snow, with treats up where its bounce goes (teaches the spring)',
+    params: { length: { kind: 'number', min: 600, max: 2000, default: 900 } },
+    difficulty: 1,
+    introduces: ['spring'],
+    requires: ['jump'],
+    upperRoute: false,
+    place: (b, p) => b.springPad(n(p, 'length')),
+  },
+  climb: {
+    summary: 'A staircase of branches or springs over solid snow, with a flip-friendly drop after it',
+    params: {
+      kind: { kind: 'enum', values: ['branches', 'springs'], default: 'branches' },
+      height: { kind: 'number', min: 200, max: 1200, default: 600 },
+      rise: { kind: 'number', min: 80, max: 200, default: 130 },
+    },
+    difficulty: 2,
+    introduces: [],
+    requires: ['jump'],
+    upperRoute: false,
+    place: (b, p) => b.climbOverSnow(s(p, 'kind'), n(p, 'height'), n(p, 'rise')),
+  },
+  lake: {
+    summary: 'A lake too wide to jump, with islands; a middle path of branches above it must be climbed to, and an optional summit',
+    params: {
+      width: { kind: 'number', min: 1500, max: 9000, default: 3000 },
+      islands: { kind: 'numbers', min: 0, max: 9000 },
+      islandLength: { kind: 'number', min: 600, max: 1500, default: 800 },
+      height: { kind: 'number', min: 300, max: 1000, default: 600 },
+      climb: { kind: 'enum', values: ['branches', 'springs'], default: 'branches' },
+      rise: { kind: 'number', min: 80, max: 200, default: 130 },
+      summit: { kind: 'boolean', default: false },
+      summitHeight: { kind: 'number', min: 900, max: 2200, default: 1500 },
+    },
+    difficulty: 3,
+    introduces: ['lake'],
+    requires: ['jump'],
+    upperRoute: true,
+    place: (b, p) =>
+      b.lake({
+        width: n(p, 'width'),
+        islands: (p.islands as number[] | undefined) ?? [],
+        islandLength: n(p, 'islandLength'),
+        height: n(p, 'height'),
+        climb: s(p, 'climb'),
+        rise: n(p, 'rise'),
+        summit: p.summit as boolean,
+        summitHeight: n(p, 'summitHeight'),
+      }),
   },
   checkpoint: {
     summary: 'A flag to come back to after losing a heart',

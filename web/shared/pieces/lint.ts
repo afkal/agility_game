@@ -9,8 +9,11 @@
  * - Flags are not too far apart, and each stands on clear snow.
  * - Obstacles do not stand on top of each other.
  * - An upper route pays more than the ground below it.
+ * - Lakes (Winter Summit): a flag on the shore and on every island, a climb
+ *   that starts within reach of the flag, and a middle path that runs all the
+ *   way across, under any summit too.
  */
-import { GROUND_TOP, SNOWMAN_WIDTH } from '../constants.ts';
+import { GROUND_TOP, LAKE_MIN_WIDTH, SNOWMAN_WIDTH } from '../constants.ts';
 import { type CourseLayout, gapsOf } from '../course.ts';
 import type { CourseDef, PieceSpan } from '../courseData.ts';
 import { type Mechanic, PATTERNS, type Params, type PatternName, type StepDef } from './patterns.ts';
@@ -31,6 +34,13 @@ const MAX_HARD_RUN = 2;
 const MAX_FLAG_GAP = 12_000;
 /** Obstacles on the ground closer than this stand on each other. */
 const CROWDED = 90;
+/** A lake's flag stands at most this far before the water. */
+const SHORE_FLAG = 900;
+/** The climb starts at most this far after the flag, and its first ledge this high. */
+const CLIMB_REACH = 700;
+const FIRST_LEDGE = 200;
+/** Over a lake, the middle path's ledges are no further apart than this. */
+const PATH_GAP = 260;
 
 /** Every pattern a piece uses, its own and those of its steps, with their parameters. */
 function patternsOf(pattern: PatternName, params: Params | undefined): { pattern: PatternName; params: Params }[] {
@@ -102,6 +112,30 @@ export function lintCourse(def: CourseDef, layout: CourseLayout, pieces: PieceSp
         warnings.push({ piece: pieceAt(pieces, branches[i]!.x0), message: `two branches overlap at x=${Math.round(branches[j]!.x0)}` });
       }
     }
+  }
+
+  // Lakes: flags on the shore and islands, a climb within reach, a middle path all the way.
+  const lakes = gaps.filter(([a, b]) => b - a >= LAKE_MIN_WIDTH);
+  const routeLedges = new Set((layout.upperRoutes ?? []).flatMap((r) => r.branches));
+  const ledges = [...layout.branches.filter((b) => !routeLedges.has(b)), ...(layout.springs ?? []), ...(layout.crumbles ?? [])];
+  for (const [a, b] of lakes) {
+    const piece = pieceAt(pieces, a);
+    // The shores before the water: the run before it, and any island inside the lake's stretch is its own lake pair.
+    const shore = layout.ground.find(([, x1]) => x1 === a);
+    const flag = layout.checkpoints.filter((x) => shore && x >= Math.max(shore[0], a - SHORE_FLAG) && x <= a).at(-1);
+    if (flag === undefined) {
+      warnings.push({ piece, message: `no flag on the shore before the lake at x=${Math.round(a)}` });
+    } else if (!ledges.some((l) => l.x0 >= flag && l.x0 <= flag + CLIMB_REACH && l.top - GROUND_TOP <= FIRST_LEDGE)) {
+      warnings.push({ piece, message: `no climb starts within reach of the flag at x=${Math.round(flag)}` });
+    }
+    // The middle path: nothing to stand on for too long over the water.
+    const over = ledges.filter((l) => l.x1 > a && l.x0 < b).sort((p, q) => p.x0 - q.x0);
+    let reached = a;
+    for (const l of over) {
+      if (l.x0 - reached > PATH_GAP) break;
+      reached = Math.max(reached, l.x1);
+    }
+    if (b - reached > PATH_GAP) warnings.push({ piece, message: `the path over the lake gives out at x=${Math.round(reached)}, ${Math.round(b - reached)} px before the far shore` });
   }
 
   // Upper routes pay more than the ground below them.
