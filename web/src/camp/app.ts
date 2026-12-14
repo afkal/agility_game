@@ -15,7 +15,7 @@ import {
   collarItemId,
 } from '../../shared/camp.ts';
 import type { Outfit } from '../../shared/wardrobe.ts';
-import { CAMP_COURSES, type Level, WINTER } from '../../shared/levels/registry.ts';
+import { CAMP_COURSES, type Level, SUMMIT, WINTER } from '../../shared/levels/registry.ts';
 import { DEFAULT_DOG, type DogId, MAX_NAME_LENGTH, PIN_LENGTH, cleanName, cleanPin } from '../../shared/profiles.ts';
 import { el } from '../dom.ts';
 import { ENGLISH } from '../game/texts.ts';
@@ -39,6 +39,7 @@ type Tab = 'dog' | 'courses';
 /** How each of the new game's courses shows in the course list. */
 const COURSE_LOOKS: Record<number, { icon: string; note: string }> = {
   [WINTER.day]: { icon: '❄️', note: 'Two routes, flips and power-ups' },
+  [SUMMIT.day]: { icon: '🏔️', note: 'Climb over the lakes to the summit' },
 };
 
 export class CampApp {

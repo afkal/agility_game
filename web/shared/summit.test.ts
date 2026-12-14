@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CRUMBLE_DELAY, GROUND_TOP } from './constants.ts';
-import { placeDogAt, update } from './game.ts';
+import { buildCourse, parseCourse } from './courseData.ts';
+import winterSummit from './courses/winter-summit.json' with { type: 'json' };
+import { newGame, placeDogAt, update } from './game.ts';
+import { doorSpeed } from './levels/registry.ts';
+import { scrollWithHomeAt } from './player.ts';
 import { FRAME, flatCourse, runFor, startRun, tap } from './test-support.ts';
 
 const feet = (s: ReturnType<typeof startRun>) => s.dog.body.center.y - s.dog.body.half.y;
@@ -69,5 +73,41 @@ describe('crumbling branches', () => {
     expect(state.crumbleTimes[0]).not.toBeNull();
     placeDogAt(state, 0);
     expect(state.crumbleTimes[0]).toBeNull();
+  });
+});
+
+describe('the Winter Summit jump', () => {
+  const layout = buildCourse(parseCourse(winterSummit));
+  const launch = layout.springs!.at(-1)!;
+  const reward = layout.branches.reduce((a, b) => (b.top > a.top ? b : a));
+
+  /** Drop onto the launch spring at `x`, tap on `taps` frames, and say whether the dog lands on the reward ledge. */
+  function lands(x: number, taps: number[]): boolean {
+    const s = newGame(layout, doorSpeed(20), true);
+    Object.assign(s.dog.body, { grounded: false, velocity: { x: 0, y: -400 } });
+    s.dog.body.center = { x, y: launch.top + s.dog.body.half.y + 30 };
+    s.scroll = scrollWithHomeAt(x);
+    s.grace = 1e9;
+    for (let f = 0; f < 200; f++) {
+      update(s, { jump: taps.includes(f) }, FRAME);
+      const b = s.dog.body;
+      if (b.grounded && Math.abs(b.center.y - b.half.y - reward.top) < 1) return true;
+      if (b.center.y < launch.top - 300) return false;
+    }
+    return false;
+  }
+  const airTaps = Array.from({ length: 110 }, (_, i) => i + 6);
+
+  it('needs the boost and a second jump after it', () => {
+    expect(airTaps.some((a) => lands(launch.x1, [a]))).toBe(false);
+    expect(lands(launch.x1, [4])).toBe(false);
+    expect(airTaps.some((a) => lands(launch.x1, [4, a]))).toBe(true);
+  });
+
+  it('works only from the far end of the spring, with a narrow second tap', () => {
+    expect(airTaps.some((a) => lands(launch.x0 + 20, [4, a]))).toBe(false);
+    const window = airTaps.filter((a) => lands(launch.x1, [4, a])).length;
+    expect(window).toBeGreaterThan(3);
+    expect(window).toBeLessThan(20);
   });
 });

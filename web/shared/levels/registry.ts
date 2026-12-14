@@ -9,6 +9,7 @@ import { door8, door9, door10, door11, door12, door13, door14 } from './week2.ts
 import { door15, door16, door17, door18, door19, door20, door21 } from './week3.ts';
 import { door22, door23, door24 } from './week4.ts';
 import { warmupCourse } from './warmup.ts';
+import winterSummit from '../courses/winter-summit.json' with { type: 'json' };
 import winterWonderland from '../courses/winter-wonderland.json' with { type: 'json' };
 import { levelFromCourse, parseCourse } from '../courseData.ts';
 
@@ -103,11 +104,22 @@ export const WINTER: Level = levelFromCourse(parseCourse(winterWonderland));
 
 /** The level for a door, the warm-up course for day 0, or Winter Wonderland. */
 /** The new game's courses, in the order its course list shows them. */
-export const CAMP_COURSES: readonly Level[] = [WINTER];
+/**
+ * Winter Summit, the second course of the new game: a climbing course in
+ * `shared/courses/winter-summit.json`. Lakes too wide to jump force the dog
+ * up onto a middle path of branches (falling in costs a heart); islands with
+ * flags give fresh starts. Above the last lake an optional summit of springs
+ * and crumbling branches ends in one hard jump onto a ledge heaped with
+ * treats. It is wintry, not Christmassy, and has a camera that climbs.
+ */
+export const SUMMIT: Level = levelFromCourse(parseCourse(winterSummit));
+
+export const CAMP_COURSES: readonly Level[] = [WINTER, SUMMIT];
 
 export function levelForDay(day: number): Level | undefined {
   if (day === WARMUP.day) return WARMUP;
   if (day === WINTER.day) return WINTER;
+  if (day === SUMMIT.day) return SUMMIT;
   return LEVELS.find((level) => level.day === day);
 }
 

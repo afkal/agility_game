@@ -98,13 +98,15 @@ const SHORE = 700;
 const FAR_SHORE = 900;
 /** How far after a lake's flag its climb starts: room for the jump onto it. */
 const CLIMB_FROM_FLAG = 250;
+/** The gap between one step of a climb and the next. */
+const CLIMB_GAP = 90;
 /** How high a spring step climbs: a plain bounce reaches about 250 px above the spring. */
 const SPRING_STEP = 200;
 /** The middle path's branches and the jumps between them. */
 const PATH_LENGTH = 300;
 const PATH_GAP = 150;
 /** The summit jump: the gap from the last crumbling branch to the reward ledge, and the ledge. */
-const SUMMIT_GAP = 380;
+const SUMMIT_GAP = 455;
 /** How far below the reward ledge the launching spring is: more than a plain bounce reaches. */
 const SUMMIT_SPRING_DROP = 380;
 const REWARD_LENGTH = 520;
@@ -1005,19 +1007,19 @@ export class Builder {
     while (top < toTop - 1) {
       if (kind === 'springs') {
         // A spring a little up, then a branch high above it: the bounce carries the dog there.
-        const spring = this.spring(x, 220, top + 40);
+        const spring = this.spring(x, 220, top + 20);
         top = Math.min(toTop, spring.top + SPRING_STEP);
-        const branch = this.ledgeAt(spring.x0 + 230, 280, top, route);
-        treat(branch.x0 + 140, branch.top + WALK);
-        x = branch.x1 + 130;
+        const branch = this.ledgeAt(spring.x0 + 230, 380, top, route);
+        treat(branch.x0 + 190, branch.top + WALK);
+        x = branch.x1 + CLIMB_GAP;
       } else {
         top = Math.min(toTop, top + rise);
-        const branch = this.ledgeAt(x, 220, top, route);
-        treat(branch.x0 + 110, branch.top + WALK);
-        x = branch.x1 + 120;
+        const branch = this.ledgeAt(x, 280, top, route);
+        treat(branch.x0 + 140, branch.top + WALK);
+        x = branch.x1 + CLIMB_GAP;
       }
     }
-    return x - (kind === 'springs' ? 130 : 120);
+    return x - CLIMB_GAP;
   }
 
   private ledgeAt(x0: number, length: number, top: number, route?: { branches: Branch[] }): Branch {
@@ -1108,7 +1110,7 @@ export class Builder {
     const launch = this.spring(sx - 100, 160, summitTop - SUMMIT_SPRING_DROP);
     const reward = this.ledgeAt(launch.x1 + SUMMIT_GAP, REWARD_LENGTH, summitTop, route);
     for (let row = 0; row < 3; row++) {
-      for (let dx = 40; dx < REWARD_LENGTH - 20; dx += 50) {
+      for (let dx = 40; dx < REWARD_LENGTH - 80; dx += 50) {
         const c = { x: reward.x0 + dx, y: reward.top + WALK + row * 70 };
         this.layout.cookies.push(c);
         route.cookies.push(c);

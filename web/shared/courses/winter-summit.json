@@ -27,7 +27,31 @@
             }
           },
           {
-            "pattern": "hurdle"
+            "pattern": "snowman"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 700,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "snowPile"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 700,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "icePatch",
+            "params": {
+              "length": 500,
+              "then": "none"
+            }
           },
           {
             "pattern": "flat",
@@ -35,14 +59,38 @@
               "length": 600,
               "cookies": true
             }
-          },
+          }
+        ]
+      }
+    },
+    {
+      "id": "spruces",
+      "pattern": "steps",
+      "params": {
+        "steps": [
           {
-            "pattern": "hurdle"
+            "pattern": "branches",
+            "params": {
+              "shape": "climb"
+            }
           },
           {
             "pattern": "flat",
             "params": {
-              "length": 700,
+              "length": 500,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "branches",
+            "params": {
+              "shape": "ladder"
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 600,
               "cookies": true
             }
           }
@@ -67,6 +115,40 @@
         "kind": "branches",
         "height": 500,
         "rise": 130
+      }
+    },
+    {
+      "id": "snowfield",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "snowman"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 800,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "icicleRow",
+            "params": {
+              "drops": [
+                false,
+                true
+              ]
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 700,
+              "cookies": true
+            }
+          }
+        ]
       }
     },
     {
@@ -99,14 +181,114 @@
       }
     },
     {
-      "id": "between",
+      "id": "lakeside",
       "pattern": "steps",
       "params": {
         "steps": [
           {
             "pattern": "flat",
             "params": {
-              "length": 1200,
+              "length": 900,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "snowPile"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 800,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "wideGap"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 700,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "flag-3",
+      "pattern": "checkpoint"
+    },
+    {
+      "id": "spruces-2",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "branches",
+            "params": {
+              "shape": "long"
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 500,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "icePatch",
+            "params": {
+              "length": 700,
+              "then": "snowman"
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 700,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "second-lake",
+      "pattern": "lake",
+      "params": {
+        "width": 3500,
+        "islands": [
+          1800
+        ],
+        "islandLength": 800,
+        "height": 600,
+        "climb": "springs",
+        "rise": 130,
+        "summit": false,
+        "summitHeight": 1500
+      }
+    },
+    {
+      "id": "rest",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 1000,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "snowman"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 800,
               "cookies": true
             }
           }
@@ -135,6 +317,16 @@
       "pattern": "steps",
       "params": {
         "steps": [
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 900,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "snowPile"
+          },
           {
             "pattern": "flat",
             "params": {

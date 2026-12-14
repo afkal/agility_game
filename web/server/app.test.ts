@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LEVELS, WINTER, cookieCount } from '../shared/levels/registry.ts';
+import { LEVELS, SUMMIT, WINTER, cookieCount } from '../shared/levels/registry.ts';
 import { createApp } from './app.ts';
 import { Store } from './db.ts';
 
@@ -468,6 +468,16 @@ describe('the new game', () => {
     expect(second.body).toMatchObject({ points: 5 * 10 + 150, record: false });
     const stats = (await call('GET', `/api/camp/players/${player.id}`)).body.stats;
     expect(stats).toEqual({ treats: total + 5, runs: 2, best: { [WINTER.day]: { points: total * 10 + 100 } } });
+  });
+
+  it('keeps Winter Summit records apart from Winter Wonderland', async () => {
+    const { call, register } = setup(december(3));
+    const player = await register('Timo');
+    await call('POST', '/api/camp/runs', { playerId: player.id, course: WINTER.day, treats: 5, hearts: 3 });
+    const summit = await call('POST', '/api/camp/runs', { playerId: player.id, course: SUMMIT.day, treats: cookieCount(SUMMIT), hearts: 1, tricks: 1000 });
+    expect(summit.body).toMatchObject({ points: cookieCount(SUMMIT) * 10 + 1000 + 50, record: true });
+    const stats = (await call('GET', `/api/camp/players/${player.id}`)).body.stats;
+    expect(Object.keys(stats.best).sort()).toEqual([String(WINTER.day), String(SUMMIT.day)].sort());
   });
 
   it('refuses runs on courses outside the new game and impossible runs', async () => {

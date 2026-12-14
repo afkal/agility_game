@@ -306,6 +306,15 @@ Wintry, not Christmassy. The existing branches carry red and gold baubles; the S
 - **Lint:** lakes need a flag on the shore and on each island, a climb within reach of the flag, and a middle path with no gap over 260 px all the way across (under any summit too).
 - **Draft:** `shared/courses/winter-summit.json`, not yet in `CAMP_COURSES`. The bot: ground route (mandatory climbs) finishes, 141/141 treats, mandatory climbs *easy* to *medium* (tightest 100 ms), summit *medium* (117 ms). The summit jump should become *hard* in phase 5 by tuning and family play.
 
+### 5.5 Phase 5 as built (2026-12-14)
+
+- **The course** (`shared/courses/winter-summit.json`, day 101, about 50,000 px, a little over 3 minutes): Act 1 *Forest Edge* (snowmen, snow piles, ice, spruce branches, the spring taught over snow, a branch climb and a spring climb over snow, flags between); Act 2 two lakes (3,000 px with a branch climb, 3,500 px with a spring climb, one island each) with a rest between; Act 3 the 6,000 px *Summit Lake* with two islands and the summit; a short finale. No hurdles: their candy stripes are Christmassy (D9).
+- **In the game:** `SUMMIT` in `CAMP_COURSES` beside Winter Wonderland (🏔️ "Climb over the lakes to the summit"); the server keeps its record apart (test added).
+- **Climbs made kinder:** steps 280 px long with 90 px gaps; spring steps lead onto 380 px branches; a spring sits 20 px above the step before it.
+- **The summit jump:** a spring 380 px below the reward ledge and 455 px short of it. Only a boosted bounce with a second jump after it gets there, and only from the last 40 px or so of the spring, with the second tap inside a window of 10–15 frames (`shared/summit.test.ts` holds this). That is the "hard jump after a few tries".
+- **The bot:** the mandatory route finishes; 233/233 treats reachable; no lint warnings; best line about 180 treats and 14,000 trick points.
+- **Known limit:** the per-piece bands come from the bot's *greedy* best line, which takes optional precise taps for treats, so a piece's band can swing between runs (the same lake measured *easy* once and *hard* once with its geometry unchanged). The mandatory climbs' fairness is held by their geometry and by family play, not by those bands. A "safest line" measure for mandatory pieces is a follow-up.
+
 ### 5.4 What the tools need to know
 
 - **The ground-route check still holds, with a new meaning.** The bot's "finishes without power-ups" check takes away the upper routes and the power-ups and plays what is left. On the Summit the middle paths are ordinary branches, not upper routes, so the check now means "the mandatory climbs can be done". Only the summit stretch is an upper route.
@@ -325,7 +334,7 @@ Each phase is about one working session at today's pace. After every phase the t
 | 2 | **Checking bot** (done 2026-12-13; cache and the `cookie-reach.ts` rebuild left for later) | Per-piece search with cache, quick and full modes; `npm run check:level <id>`; report items 1–6 scored with `coursePoints`; `courses.test.ts`; `cookie-reach.ts` rebuilt on the same search. | 1 |
 | 3 | **Editor** (done 2026-12-13: 3a view, pieces, parameters, re-roll and locks, bot overlay, undo, save; 3b jump arcs, hand edits, play from here, lint) | `/ratastudio` and plugin; 2D view with the game's art; jump arcs (including turbo); bot overlay and difficulty strip; editing pieces, parameters and single objects (overrides); re-roll with locks; play from here (invincible, slow motion); save; lint. May take two sessions. | 1, 2 |
 | 4 | **Tall camera and climbing structures** (done 2026-12-14) | `rules.tall` camera, high sky layers and the height cue; the spring branch, then the structures chosen in D4, each with bot support, a pattern and a palette entry; the `lake` and `climb` patterns and the Summit lint rules (5.3). | 2 (bot support) |
-| 5 | **Winter Summit** | Built in the editor in `seedMode: 'piece'`; tuned by the bot's bands and by family play; added to `CAMP_COURSES` beside Winter Wonderland. | 3, 4 |
+| 5 | **Winter Summit** (built 2026-12-14; family play to come) | Built in the editor in `seedMode: 'piece'`; tuned by the bot's bands and by family play; added to `CAMP_COURSES` beside Winter Wonderland. | 3, 4 |
 | 6 | **Generator** | Drafts from pieces by the lint rules, a seed and a length, filtered through the quick bot; opens in the editor as a draft. | 3 |
 
 Phase 4's camera part does not depend on 1–3 and could run alongside them in a separate session.
