@@ -1116,7 +1116,7 @@ export class Builder {
     const launch = this.spring(sx - 100, SUMMIT_SPRING_LENGTH, summitTop - SUMMIT_SPRING_DROP);
     const reward = this.ledgeAt(launch.x1 + SUMMIT_GAP, REWARD_LENGTH, summitTop, route);
     for (let row = 0; row < 3; row++) {
-      for (let dx = 90; dx < REWARD_LENGTH - 80; dx += 50) {
+      for (let dx = 90; dx < REWARD_LENGTH - 80; dx += 40) {
         const c = { x: reward.x0 + dx, y: reward.top + WALK + row * 70 };
         this.layout.cookies.push(c);
         route.cookies.push(c);
