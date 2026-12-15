@@ -35,27 +35,32 @@ describe('spring branches', () => {
     expect(height).toBeLessThan(280);
   });
 
-  it('boosts much higher with a tap just before landing', () => {
+  it('makes a jump on it about 1.7 times as strong', () => {
     expect(bounce(true)).toBeGreaterThan(480);
   });
 
-  it.each([0, 16])('turns a tap %i frames after a plain bounce into the boost', (wait) => {
+  /** Bounce without a tap, tap `wait` frames later, and return the highest the feet get above the spring. */
+  function tapAfterBounce(wait: number): number {
     const state = startRun(flatCourse(3000, { springs: [spring] }));
     tap(state);
+    for (let t = 0; t < 2.5 && !state.events.includes('spring'); t += FRAME) update(state, { jump: false }, FRAME);
+    for (let f = 0; f < wait; f++) update(state, { jump: false }, FRAME);
+    update(state, { jump: true }, FRAME);
     let highest = -Infinity;
-    for (let t = 0; t < 2.5; t += FRAME) {
+    for (let u = 0; u < 1.5; u += FRAME) {
       update(state, { jump: false }, FRAME);
-      if (state.events.includes('spring')) {
-        for (let f = 0; f < wait; f++) update(state, { jump: false }, FRAME);
-        update(state, { jump: true }, FRAME);
-        for (let u = 0; u < 1.5; u += FRAME) {
-          update(state, { jump: false }, FRAME);
-          highest = Math.max(highest, feet(state));
-        }
-        break;
-      }
+      highest = Math.max(highest, feet(state));
     }
-    expect(highest - spring.top).toBeGreaterThan(450);
+    return highest - spring.top;
+  }
+
+  it('takes a tap just after the bounce (coyote time) as a jump on it, never higher than one on time', () => {
+    expect(tapAfterBounce(3)).toBeGreaterThan(450);
+    expect(tapAfterBounce(3)).toBeLessThanOrEqual(bounce(true) + 1);
+  });
+
+  it('takes a later tap as a plain double jump', () => {
+    expect(tapAfterBounce(12)).toBeLessThan(420);
   });
 });
 
@@ -77,10 +82,10 @@ describe('crumbling branches', () => {
   });
 });
 
-describe('the second jump in a spring flight', () => {
+describe('the double jump after a spring jump', () => {
   const spring = { x0: 100, x1: 900, top: GROUND_TOP + 80 };
 
-  /** Bounce with a boost, then tap once more on the first frame `when` holds; return the vertical speed right after. */
+  /** Jump on the spring, then tap once more on the first frame `when` holds; return the vertical speed right after. */
   function tapWhen(when: (vy: number) => boolean): number {
     const state = startRun(flatCourse(3000, { springs: [spring] }));
     tap(state);
@@ -100,12 +105,12 @@ describe('the second jump in a spring flight', () => {
     throw new Error('never happened');
   }
 
-  it('does not cut a boost short', () => {
+  it('never slows the dog down', () => {
     expect(tapWhen((vy) => vy > 1000)).toBeGreaterThan(900);
   });
 
-  it('still jumps when the dog falls fast', () => {
-    expect(tapWhen((vy) => vy < -700)).toBeGreaterThan(500);
+  it('stops working once the dog falls fast, as anywhere', () => {
+    expect(tapWhen((vy) => vy < -700)).toBeLessThan(-600);
   });
 });
 
@@ -114,11 +119,14 @@ describe('the Winter Summit jump', () => {
   const launch = layout.springs!.at(-1)!;
   const reward = layout.branches.reduce((a, b) => (b.top > a.top ? b : a));
 
-  /** Drop onto the launch spring at `x`, tap on `taps` frames, and say whether the dog lands on the reward ledge. */
+  /** Drop onto the launch spring at `x` off a double jump, tap on `taps` frames, and say whether the dog lands on the reward ledge. */
   function lands(x: number, taps: number[]): boolean {
     const s = newGame(layout, doorSpeed(20), true);
     Object.assign(s.dog.body, { grounded: false, velocity: { x: 0, y: -400 } });
     s.dog.body.center = { x, y: launch.top + s.dog.body.half.y + 30 };
+    // No jumps left until it lands, as after a double jump.
+    s.dog.coyote = 0;
+    s.dog.airJumped = true;
     s.scroll = scrollWithHomeAt(x);
     s.grace = 1e9;
     for (let f = 0; f < 200; f++) {
@@ -129,17 +137,20 @@ describe('the Winter Summit jump', () => {
     }
     return false;
   }
-  const airTaps = Array.from({ length: 110 }, (_, i) => i + 6);
-  /** Boost taps from just before landing to the end of the tap window after the bounce. */
-  const boostTaps = Array.from({ length: 12 }, (_, i) => 2 + i * 2);
+  const taps = Array.from({ length: 116 }, (_, i) => i);
+  const along = [0, 0.25, 0.5, 0.75, 1].map((p) => launch.x0 + p * (launch.x1 - launch.x0));
 
-  it('needs the boost and a second jump after it', () => {
-    expect(airTaps.some((a) => lands(launch.x1, [a]))).toBe(false);
-    expect(boostTaps.some((b) => lands(launch.x1, [b]) || lands(launch.x1 + 25, [b]))).toBe(false);
-    expect(airTaps.some((a) => lands(launch.x1, [4, a]))).toBe(true);
-    // A boost tapped late, well after the spring has bounced the dog, still makes it.
-    expect(airTaps.some((a) => a > 18 && lands(launch.x1 - 60, [18, a]))).toBe(true);
-  });
+  it('is never reached with one tap', () => {
+    expect(along.some((x) => taps.some((t) => lands(x, [t])))).toBe(false);
+  }, 30000);
+
+  it('is reached with a spring jump and a double jump from anywhere on the spring', () => {
+    for (const x of along) {
+      const window = taps.filter((a) => a > 1 && lands(x, [1, a])).length;
+      expect(window).toBeGreaterThan(10);
+      expect(window).toBeLessThan(50);
+    }
+  }, 30000);
 
   it('catches a double jump off the last crumbling branch on the launch spring', () => {
     const crumble = layout.crumbles!.at(-1)!;
@@ -160,13 +171,6 @@ describe('the Winter Summit jump', () => {
     }
     const timings = Array.from({ length: 10 }, (_, i) => i * 3).flatMap((j1) => Array.from({ length: 12 }, (_, i) => [j1, j1 + 4 + i * 3] as const));
     const caught = timings.filter(([j1, j2]) => bounces(j1, j2)).length;
-    expect(caught / timings.length).toBeGreaterThan(0.75);
-  });
-
-  it('works only from the far end of the spring, with the second tap from the top of the arc on', () => {
-    expect(boostTaps.some((b) => airTaps.some((a) => a > b && lands(launch.x0 + 20, [b, a])))).toBe(false);
-    const window = airTaps.filter((a) => lands(launch.x1, [4, a])).length;
-    expect(window).toBeGreaterThan(3);
-    expect(window).toBeLessThan(60);
-  });
+    expect(caught / timings.length).toBeGreaterThan(0.7);
+  }, 30000);
 });

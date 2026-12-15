@@ -5,17 +5,17 @@
  */
 import type { GameState } from '../../shared/game.ts';
 
-export type MarkKind = 'tap' | 'jump' | 'double' | 'boost' | 'bounce';
+export type MarkKind = 'tap' | 'jump' | 'double' | 'springJump' | 'bounce';
 
 /** Legend text and colour for each kind of mark. */
 export const MARK_LABELS: Record<MarkKind, string> = {
   tap: '○ tap',
   jump: '● jump',
   double: '● double jump',
-  boost: '● spring boost',
+  springJump: '● jump on a spring',
   bounce: '● spring bounce (no tap)',
 };
-export const MARK_COLORS: Record<MarkKind, number> = { tap: 0xffffff, jump: 0x6ff09a, double: 0xffa64d, boost: 0x7cd8ff, bounce: 0xc89bff };
+export const MARK_COLORS: Record<MarkKind, number> = { tap: 0xffffff, jump: 0x6ff09a, double: 0xffa64d, springJump: 0x7cd8ff, bounce: 0xc89bff };
 
 export interface Mark {
   x: number;
@@ -35,7 +35,7 @@ export interface TapLog {
 
 export function tapLog(): TapLog {
   const marks: Mark[] = [];
-  let prev: { vy: number; airJumped: boolean; tripleJumped: boolean; spring: GameState['spring']; boosted: boolean } | null = null;
+  let prev: { vy: number; airJumped: boolean; tripleJumped: boolean; spring: GameState['spring']; jumped: boolean } | null = null;
   return {
     marks,
     clear() {
@@ -48,15 +48,15 @@ export function tapLog(): TapLog {
       if (pressed) at('tap');
       const spring = state.spring;
       if (state.events.includes('spring')) {
-        at(spring?.boosted ? 'boost' : 'bounce');
-      } else if (prev && spring && spring === prev.spring && spring.boosted && !prev.boosted) {
-        at('boost');
+        at(spring?.jumped ? 'springJump' : 'bounce');
+      } else if (prev && spring && spring === prev.spring && spring.jumped && !prev.jumped) {
+        at('springJump');
       } else if (prev && ((dog.airJumped && !prev.airJumped && !dog.knockedOff) || (dog.tripleJumped && !prev.tripleJumped))) {
         at('double');
       } else if (prev && !dog.body.grounded && dog.body.velocity.y > 0 && dog.body.velocity.y - prev.vy > KICK) {
         at('jump');
       }
-      prev = { vy: dog.body.velocity.y, airJumped: dog.airJumped, tripleJumped: dog.tripleJumped, spring, boosted: spring?.boosted ?? false };
+      prev = { vy: dog.body.velocity.y, airJumped: dog.airJumped, tripleJumped: dog.tripleJumped, spring, jumped: spring?.jumped ?? false };
     },
   };
 }

@@ -173,17 +173,13 @@ export const REINDEER_START_AHEAD = 960;
 export const GUST_SHARE = 0.7;
 
 /**
- * Spring branches (Winter Summit): landing on one flings the dog up by
- * itself, about 1.4 times as high as a jump; a tap just before landing or
- * right after the bounce makes a big boost, about 520 px.
+ * Spring branches (Winter Summit) work like a jump from the ground, made
+ * stronger: landing on one bounces the dog up by itself, about 250 px, and a
+ * jump on it (with the ground's jump buffer and coyote time) is the jump
+ * times SPRING_JUMP_FACTOR, about 520 px.
  */
 export const SPRING_BOUNCE_VELOCITY = 950;
-export const SPRING_BOOST_VELOCITY = 1370;
-/**
- * How long after a plain bounce a tap still turns it into a boost. Generous:
- * the bounce comes by itself, and a tap from a phone often arrives late.
- */
-export const SPRING_TAP_WINDOW = 0.3;
+export const SPRING_JUMP_FACTOR = 1.7;
 /** Crumbling branches hold this long after the dog lands on one, shaking, then drop. */
 export const CRUMBLE_DELAY = 0.4;
 /** How long a dropped crumbling branch takes to fall out of sight, for drawing. */

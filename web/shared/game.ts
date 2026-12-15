@@ -6,10 +6,11 @@ import { type Tricks, newTricks, updateTricks } from './tricks.ts';
 import {
   FALL_LIMIT,
   CRUMBLE_DELAY,
+  COYOTE_TIME,
   GRAVITY,
-  SPRING_BOOST_VELOCITY,
+  JUMP_VELOCITY,
+  SPRING_JUMP_FACTOR,
   SPRING_BOUNCE_VELOCITY,
-  SPRING_TAP_WINDOW,
   GROUND_TOP,
   JUMP_BUFFER_TIME,
   MAX_FRAME_DELTA,
@@ -124,8 +125,8 @@ export interface GameState {
   events: GameEvent[];
   /** Seconds since the dog first stood on each crumbling branch, or null while it waits. */
   crumbleTimes: (number | null)[];
-  /** The latest spring bounce: which spring, seconds since, and whether it was a boost. */
-  spring: { index: number; time: number; boosted: boolean } | null;
+  /** The latest spring bounce: which spring, seconds since, and whether the dog jumped on it. */
+  spring: { index: number; time: number; jumped: boolean } | null;
 }
 
 export interface GameInput {
@@ -212,7 +213,7 @@ export function update(state: GameState, input: GameInput, rawDt: number): void 
   const previousX = state.dog.body.center.x;
   if (input.jump) state.dog.jumpBuffer = JUMP_BUFFER_TIME;
   state.dog.canTripleJump = tripleJumps(state.effects);
-  boostAfterBounce(state, dt);
+  jumpAfterBounce(state, dt);
   const wasGrounded = state.dog.body.grounded;
   moveDog(state.dog, state.scroll, speed, state.solids, dt, state.layout);
   bounceOnSprings(state, wasGrounded);
@@ -560,29 +561,31 @@ function crumbleBranches(state: GameState, dt: number): void {
   ];
 }
 
+/** A jump on a spring: the ground's jump, made stronger. */
+const SPRING_JUMP_VELOCITY = JUMP_VELOCITY * SPRING_JUMP_FACTOR;
+
 /**
- * A tap soon after a plain spring bounce turns it into a boost, as high as
- * one tapped at landing: the dog gets just the speed to reach that apex.
+ * A tap just after a plain spring bounce is still a jump on the spring, as a
+ * tap just after running off an edge is still a jump from it (coyote time).
+ * The dog moves on as if it had jumped at the bounce, so a late tap never
+ * goes higher than one on time.
  */
-function boostAfterBounce(state: GameState, dt: number): void {
+function jumpAfterBounce(state: GameState, dt: number): void {
   const spring = state.spring;
   if (!spring) return;
   spring.time += dt;
   const dog = state.dog;
-  const pad = state.layout.springs?.[spring.index];
-  if (pad && dog.jumpBuffer > 0 && !spring.boosted && spring.time <= SPRING_TAP_WINDOW) {
-    const risen = dog.body.center.y - dog.body.half.y - pad.top;
-    const toApex = Math.sqrt(Math.max(SPRING_BOOST_VELOCITY ** 2 - 2 * GRAVITY * risen, 0));
-    dog.body.velocity.y = Math.max(dog.body.velocity.y, toApex);
-    spring.boosted = true;
+  if (dog.jumpBuffer > 0 && !spring.jumped && spring.time <= COYOTE_TIME) {
+    dog.body.velocity.y = SPRING_JUMP_VELOCITY - GRAVITY * spring.time;
+    spring.jumped = true;
     dog.jumpBuffer = 0;
   }
 }
 
 /**
- * Landing on a spring flings the dog straight back up: a boost if the
- * player tapped just before landing, else a plain bounce. The dog keeps its
- * air jumps, as after any landing.
+ * Landing on a spring flings the dog straight back up: a spring jump if the
+ * player tapped just before landing (the jump buffer), else a plain bounce.
+ * The bounce is a landing, so the double jump is there again.
  */
 function bounceOnSprings(state: GameState, wasGrounded: boolean): void {
   const springs = state.layout.springs;
@@ -590,13 +593,12 @@ function bounceOnSprings(state: GameState, wasGrounded: boolean): void {
   const index = springs.findIndex((b) => standsOn(state, b));
   if (index < 0) return;
   const dog = state.dog;
-  const boosted = dog.jumpBuffer > 0;
-  dog.body.velocity.y = boosted ? SPRING_BOOST_VELOCITY : SPRING_BOUNCE_VELOCITY;
+  const jumped = dog.jumpBuffer > 0;
+  dog.body.velocity.y = jumped ? SPRING_JUMP_VELOCITY : SPRING_BOUNCE_VELOCITY;
   dog.body.grounded = false;
-  dog.springFlight = true;
   dog.jumpBuffer = 0;
   dog.coyote = 0;
-  state.spring = { index, time: 0, boosted };
+  state.spring = { index, time: 0, jumped };
   state.events.push('spring');
 }
 

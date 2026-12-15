@@ -105,12 +105,16 @@ const SPRING_STEP = 200;
 /** The middle path's branches and the jumps between them. */
 const PATH_LENGTH = 300;
 const PATH_GAP = 150;
-/** The summit jump: the gap from the last crumbling branch to the reward ledge, and the ledge. */
-const SUMMIT_GAP = 380;
-/** The launching spring is long, so a double jump off the last crumbling branch still lands on it. */
+/**
+ * The summit jump. The launching spring is long, so a double jump off the
+ * last crumbling branch still lands on it, and deeper below the reward
+ * ledge than a spring jump reaches (about 514 px): only a spring jump and a
+ * double jump get there, from anywhere on the spring.
+ */
 const SUMMIT_SPRING_LENGTH = 260;
-/** How far below the reward ledge the launching spring is: more than a plain bounce reaches. */
-const SUMMIT_SPRING_DROP = 380;
+const SUMMIT_SPRING_DROP = 520;
+/** From the spring's far end to the reward ledge. */
+const SUMMIT_GAP = 120;
 const REWARD_LENGTH = 520;
 
 /** A small seeded random source, so a course is the same on every build. */
@@ -957,7 +961,7 @@ export class Builder {
 
   /**
    * Solid snow with a spring on it, low enough to jump onto, and treats up
-   * where a plain bounce and a boosted one go. A miss costs nothing.
+   * where a plain bounce and a jumped one go. A miss costs nothing.
    */
   springPad(length: number): void {
     const x0 = this.x;
@@ -1107,12 +1111,12 @@ export class Builder {
       route.cookies.push(c);
       sx = branch.x1 + 150;
     }
-    // The summit jump: a spring below the reward ledge and well short of it. Only a boosted bounce
+    // The summit jump: a spring below the reward ledge and well short of it. Only a jumped bounce
     // with a second jump after it carries the dog up there.
     const launch = this.spring(sx - 100, SUMMIT_SPRING_LENGTH, summitTop - SUMMIT_SPRING_DROP);
     const reward = this.ledgeAt(launch.x1 + SUMMIT_GAP, REWARD_LENGTH, summitTop, route);
     for (let row = 0; row < 3; row++) {
-      for (let dx = 40; dx < REWARD_LENGTH - 80; dx += 50) {
+      for (let dx = 90; dx < REWARD_LENGTH - 80; dx += 50) {
         const c = { x: reward.x0 + dx, y: reward.top + WALK + row * 70 };
         this.layout.cookies.push(c);
         route.cookies.push(c);

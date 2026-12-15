@@ -38,11 +38,11 @@ describe('the test play tap log', () => {
     expect(play([5, 20], 40)).toEqual(['tap', 'jump', 'tap', 'double']);
   });
 
-  it('marks a spring bounce without a tap, then a boost from a late tap', () => {
+  it('marks a spring bounce without a tap, then a jump on it from a tap just after', () => {
     // Jump on frame 2 onto the spring; it bounces by itself.
     const marks = play([2]);
     expect(marks.slice(0, 3)).toEqual(['tap', 'jump', 'bounce']);
-    expect(play([2, bounceFrame([2]) + 5]).slice(0, 5)).toEqual(['tap', 'jump', 'bounce', 'tap', 'boost']);
+    expect(play([2, bounceFrame([2]) + 3]).slice(0, 5)).toEqual(['tap', 'jump', 'bounce', 'tap', 'springJump']);
   });
 
   it('leaves a tap that fired nothing without a jump mark', () => {
