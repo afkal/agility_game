@@ -46,6 +46,8 @@ export interface CourseObjects {
 export interface CourseStyle {
   /** Wintry, not Christmassy (Winter Summit): branches without baubles, lakes for wide gaps. */
   wintry?: boolean;
+  /** Branches without baubles, on a course that is not otherwise wintry (Winter Wonderland). */
+  plainBranches?: boolean;
 }
 
 
@@ -94,7 +96,7 @@ export function drawCourse(scene: Phaser.Scene, layout: CourseLayout, mood: Mood
     }
   }
   for (const x of layout.hurdles) art.drawHurdle(chunkAt(x), hurdleBox(x));
-  for (const branch of layout.branches) art.drawBranch(chunkAt(branch.x0), branch, style.wintry);
+  for (const branch of layout.branches) art.drawBranch(chunkAt(branch.x0), branch, style.wintry || style.plainBranches);
   const springs = (layout.springs ?? []).map((b) => {
     const g = scene.add.graphics().setDepth(1);
     art.drawSpring(g, b);

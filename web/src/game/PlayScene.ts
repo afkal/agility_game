@@ -350,7 +350,11 @@ export class PlayScene extends Phaser.Scene {
     this.reindeerGraphics = this.add.graphics().setDepth(7);
     this.gustStreaks = this.add.graphics().setDepth(29);
     const tall = Boolean(this.options.level.rules?.tall);
-    const course = drawCourse(this, this.state.layout, this.options.level.mood, { wintry: tall });
+    // The new game's courses are wintry, not Christmassy: their branches carry no baubles.
+    const course = drawCourse(this, this.state.layout, this.options.level.mood, {
+      wintry: tall,
+      plainBranches: Boolean(this.options.level.ownPoints),
+    });
     this.chunks = course.chunks;
     this.crumbleGraphics = course.crumbles;
     this.crumbleDropped = course.crumbles.map(() => false);

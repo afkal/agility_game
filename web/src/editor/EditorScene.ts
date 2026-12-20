@@ -187,7 +187,8 @@ export class EditorScene extends Phaser.Scene {
       this.treat = view.treat;
     }
     const layout = view.layout;
-    const course = drawCourse(this, layout, view.mood, { wintry: view.tall });
+    // Every course in the studio is the new game's, whose branches carry no baubles.
+    const course = drawCourse(this, layout, view.mood, { wintry: view.tall, plainBranches: true });
     for (const g of course.chunks) g.setVisible(true);
     // The moving parts, at rest.
     const moving = this.add.graphics().setDepth(2);
