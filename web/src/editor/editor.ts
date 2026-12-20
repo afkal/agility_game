@@ -328,9 +328,10 @@ export async function startEditor(root: HTMLElement): Promise<void> {
     const span = selected !== null && built.pieces[selected] && x >= built.pieces[selected]!.x0 && x < built.pieces[selected]!.x1 ? selected : built.pieces.findIndex((p) => x >= p.x0 && x < p.x1);
     if (span < 0) return;
     const x0 = built.pieces[span]!.x0;
+    const layout = built.layout;
     change((d) => {
       const piece = d.pieces[span]!;
-      ((piece.overrides ??= {}).add ??= []).push({ list, item: newItem(list, x, y, x0) });
+      ((piece.overrides ??= {}).add ??= []).push({ list, item: newItem(list, x, y, x0, layout) });
     });
     selected = span;
     render();
@@ -629,6 +630,16 @@ export async function startEditor(root: HTMLElement): Promise<void> {
         const extra = piece.overrides?.add?.[ref.added];
         const at = ref.added;
         props.append(field('Kind', choice(POWER_UPS, String(extra?.item.kind ?? 'turbo'), (v) => edit((p) => (p.overrides!.add![at]!.item.kind = v)))));
+      }
+      if (selectedItem.list === 'fallingIcicles' && ref?.added !== undefined) {
+        const extra = piece.overrides?.add?.[ref.added];
+        const at = ref.added;
+        const drops = el('input');
+        drops.type = 'checkbox';
+        drops.checked = extra?.item.drops !== false;
+        drops.addEventListener('change', () => edit((p) => (p.overrides!.add![at]!.item.drops = drops.checked)));
+        props.append(field('Drops', drops));
+        if (typeof extra?.item.top === 'number') props.append(el('p', 'editor-note', 'Hangs under the shelf above it and drops onto what is below.'));
       }
       const item = selectedItem;
       props.append(button('', 'Remove', () => removeItem(item)));

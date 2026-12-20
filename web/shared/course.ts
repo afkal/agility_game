@@ -72,6 +72,13 @@ export interface PowerUpSpot {
   kind: EffectKind;
 }
 
+export interface FallingIcicle {
+  x: number;
+  drops: boolean;
+  /** The top of the shelf it hangs under; without it, it hangs from an eave over the snow. */
+  top?: number;
+}
+
 export interface Branch {
   x0: number;
   x1: number;
@@ -141,8 +148,13 @@ export interface CourseLayout {
   rings: number[];
   /** Left x of each seesaw plank. */
   seesaws: number[];
-  /** Single icicles: `drops` ones fall ahead of the dog, the others stay hanging. */
-  fallingIcicles: { x: number; drops: boolean }[];
+  /**
+   * Single icicles: `drops` ones fall ahead of the dog, the others stay
+   * hanging. One with `top` hangs under the shelf (a branch, spring or
+   * crumbling ledge) whose top that is, and drops onto whatever is below it;
+   * one without hangs from a cabin eave over the snow.
+   */
+  fallingIcicles: FallingIcicle[];
   tables: Table[];
   aframes: AFrame[];
   cookies: TreatSpot[];

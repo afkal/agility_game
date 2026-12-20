@@ -123,8 +123,8 @@ bone the most.
 3. **Icicles under ledges** (in the first version, decided 2026-12-21): single
    icicles hanging under an ice shelf, dropping onto the level below when the
    dog comes near, as the floor icicles drop onto the floor. The shelf takes the
-   place of the cabin eave: it is already a solid, so a jump into it from below
-   bumps as an eave does. Needs the icicle's height to come from its shelf
+   place of the cabin eave. (Shelves are ledges: a jump from below passes up
+   through them, so the icicle itself, not the shelf, is what a jump meets.) Needs the icicle's height to come from its shelf
    instead of the ground, in the rules, the bot, the drawing and the editor (a
    new piece, or an option on `icicleRow`: which shelf it hangs from).
 4. **The course** itself, `shared/courses/snow-cave.json`, made in the editor,
@@ -160,6 +160,30 @@ golden replays stay unchanged.
 the crown is reachable only with the triple jump, from anywhere on the launch
 spring; the family has played it and someone has reached the crown within a
 few tries.
+
+## Phase 1 as built (2026-12-21)
+
+- **Rule** (`shared/game.ts`): a falling icicle may carry `top`, the top of the
+  shelf it hangs under. It hangs from 14 px below that (the shelf's
+  thickness) and, if it drops, falls onto the highest fixed surface below its
+  tip (the floor, a table, a branch or a spring; crumbling ledges may be gone,
+  so they do not count), where it sticks as the same 44 px spike. With nothing
+  below it falls out of the world. Shelf icicles get no eave. Icicles without
+  `top` are exactly as before (golden replays unchanged).
+- **Drawing:** the game draws each icicle from its own hang and floor; the
+  cabin eave only for icicles over the snow.
+- **Editor:** icicles are now an editable list ("Icicle" in *Place by hand*).
+  Placed below a shelf, an icicle hangs from the lowest shelf above the
+  click; placed with no shelf above, it hangs from an eave over the snow. A
+  hand-placed icicle has a *Drops* checkbox. Icicles laid by `icicleRow` can be
+  moved and removed like other items.
+- **Lint:** a shelf icicle must hang under a shelf with its `top`, and its tip
+  must leave at least 150 px (as under an eave) above what is below, so a dog
+  can run under one that stays hanging.
+- **Tests:** a shelf icicle drops onto the floor and sticks as a spike, drops
+  onto a lower shelf when there is one, lets the dog run under it when it
+  stays, has no eave, and hangs again after a respawn; lint warnings for a
+  missing shelf and too little room.
 
 ## Decisions (2026-12-21)
 

@@ -49,6 +49,7 @@ import {
   treatValue,
   type CourseLayout,
   type ElfThrow,
+  type FallingIcicle,
   type PowerUpSpot,
   beamGiftBox,
   reindeerBox,
@@ -313,7 +314,7 @@ const HAZARDS: readonly Hazard[] = [
   {
     kind: 'hit',
     hurts: (state, dogBox) =>
-      state.layout.fallingIcicles.some((icicle, i) => overlaps(fallingIcicleBox(icicle.x, state.icicleDrops[i]!.drop), dogBox)),
+      state.layout.fallingIcicles.some((_, i) => overlaps(icicleBoxNow(state, i), dogBox)),
   },
   {
     kind: 'hit',
@@ -480,28 +481,73 @@ function throughRing(dogBox: Aabb): boolean {
 /** Let each dropping icicle fall once the dog is close, until it sticks in the snow. */
 function dropIcicles(state: GameState, dt: number): void {
   const x = state.dog.body.center.x;
+  const floors = icicleFloors(state.layout);
   state.layout.fallingIcicles.forEach((icicle, i) => {
     const d = state.icicleDrops[i]!;
-    if (!icicle.drops || d.drop >= ICICLE_FALL_HEIGHT) return;
+    const fall = icicleFallHeight(icicle, floors[i]!);
+    if (!icicle.drops || d.drop >= fall) return;
     if (d.speed === 0 && x < icicle.x - FALLING_ICICLE_DROP_DISTANCE) return;
     d.speed += FALLING_ICICLE_GRAVITY * dt;
-    d.drop = Math.min(d.drop + d.speed * dt, ICICLE_FALL_HEIGHT);
+    d.drop = Math.min(d.drop + d.speed * dt, fall);
   });
 }
 
 /** A single icicle reaches from the eave down to the same low height as the icicle ceilings. */
 export const SINGLE_ICICLE_LENGTH = EAVE_BOTTOM - ICICLE_BOTTOM;
 
-/** How far an icicle falls before its tip sticks into the snow, leaving a spike standing. */
-const ICICLE_FALL_HEIGHT = EAVE_BOTTOM - ICICLE_SPIKE_HEIGHT;
+/** How far below a shelf's top an icicle hangs from it: the shelf's own thickness. */
+export const SHELF_UNDERSIDE = 14;
 
-/** The icicle where it is now: hanging, falling, or standing in the snow as a spike. */
-export function fallingIcicleBox(x: number, drop: number): Aabb {
-  const top = GROUND_TOP + EAVE_BOTTOM - drop;
-  return {
-    min: { x: x - FALLING_ICICLE_HALF_WIDTH, y: Math.max(top - SINGLE_ICICLE_LENGTH, GROUND_TOP) },
-    max: { x: x + FALLING_ICICLE_HALF_WIDTH, y: top },
+/** Where an icicle's top is while it hangs: under its eave, or under its shelf. */
+export function icicleHang(icicle: FallingIcicle): number {
+  return icicle.top === undefined ? GROUND_TOP + EAVE_BOTTOM : icicle.top - SHELF_UNDERSIDE;
+}
+
+/**
+ * What each icicle would stick into if it dropped: the snow under an eave, or
+ * the highest fixed surface below a shelf's icicle (the floor or a lower
+ * shelf; crumbling ledges may be gone). With nothing below, it falls out of
+ * the world.
+ */
+export function icicleFloors(layout: CourseLayout): number[] {
+  let floors = floorCache.get(layout);
+  if (!floors) {
+    floors = layout.fallingIcicles.map((icicle) => (icicle.top === undefined ? GROUND_TOP : surfaceBelow(layout, icicle.x, icicleHang(icicle) - SINGLE_ICICLE_LENGTH)));
+    floorCache.set(layout, floors);
+  }
+  return floors;
+}
+const floorCache = new WeakMap<CourseLayout, number[]>();
+
+/** The highest fixed surface at `x` no higher than `y`, or below the world if there is none. */
+function surfaceBelow(layout: CourseLayout, x: number, y: number): number {
+  let best = FALL_LIMIT - SINGLE_ICICLE_LENGTH;
+  const consider = (h: number) => {
+    if (h <= y && h > best) best = h;
   };
+  if (layout.ground.some(([a, b]) => x >= a && x <= b)) consider(GROUND_TOP);
+  for (const t of layout.tables) if (x >= t.x0 && x <= t.x1) consider(t.top);
+  for (const b of [...layout.branches, ...(layout.springs ?? [])]) if (x >= b.x0 && x <= b.x1) consider(b.top);
+  return best;
+}
+
+/** How far an icicle falls before its tip sticks into what is below, leaving a spike standing. */
+function icicleFallHeight(icicle: FallingIcicle, floor: number): number {
+  return icicleHang(icicle) - floor - ICICLE_SPIKE_HEIGHT;
+}
+
+/** An icicle where it is now: hanging, falling, or standing in the snow as a spike. */
+export function fallingIcicleBox(icicle: FallingIcicle, drop: number, floor: number): Aabb {
+  const top = icicleHang(icicle) - drop;
+  return {
+    min: { x: icicle.x - FALLING_ICICLE_HALF_WIDTH, y: Math.max(top - SINGLE_ICICLE_LENGTH, floor) },
+    max: { x: icicle.x + FALLING_ICICLE_HALF_WIDTH, y: top },
+  };
+}
+
+/** The `i`th icicle of a run, where it is now. */
+export function icicleBoxNow(state: GameState, i: number): Aabb {
+  return fallingIcicleBox(state.layout.fallingIcicles[i]!, state.icicleDrops[i]!.drop, icicleFloors(state.layout)[i]!);
 }
 
 /**
@@ -509,7 +555,8 @@ export function fallingIcicleBox(x: number, drop: number): Aabb {
  * icicles: a jump that reaches an eave bumps its head and falls back down.
  */
 function fixedSolidsOf(layout: CourseLayout): Solid[] {
-  return [...solidsOf(layout), ...layout.fallingIcicles.map((icicle): Solid => ({ kind: 'box', box: eaveBox(icicle.x) }))];
+  const eaves = layout.fallingIcicles.filter((icicle) => icicle.top === undefined);
+  return [...solidsOf(layout), ...eaves.map((icicle): Solid => ({ kind: 'box', box: eaveBox(icicle.x) }))];
 }
 
 /** The cabin eave a single icicle hangs from: too high and too wide to clear, so a jump into it bumps and falls back. */

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { COOKIE_RADIUS, DOG_HALF_SIZE, PRIZE_VALUE, EAVE_BOTTOM, GROUND_TOP, HURDLE_WIDTH, SEESAW_LENGTH, TUNNEL_HEIGHT } from './constants.ts';
 import { Builder } from './builder.ts';
-import { type CourseLayout, treatTotal } from './course.ts';
-import { advance, fallingIcicleBox, seesawTip, update } from './game.ts';
+import { type CourseLayout, solidsOf, treatTotal } from './course.ts';
+import { advance, fallingIcicleBox, icicleBoxNow, icicleFloors, placeDogAt, seesawTip, update } from './game.ts';
 import { score } from './score.ts';
 import { FRAME, atDogHeight, flatCourse, runFor, runUntilHeartLost, startRun, tap } from './test-support.ts';
 
@@ -397,7 +397,7 @@ describe('falling icicles', () => {
     const walker = startRun(icicleCourse(true)());
     while (walker.dog.body.center.x + DOG_HALF_SIZE.x < 900 - 20) update(walker, { jump: false }, FRAME);
     // Already standing in the snow before the dog gets there.
-    expect(fallingIcicleBox(900, walker.icicleDrops[0]!.drop).min.y).toBe(GROUND_TOP);
+    expect(fallingIcicleBox({ x: 900, drops: true }, walker.icicleDrops[0]!.drop, GROUND_TOP).min.y).toBe(GROUND_TOP);
     runUntilHeartLost(walker, 2);
     expect(walker.hearts).toBe(2);
     expect(someTakeOffWorks(icicleCourse(true), range(700, 880, 5), (run) => run.dog.body.center.x > 1_000)).toBe(true);
@@ -417,6 +417,47 @@ describe('falling icicles', () => {
       }
       expect(highest, `drops: ${drops}`).toBeLessThanOrEqual(GROUND_TOP + EAVE_BOTTOM + 0.5);
     }
+  });
+
+  describe('under a shelf', () => {
+    const SHELF = GROUND_TOP + 330;
+    const LOW_SHELF = GROUND_TOP + 160;
+    const shelfCourse = (drops: boolean, lowShelf = false) => () =>
+      flatCourse(50_000, {
+        branches: [{ x0: 700, x1: 1_300, top: SHELF }, ...(lowShelf ? [{ x0: 800, x1: 1_200, top: LOW_SHELF }] : [])],
+        fallingIcicles: [{ x: 1_000, drops, top: SHELF }],
+      });
+
+    it('drops onto the floor below and sticks there as a spike', () => {
+      const walker = startRun(shelfCourse(true)());
+      while (walker.dog.body.center.x + DOG_HALF_SIZE.x < 1_000 - 20) update(walker, { jump: false }, FRAME);
+      const box = icicleBoxNow(walker, 0);
+      expect(box.min.y).toBe(GROUND_TOP);
+      expect(box.max.y).toBeCloseTo(GROUND_TOP + 44);
+      runUntilHeartLost(walker, 2);
+      expect(walker.hearts).toBe(2);
+    });
+
+    it('drops onto a lower shelf when there is one', () => {
+      const layout = shelfCourse(true, true)();
+      expect(icicleFloors(layout)).toEqual([LOW_SHELF]);
+      const run = startRun(layout);
+      runFor(run, 4);
+      expect(icicleBoxNow(run, 0).min.y).toBe(LOW_SHELF);
+    });
+
+    it('lets the dog run under a hanging one, has no eave, and hangs again after a respawn', () => {
+      const walker = startRun(shelfCourse(false)());
+      runFor(walker, 6);
+      expect(walker.hearts).toBe(3);
+      // No eave: nothing solid but the shelf itself.
+      expect(walker.fixedSolids).toHaveLength(solidsOf(walker.layout).length);
+      const dropped = startRun(shelfCourse(true)());
+      while (dropped.dog.body.center.x < 900) update(dropped, { jump: false }, FRAME);
+      expect(dropped.icicleDrops[0]!.drop).toBeGreaterThan(0);
+      placeDogAt(dropped, 400);
+      expect(dropped.icicleDrops[0]!.drop).toBe(0);
+    });
   });
 
   it('leaves a hanging icicle for the dog to run under, and a jump there hits it', () => {

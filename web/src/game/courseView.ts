@@ -114,7 +114,7 @@ export function drawCourse(scene: Phaser.Scene, layout: CourseLayout, mood: Mood
     art.drawRingFront(ringFronts, x);
   }
   for (const x of layout.seesaws) art.drawSeesawBase(chunkAt(x), x);
-  for (const icicle of layout.fallingIcicles) art.drawEave(chunkAt(icicle.x), icicle.x);
+  for (const icicle of layout.fallingIcicles) if (icicle.top === undefined) art.drawEave(chunkAt(icicle.x), icicle.x);
   // Tunnels go in front of the dog, which crawls through out of sight.
   const tunnels = scene.add.graphics().setDepth(11);
   for (const t of layout.tunnels) art.drawTunnel(tunnels, t.x0, t.x1, t.base);

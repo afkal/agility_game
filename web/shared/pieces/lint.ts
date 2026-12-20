@@ -12,8 +12,10 @@
  * - Lakes (Winter Summit): a flag on the shore and on every island, a climb
  *   that starts within reach of the flag, and a middle path that runs all the
  *   way across, under any summit too.
+ * - An icicle under a shelf hangs from a shelf, high enough to run under.
  */
-import { GROUND_TOP, LAKE_MIN_WIDTH, SNOWMAN_WIDTH } from '../constants.ts';
+import { GROUND_TOP, ICICLE_BOTTOM, LAKE_MIN_WIDTH, SNOWMAN_WIDTH } from '../constants.ts';
+import { SINGLE_ICICLE_LENGTH, icicleFloors, icicleHang } from '../game.ts';
 import { type CourseLayout, gapsOf, treatTotal } from '../course.ts';
 import type { CourseDef, PieceSpan } from '../courseData.ts';
 import { type Mechanic, PATTERNS, type Params, type PatternName, type StepDef } from './patterns.ts';
@@ -137,6 +139,21 @@ export function lintCourse(def: CourseDef, layout: CourseLayout, pieces: PieceSp
     }
     if (b - reached > PATH_GAP) warnings.push({ piece, message: `the path over the lake gives out at x=${Math.round(reached)}, ${Math.round(b - reached)} px before the far shore` });
   }
+
+  // Icicles under shelves: a shelf to hang from, and room to run under one that stays.
+  const shelves = [...layout.branches, ...(layout.springs ?? []), ...(layout.crumbles ?? [])];
+  const floors = icicleFloors(layout);
+  layout.fallingIcicles.forEach((icicle, i) => {
+    if (icicle.top === undefined) return;
+    const piece = pieceAt(pieces, icicle.x);
+    if (!shelves.some((b) => b.top === icicle.top && icicle.x >= b.x0 && icicle.x <= b.x1)) {
+      warnings.push({ piece, message: `the icicle at x=${Math.round(icicle.x)} hangs from no shelf` });
+    }
+    const room = icicleHang(icicle) - SINGLE_ICICLE_LENGTH - floors[i]!;
+    if (room < ICICLE_BOTTOM) {
+      warnings.push({ piece, message: `the icicle at x=${Math.round(icicle.x)} hangs ${Math.round(room)} px above what is below: too low to run under (${ICICLE_BOTTOM} needed)` });
+    }
+  });
 
   // Upper routes pay more than the ground below them.
   for (const route of layout.upperRoutes ?? []) {

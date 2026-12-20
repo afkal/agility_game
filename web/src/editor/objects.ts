@@ -3,9 +3,10 @@
 // looks like.
 
 import { GROUND_TOP, RING_CENTER_HEIGHT, RING_INNER_RADIUS, SNOWMAN_HEIGHT, SNOWMAN_WIDTH } from '../../shared/constants.ts';
-import type { CourseLayout } from '../../shared/course.ts';
+import type { CourseLayout, FallingIcicle } from '../../shared/course.ts';
 import { hurdleBox, snowPileParts } from '../../shared/course.ts';
 import type { EditableList } from '../../shared/courseData.ts';
+import { fallingIcicleBox, icicleFloors } from '../../shared/game.ts';
 
 /** A box in world coordinates (y up). */
 export interface Box {
@@ -21,7 +22,7 @@ export interface ItemAt {
 }
 
 /** Lists in the order they are picked from: small things on top of big ones. */
-const PICK_ORDER: EditableList[] = ['cookies', 'powerUps', 'hurdles', 'rings', 'snowmen', 'branches', 'springs', 'crumbles', 'snowPiles', 'tables'];
+const PICK_ORDER: EditableList[] = ['cookies', 'powerUps', 'fallingIcicles', 'hurdles', 'rings', 'snowmen', 'branches', 'springs', 'crumbles', 'snowPiles', 'tables'];
 
 /** Names for the editor's buttons. */
 export const LIST_NAMES: Record<EditableList, string> = {
@@ -35,6 +36,7 @@ export const LIST_NAMES: Record<EditableList, string> = {
   tables: 'Gift box',
   springs: 'Spring',
   crumbles: 'Crumbling branch',
+  fallingIcicles: 'Icicle',
 };
 
 export function boxOf(layout: CourseLayout, list: EditableList, index: number): Box | null {
@@ -73,6 +75,10 @@ export function boxOf(layout: CourseLayout, list: EditableList, index: number): 
       const t = item as Record<string, number>;
       return { x0: t.x0!, y0: GROUND_TOP, x1: t.x1!, y1: t.top! };
     }
+    case 'fallingIcicles': {
+      const box = fallingIcicleBox(item as unknown as FallingIcicle, 0, icicleFloors(layout)[index] ?? GROUND_TOP);
+      return { x0: box.min.x - 12, y0: box.min.y, x1: box.max.x + 12, y1: box.max.y + 10 };
+    }
   }
 }
 
@@ -88,8 +94,13 @@ export function itemAt(layout: CourseLayout, x: number, y: number): ItemAt | nul
   return null;
 }
 
-/** A new item for `list` at a world point, with x measured from `pieceX0` (as overrides.add stores it). */
-export function newItem(list: EditableList, x: number, y: number, pieceX0: number): Record<string, unknown> {
+/**
+ * A new item for `list` at a world point, with x measured from `pieceX0` (as
+ * overrides.add stores it). An icicle placed under a shelf hangs from the
+ * lowest shelf above the point; one placed with no shelf above hangs from an
+ * eave over the snow.
+ */
+export function newItem(list: EditableList, x: number, y: number, pieceX0: number, layout?: CourseLayout): Record<string, unknown> {
   const dx = Math.round(x - pieceX0);
   const up = Math.round(Math.max(y, GROUND_TOP));
   switch (list) {
@@ -112,5 +123,10 @@ export function newItem(list: EditableList, x: number, y: number, pieceX0: numbe
       return { x0: dx };
     case 'tables':
       return { x0: dx - 100, x1: dx + 100, top: Math.max(up, GROUND_TOP + 80) };
+    case 'fallingIcicles': {
+      const shelves = layout ? [...layout.branches, ...(layout.springs ?? []), ...(layout.crumbles ?? [])] : [];
+      const above = shelves.filter((b) => x >= b.x0 && x <= b.x1 && b.top > y).map((b) => b.top);
+      return above.length > 0 ? { x: dx, drops: true, top: Math.min(...above) } : { x: dx, drops: true };
+    }
   }
 }

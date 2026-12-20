@@ -10,7 +10,7 @@ import type { CoatColour } from '../../shared/camp.ts';
 import Phaser from 'phaser';
 import { CRUMBLE_DELAY, CRUMBLE_FALL_TIME, GRAVITY, PRIZE_SCALE, STARTING_HEARTS, REINDEER_WIDTH, DOG_HALF_SIZE, ELF_BALL_RADIUS, GROUND_TOP, SEESAW_LENGTH, JUMP_VELOCITY, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
 import { type CourseLayout, reindeerBox, seesawRamp, treatTotal } from '../../shared/course.ts';
-import { type GameState, advance, placeDogAt, elfBallAt, elfFlightTime, fallingIcicleBox, newGame, seesawTip } from '../../shared/game.ts';
+import { type GameState, advance, placeDogAt, elfBallAt, elfFlightTime, icicleBoxNow, icicleFloors, newGame, seesawTip } from '../../shared/game.ts';
 import { type Level, levelTitle } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
 import { leftEdge } from '../../shared/player.ts';
@@ -521,12 +521,13 @@ export class PlayScene extends Phaser.Scene {
       g.setVisible(x0 < camera.scrollX + WORLD_WIDTH && x0 + 2 * CHUNK > camera.scrollX);
     });
     this.icicleGraphics.clear();
+    const floors = icicleFloors(state.layout);
     state.layout.fallingIcicles.forEach((icicle, i) => {
       if (icicle.x < camera.scrollX - 50 || icicle.x > camera.scrollX + WORLD_WIDTH + 50) return;
-      const box = fallingIcicleBox(icicle.x, state.icicleDrops[i]!.drop);
+      const box = icicleBoxNow(state, i);
       // Once in the snow, the tip is buried: draw it just reaching below the surface.
-      const landed = box.min.y <= GROUND_TOP;
-      art.drawFallingIcicle(this.icicleGraphics, icicle.x, box.max.y, landed ? GROUND_TOP - 8 : box.min.y);
+      const landed = box.min.y <= floors[i]!;
+      art.drawFallingIcicle(this.icicleGraphics, icicle.x, box.max.y, landed ? floors[i]! - 8 : box.min.y);
     });
     this.seesawPlanks.clear();
     state.layout.seesaws.forEach((x0, i) => {

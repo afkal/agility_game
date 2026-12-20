@@ -7,7 +7,7 @@ import { GROUND_TOP } from '../../shared/constants.ts';
 import type { CourseLayout } from '../../shared/course.ts';
 import { seesawRamp } from '../../shared/course.ts';
 import type { PieceSpan } from '../../shared/courseData.ts';
-import { newGame, seesawTip } from '../../shared/game.ts';
+import { fallingIcicleBox, icicleFloors, newGame, seesawTip } from '../../shared/game.ts';
 import type { Mood, Treat } from '../../shared/levels/registry.ts';
 import type { Difficulty, LevelReport } from '../../tools/level/check.ts';
 import * as art from '../game/art.ts';
@@ -197,7 +197,10 @@ export class EditorScene extends Phaser.Scene {
       const ramp = seesawRamp(x0, seesawTip(state, i));
       art.drawSeesawPlank(moving, ramp.start, ramp.end);
     });
-    for (const icicle of layout.fallingIcicles) art.drawFallingIcicle(moving, icicle.x, GROUND_TOP + 200, GROUND_TOP + 140);
+    layout.fallingIcicles.forEach((icicle, i) => {
+      const box = fallingIcicleBox(icicle, 0, icicleFloors(layout)[i]!);
+      art.drawFallingIcicle(moving, icicle.x, box.max.y, box.min.y);
+    });
     for (const x of layout.snowballs) art.drawSnowball(moving, 14, x, art.sy(GROUND_TOP + 14));
     this.drawOverlay(view);
     this.drawHandWork(view);

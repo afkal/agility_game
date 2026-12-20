@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import winterWonderland from '../courses/winter-wonderland.json' with { type: 'json' };
 import { type CourseDef, buildCourseWithPieces, parseCourse } from '../courseData.ts';
+import { GROUND_TOP } from '../constants.ts';
 import { lintCourse } from './lint.ts';
 
 const lint = (def: CourseDef) => {
@@ -30,6 +31,24 @@ describe('course lint', () => {
   it('warns of obstacles standing on each other', () => {
     const crowded = course([lead, { id: 'h', pattern: 'freeform', params: { length: 1000 }, overrides: { add: [{ list: 'hurdles', item: { x: 300 } }, { list: 'rings', item: { x: 340 } }] } }]);
     expect(lint(crowded).some((w) => w.includes('stand on each other'))).toBe(true);
+  });
+
+  it('warns of an icicle that hangs from no shelf, or too low to run under', () => {
+    const shelf = (top: number, icicleTop: number): Piece => ({
+      id: 'cave',
+      pattern: 'freeform',
+      params: { length: 1500 },
+      overrides: {
+        add: [
+          { list: 'branches', item: { x0: 300, x1: 900, top } },
+          { list: 'fallingIcicles', item: { x: 600, drops: false, top: icicleTop } },
+        ],
+      },
+    });
+    const icicleWarnings = (piece: Piece) => lint(course([lead, piece])).filter((w) => w.includes('icicle'));
+    expect(icicleWarnings(shelf(GROUND_TOP + 330, GROUND_TOP + 330))).toEqual([]);
+    expect(icicleWarnings(shelf(GROUND_TOP + 330, GROUND_TOP + 400))).toEqual(['cave: the icicle at x=1500 hangs from no shelf']);
+    expect(icicleWarnings(shelf(GROUND_TOP + 220, GROUND_TOP + 220)).some((w) => w.includes('too low to run under'))).toBe(true);
   });
 
   it('passes a lake built by the lake pattern, and warns of one with no path or flag', () => {
