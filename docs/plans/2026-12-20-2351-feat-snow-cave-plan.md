@@ -24,7 +24,7 @@ its own record, has its own points (`ownPoints`), and shows no treat total.
 
 - **Tall courses** (`rules.tall`): the camera follows the dog up and down, with
   an altitude readout. The cave uses it.
-- **Ledges:** branches, springs (a bounce of about 250 px by itself, about
+- **Ledges:** branches (drawn as ice shelves in the cave), springs (a bounce of about 250 px by itself, about
   520 px with a tap), crumbling branches. The `climb` pattern builds a staircase
   of them to a height.
 - **Boosters** (`powerUp` piece): turbo 4 s, magnet 6 s, shield 5 s,
@@ -46,9 +46,16 @@ its own record, has its own points (`ownPoints`), and shows no treat total.
 | Layer | Height above the floor | How you get there | Feel |
 |---|---|---|---|
 | **Floor** | 0 | You are already there | The main route. Always passable, home of the icicle halls and the snowball avalanche. Few treats. |
-| **Lower gallery** | about 400–550 px | Branch steps, a double jump | Calmer than the floor and a refuge from the snowballs. *Easy–medium.* More treats. |
+| **Lower gallery** | about 400–550 px | Ice-shelf steps, a double jump | Calmer than the floor and a refuge from the snowballs. *Easy–medium.* More treats. |
 | **Crystal gallery** | about 900–1,100 px | Springs and crumbling ice shelves from the lower gallery | *Medium–hard.* Many treats; the triple jump booster waits here. |
 | **Crystal crown** | about 1,600 px | **Only with the triple jump**, from a spring at the end of the crystal gallery | The reward: the prize bone (×25) and a treat arc. A missed jump falls safely onto the crystal gallery. |
+
+**Branching (decided 2026-12-20):** the cave forks at several places on each
+level. From the floor there are several openings up to level 1, from level 1
+several up to level 2, and from level 2 up to level 3. A climb that fails
+leaves the dog on the level it was on, which carries on; it can try again at
+the next fork. So each level is a tunnel of its own running alongside the
+others, with forks up between them, rather than one climb per act.
 
 Rules held by tests and the bot (same spirit as the summit):
 
@@ -98,8 +105,11 @@ bone the most.
   up, in place of the summit's stars and northern lights. Snowfall is replaced
   by slowly drifting ice glitter.
 - **Light at both ends:** daylight in the cave mouth and at the exit.
-- **Ledges as ice shelves:** the galleries' branches drawn as shelves of ice and
-  packed snow; springs as snow cushions on ice, crumbling ledges as cracked ice.
+- **No branches at all (decided 2026-12-20):** the whole cave is made of ice
+  and snow. Every ledge is a shelf of ice or packed snow (they still play as
+  ledges: the dog jumps up through them from below and lands on top), springs
+  are snow cushions on ice, crumbling ledges are cracked ice. Each level reads
+  as a tunnel floor of snow with the ice wall behind it.
 - **Floor icicles:** the cabin eave they hang from becomes a low rock-and-ice
   overhang of the cave roof (same size and the same solid, a new picture).
 
