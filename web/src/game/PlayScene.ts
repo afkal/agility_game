@@ -201,7 +201,8 @@ export class PlayScene extends Phaser.Scene {
       this,
       levelTitle(this.options.level),
       this.state.layout.checkpoints.length + 1,
-      treatTotal(this.state.layout),
+      // The new game's courses split into routes, so no run gets every treat.
+      this.options.level.ownPoints ? null : treatTotal(this.state.layout),
     );
 
     this.input.on('pointerdown', () => {
@@ -263,6 +264,11 @@ export class PlayScene extends Phaser.Scene {
   }
 
   /** Start the level again from the beginning. */
+  /** Treats collected so far in the run. */
+  treats(): number {
+    return this.state?.gingerbread ?? 0;
+  }
+
   restart(): void {
     this.state = this.newState(this.state.layout);
     for (const piece of this.confetti) piece.piece.destroy();

@@ -25,6 +25,8 @@ export interface RunResult {
   score: number;
   /** Trick points, on courses with tricks. */
   tricks?: number;
+  /** Treats of this run already counted through bankTreats before it finished. */
+  banked?: number;
 }
 
 /** What happened to a finished run's result. */
@@ -46,6 +48,12 @@ export interface StartGameOptions {
   wearItem?: (itemId: string) => Promise<Outfit>;
   /** Called when the dog reaches the finish; resolves when saving is done. */
   saveResult: (result: RunResult) => Promise<SaveOutcome>;
+  /**
+   * Count treats from a run that has not finished, so none are lost: called
+   * when the dog runs out of hearts, when the player stops, and when the game
+   * is hidden or closed. Each call carries only treats not counted before.
+   */
+  bankTreats?: (treats: number) => void;
   /** Called when the player leaves for the calendar. */
   onExit: () => void;
   /** The dog's own name, when it is not one of the calendar's dogs. */
@@ -104,6 +112,25 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
 
   let finishedAt = 0;
   let countdownTimer: ReturnType<typeof setTimeout> | null = null;
+  // This run's treats counted so far through bankTreats, and whether the run is over.
+  let banked = 0;
+  let runOver = false;
+  /** Count the run's treats not counted yet, while it is under way. */
+  const bankTreats = () => {
+    if (!options.bankTreats || runOver) return;
+    const fresh = scene.treats() - banked;
+    if (fresh <= 0) return;
+    banked += fresh;
+    options.bankTreats(fresh);
+  };
+  /** A new run on the same course. */
+  const playAgain = () => {
+    finish.hidden = true;
+    banked = 0;
+    runOver = false;
+    scene.restart();
+    startCountdown();
+  };
   const scene = new PlayScene({
     level: options.level,
     dogId: options.dogId,
@@ -113,13 +140,16 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     onFinish: (gingerbread, hearts, tricks) => {
       finishedAt = performance.now();
       pauseButton.hidden = true;
-      showFinish(runResult(options.level, gingerbread, hearts, tricks));
+      runOver = true;
+      showFinish({ ...runResult(options.level, gingerbread, hearts, tricks), banked });
     },
     sounds,
     ...(options.practice ? { practice: options.practice } : {}),
     onGameOver: () => {
       finishedAt = performance.now();
       pauseButton.hidden = true;
+      bankTreats();
+      runOver = true;
       showGameOver();
     },
   });
@@ -168,7 +198,10 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
       pauseScreen.hidden = true;
       countDown(RESUME_COUNTDOWN);
     });
-    stop.addEventListener('click', exit);
+    stop.addEventListener('click', () => {
+      bankTreats();
+      exit();
+    });
   }
 
   /** Show 3, 2, 1 over the paused course, then let the run go on. */
@@ -188,10 +221,14 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape' || event.key === 'p' || event.key === 'P') pause();
   };
-  // Leaving the game for another app or tab pauses it.
+  // Leaving the game for another app or tab pauses it, and counts the treats
+  // so far in case the game is never come back to.
   const onHidden = () => {
-    if (document.hidden) pause();
+    if (!document.hidden) return;
+    pause();
+    bankTreats();
   };
+  window.addEventListener('pagehide', bankTreats);
   window.addEventListener('keydown', onKey);
 
   /**
@@ -237,11 +274,7 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     );
     finish.hidden = false;
     showButtonsSoon(buttons);
-    again.addEventListener('click', () => {
-      finish.hidden = true;
-      scene.restart();
-      startCountdown();
-    });
+    again.addEventListener('click', playAgain);
     toCalendar.addEventListener('click', exit);
   }
 
@@ -324,11 +357,7 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     };
     void save();
 
-    again.addEventListener('click', () => {
-      finish.hidden = true;
-      scene.restart();
-      startCountdown();
-    });
+    again.addEventListener('click', playAgain);
     toCalendar.addEventListener('click', exit);
   }
 
@@ -338,6 +367,7 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
     destroyed = true;
     if (countdownTimer !== null) clearTimeout(countdownTimer);
     window.removeEventListener('keydown', onKey);
+    window.removeEventListener('pagehide', bankTreats);
     document.removeEventListener('visibilitychange', onHidden);
     stopFollowing();
     exitFullscreen();

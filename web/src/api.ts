@@ -78,7 +78,9 @@ export interface Api {
   /** The player's dog in the new game (null before they have made one) and their totals and records. */
   campProfile(playerId: string): Promise<{ dog: CampDog | null; stats: CampStats }>;
   /** Save a finished run in the new game; resolves to the player's new stats. */
-  postCampRun(run: { playerId: string; course: number; treats: number; hearts: number; tricks: number }): Promise<{ record: boolean; stats: CampStats }>;
+  postCampRun(run: { playerId: string; course: number; treats: number; hearts: number; tricks: number; banked: number }): Promise<{ record: boolean; stats: CampStats }>;
+  /** Count treats from a run that did not finish; the request outlives the page if it is closing. */
+  postCampTreats(treats: { playerId: string; course: number; treats: number }): Promise<{ stats: CampStats }>;
   /** Make or change the player's dog in the new game. */
   setCampDog(playerId: string, dog: CampDog): Promise<CampDog>;
 }
@@ -112,7 +114,7 @@ export class HttpError extends Error {
   }
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function call<T>(method: string, path: string, body?: unknown, keepalive = false): Promise<T> {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   const key = testKey();
   if (key) headers['x-test-key'] = key;
@@ -121,6 +123,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    keepalive,
   });
   if (!res.ok) throw new HttpError(res.status, `${method} ${path} failed with ${res.status}`);
   return (await res.json()) as T;
@@ -162,6 +165,7 @@ export const api: Api = {
     call('PUT', `/api/players/${encodeURIComponent(playerId)}/outfit`, { dog, slot, item }),
   campProfile: (playerId) => call('GET', `/api/camp/players/${encodeURIComponent(playerId)}`),
   postCampRun: (run) => call('POST', '/api/camp/runs', run),
+  postCampTreats: (treats) => call('POST', '/api/camp/treats', treats, true),
   setCampDog: async (playerId, dog) =>
     (await call<{ dog: CampDog }>('PUT', `/api/camp/players/${encodeURIComponent(playerId)}/dog`, dog)).dog,
 };

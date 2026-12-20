@@ -11,12 +11,15 @@ export class Hud {
   private readonly count: Phaser.GameObjects.Text;
   private readonly flags: Phaser.GameObjects.Text;
   private readonly flagTotal: number;
-  private readonly cookieTotal: number;
+  private readonly cookieTotal: number | null;
   private shownHearts = -1;
   private pulse = 0;
 
-  /** `flagTotal` counts the finish as the last flag. */
-  constructor(scene: Phaser.Scene, title: string, flagTotal: number, cookieTotal: number) {
+  /**
+   * `flagTotal` counts the finish as the last flag. `cookieTotal` is null on
+   * courses whose routes rule each other out, where no run gets every treat.
+   */
+  constructor(scene: Phaser.Scene, title: string, flagTotal: number, cookieTotal: number | null) {
     this.flagTotal = flagTotal;
     this.cookieTotal = cookieTotal;
     this.hearts = scene.add.graphics().setScrollFactor(0).setDepth(40);
@@ -30,7 +33,7 @@ export class Hud {
       .setShadow(2, 2, '#2c4a70', 4);
     scene.add.image(WORLD_WIDTH - 205, 44, 'cookie').setScrollFactor(0).setDepth(40).setScale(1.2);
     this.count = scene.add
-      .text(WORLD_WIDTH - 173, 44, `0/${cookieTotal}`, { fontFamily: FONT, fontSize: '36px', color: '#ffffff' })
+      .text(WORLD_WIDTH - 173, 44, this.treatText(0), { fontFamily: FONT, fontSize: '36px', color: '#ffffff' })
       .setOrigin(0, 0.5)
       .setScrollFactor(0)
       .setDepth(40)
@@ -43,8 +46,12 @@ export class Hud {
       .setShadow(2, 2, '#2c4a70', 4);
   }
 
+  private treatText(gingerbread: number): string {
+    return this.cookieTotal === null ? String(gingerbread) : `${gingerbread}/${this.cookieTotal}`;
+  }
+
   update(hearts: number, gingerbread: number, flagsReached: number, heartLost: boolean): void {
-    this.count.setText(`${gingerbread}/${this.cookieTotal}`);
+    this.count.setText(this.treatText(gingerbread));
     this.flags.setText(`${flagsReached}/${this.flagTotal}`);
     if (heartLost) this.pulse = 1;
     if (hearts !== this.shownHearts || this.pulse > 0) {

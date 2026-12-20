@@ -470,6 +470,33 @@ describe('the new game', () => {
     expect(stats).toEqual({ treats: total + 5, runs: 2, best: { [WINTER.day]: { points: total * 10 + 100 } } });
   });
 
+  it('counts treats from unfinished runs towards biscuits, never runs or records', async () => {
+    const { call, register } = setup(december(3));
+    const player = await register('Timo');
+    // Out of hearts with 12 treats: they count.
+    expect((await call('POST', '/api/camp/treats', { playerId: player.id, course: WINTER.day, treats: 12 })).body.stats).toEqual({ treats: 12, runs: 0, best: {} });
+    // A run whose first 7 treats were counted when the game was hidden, then finished with 20.
+    await call('POST', '/api/camp/treats', { playerId: player.id, course: WINTER.day, treats: 7 });
+    const finished = await call('POST', '/api/camp/runs', { playerId: player.id, course: WINTER.day, treats: 20, hearts: 3, banked: 7 });
+    expect(finished.body).toMatchObject({ points: 20 * 10 + 150, record: true });
+    expect(finished.body.stats).toEqual({ treats: 12 + 20, runs: 1, best: { [WINTER.day]: { points: 20 * 10 + 150 } } });
+  });
+
+  it('refuses impossible unfinished treats', async () => {
+    const { call, register } = setup(december(3));
+    const player = await register('Timo');
+    const treats = (body: object) => call('POST', '/api/camp/treats', { playerId: player.id, course: WINTER.day, treats: 1, ...body });
+    expect((await treats({})).status).toBe(200);
+    expect((await treats({ treats: 0 })).status).toBe(400);
+    expect((await treats({ treats: 2.5 })).status).toBe(400);
+    expect((await treats({ treats: cookieCount(WINTER) + 1 })).status).toBe(400);
+    expect((await treats({ course: 1 })).status).toBe(400);
+    expect((await treats({ playerId: 'nobody' })).status).toBe(400);
+    const run = (body: object) => call('POST', '/api/camp/runs', { playerId: player.id, course: WINTER.day, treats: 5, hearts: 3, ...body });
+    expect((await run({ banked: 6 })).status).toBe(400);
+    expect((await run({ banked: -1 })).status).toBe(400);
+  });
+
   it('keeps Winter Summit records apart from Winter Wonderland', async () => {
     const { call, register } = setup(december(3));
     const player = await register('Timo');

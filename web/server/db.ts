@@ -80,6 +80,13 @@ export class Store {
         created_at TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS camp_runs_player ON camp_runs (player_id, course);
+      CREATE TABLE IF NOT EXISTS camp_treats (
+        player_id TEXT NOT NULL REFERENCES players(id),
+        course INTEGER NOT NULL,
+        treats INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS camp_treats_player ON camp_treats (player_id);
       CREATE TABLE IF NOT EXISTS camp_dogs (
         player_id TEXT PRIMARY KEY REFERENCES players(id),
         name TEXT NOT NULL,
@@ -94,6 +101,9 @@ export class Store {
     // New-game dogs made before collars could be chosen wear red.
     const campColumns = this.db.prepare("SELECT name FROM pragma_table_info('camp_dogs')").all() as { name: string }[];
     if (!campColumns.some((c) => c.name === 'collar')) this.db.exec("ALTER TABLE camp_dogs ADD COLUMN collar TEXT NOT NULL DEFAULT 'red';");
+    // Treats of a run already counted before it finished, from before they were.
+    const campRunColumns = this.db.prepare("SELECT name FROM pragma_table_info('camp_runs')").all() as { name: string }[];
+    if (!campRunColumns.some((c) => c.name === 'banked')) this.db.exec('ALTER TABLE camp_runs ADD COLUMN banked INTEGER NOT NULL DEFAULT 0;');
   }
 
   /**
@@ -222,19 +232,38 @@ export class Store {
     return row ? { name: row.name, colour: row.colour, collar: row.collar } : undefined;
   }
 
-  /** Keep a finished run in the new game. */
-  addCampRun(run: { playerId: string; course: number; treats: number; hearts: number; points: number }): void {
+  /**
+   * Keep a finished run in the new game. `banked` is how many of its treats
+   * were already counted while it was under way (see addCampTreats).
+   */
+  addCampRun(run: { playerId: string; course: number; treats: number; hearts: number; points: number; banked?: number }): void {
     this.db
-      .prepare('INSERT INTO camp_runs (player_id, course, treats, hearts, points, stars, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .prepare('INSERT INTO camp_runs (player_id, course, treats, hearts, points, stars, banked, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       // Stars were dropped (2026-12-13); the column stays for old rows and new ones store 0.
-      .run(run.playerId, run.course, run.treats, run.hearts, run.points, 0, new Date().toISOString());
+      .run(run.playerId, run.course, run.treats, run.hearts, run.points, 0, run.banked ?? 0, new Date().toISOString());
   }
 
-  /** The player's finished runs in the new game, added up, and each course's best. */
+  /** Count treats from a run that has not finished: out of hearts, stopped, or the game closed. */
+  addCampTreats(playerId: string, course: number, treats: number): void {
+    this.db
+      .prepare('INSERT INTO camp_treats (player_id, course, treats, created_at) VALUES (?, ?, ?, ?)')
+      .run(playerId, course, treats, new Date().toISOString());
+  }
+
+  /**
+   * The player's totals in the new game: every treat collected, finished or
+   * not; the finished runs; and each course's best.
+   */
   campTotals(playerId: string): { treats: number; runs: number; best: Record<number, CourseBest> } {
     const totals = this.db
-      .prepare('SELECT COALESCE(SUM(treats), 0) AS treats, COUNT(*) AS runs FROM camp_runs WHERE player_id = ?')
+      .prepare(
+        `SELECT COALESCE(SUM(treats - banked), 0) AS treats, COUNT(*) AS runs FROM camp_runs WHERE player_id = ?`,
+      )
       .get(playerId) as { treats: number; runs: number };
+    const unfinished = this.db
+      .prepare('SELECT COALESCE(SUM(treats), 0) AS treats FROM camp_treats WHERE player_id = ?')
+      .get(playerId) as { treats: number };
+    totals.treats += unfinished.treats;
     const rows = this.db
       .prepare('SELECT course, MAX(points) AS points FROM camp_runs WHERE player_id = ? GROUP BY course')
       .all(playerId) as { course: number; points: number }[];

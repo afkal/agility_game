@@ -251,18 +251,42 @@ export function createApp(options: AppOptions): Hono {
     const { treats, hearts } = body;
     // Trick points come in whole flips; a course without tricks has none.
     const tricks = body?.tricks ?? 0;
+    // Treats of this run already counted while it was under way.
+    const banked = body?.banked ?? 0;
     const total = cookieCount(level);
     const valid =
-      Number.isInteger(treats) && treats >= 0 && treats <= total && Number.isInteger(hearts) && hearts >= 1 && hearts <= STARTING_HEARTS;
+      Number.isInteger(treats) &&
+      treats >= 0 &&
+      treats <= total &&
+      Number.isInteger(hearts) &&
+      hearts >= 1 &&
+      hearts <= STARTING_HEARTS &&
+      Number.isInteger(banked) &&
+      banked >= 0 &&
+      banked <= treats;
     const validTricks =
       Number.isInteger(tricks) && tricks >= 0 && tricks <= MAX_TRICK_POINTS && tricks % FLIP_POINTS === 0 && (tricks === 0 || level.rules?.tricks === true);
     if (!valid || !validTricks) return c.json({ error: 'invalid-run' }, 400);
     const points = coursePoints({ treats, tricks, hearts });
     const before = store.campTotals(player.id).best[level.day];
-    store.addCampRun({ playerId: player.id, course: level.day, treats, hearts, points });
+    store.addCampRun({ playerId: player.id, course: level.day, treats, hearts, points, banked });
     // A first finish counts as a record too.
     const record = !before || points > before.points;
     return c.json({ points, record, stats: campStats(player.id) });
+  });
+
+  // Treats from a run that did not finish: out of hearts, stopped, or the
+  // game closed. They count towards the player's biscuits, never a record.
+  app.post('/api/camp/treats', async (c) => {
+    const body = await c.req.json().catch(() => null);
+    const player = typeof body?.playerId === 'string' ? store.getPlayer(body.playerId) : undefined;
+    if (!player) return c.json({ error: 'unknown-player' }, 400);
+    const level = CAMP_COURSES.find((l) => l.day === body?.course);
+    if (!level?.ownPoints) return c.json({ error: 'unknown-course' }, 400);
+    const treats = body?.treats;
+    if (!Number.isInteger(treats) || treats < 1 || treats > cookieCount(level)) return c.json({ error: 'invalid-treats' }, 400);
+    store.addCampTreats(player.id, level.day, treats);
+    return c.json({ stats: campStats(player.id) });
   });
 
   app.put('/api/camp/players/:id/dog', async (c) => {

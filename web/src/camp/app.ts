@@ -71,6 +71,15 @@ export class CampApp {
     this.root.replaceChildren(screen);
   }
 
+  /** New totals; a menu already on screen shows them at once. */
+  private setStats(stats: CampStats): void {
+    this.stats = stats;
+    const bar = this.root.querySelector('.camp-bar');
+    if (!bar) return;
+    bar.querySelector('.camp-stats')?.remove();
+    bar.append(statsBar(stats));
+  }
+
   private async signedIn(player: Player): Promise<void> {
     this.player = player;
     storePlayerId(player.id);
@@ -335,11 +344,25 @@ export class CampApp {
         outfit: outfitOf(dog.collar),
         saveResult: async (result) => {
           try {
-            const saved = await this.api.postCampRun({ playerId: player.id, course: level.day, treats: result.gingerbread, hearts: result.hearts, tricks: result.tricks ?? 0 });
-            this.stats = saved.stats;
+            const saved = await this.api.postCampRun({
+              playerId: player.id,
+              course: level.day,
+              treats: result.gingerbread,
+              hearts: result.hearts,
+              tricks: result.tricks ?? 0,
+              banked: result.banked ?? 0,
+            });
+            this.setStats(saved.stats);
             return { status: 'saved', record: saved.record };
           } catch {
             return { status: 'failed' };
+          }
+        },
+        bankTreats: async (treats) => {
+          try {
+            this.setStats((await this.api.postCampTreats({ playerId: player.id, course: level.day, treats })).stats);
+          } catch {
+            // Lost: a closing page or no network. The run's later treats still count.
           }
         },
         onExit: () => this.showCourses(),
