@@ -1,5 +1,5 @@
 // Game sounds, made on the fly with the Web Audio API: sleigh bells,
-// a soft note or a crunch for each treat, fireworks, and the first line of Jingle Bells
+// a soft note for each treat, a spring pad's rattle, fireworks, and the first line of Jingle Bells
 // (James Lord Pierpont, 1857, in the public domain) for the finale.
 //
 // Browsers only play sound after the player has touched the page, so the
@@ -148,12 +148,11 @@ export class ChristmasSounds {
   }
 
   /**
-   * The dog crunching a bone-shaped biscuit: a dull bite and a few quick
-   * crackles, each a short burst of band-passed noise. Every crunch is a
-   * little different, so a row of treats does not sound like one sample
-   * played over and over. A big treat gets a longer chew.
+   * A spring pad throwing the dog up: a dull thump and a few quick rattles of
+   * the springs, each a short burst of band-passed noise. Every one is a
+   * little different, so bounce after bounce does not sound like one sample.
    */
-  crunch(big = false): void {
+  spring(): void {
     const a = this.ready();
     if (!a) return;
     const bite = a.ctx.createOscillator();
@@ -167,7 +166,7 @@ export class ChristmasSounds {
     bite.start(a.now);
     bite.stop(a.now + 0.08);
 
-    const crackles = big ? 7 : 3 + Math.floor(Math.random() * 2);
+    const crackles = 3 + Math.floor(Math.random() * 2);
     let at = 0.004;
     for (let i = 0; i < crackles; i++) {
       const fade = 1 - i / (crackles + 1);
@@ -176,7 +175,7 @@ export class ChristmasSounds {
     }
   }
 
-  /** One crackle of a crunch: a short, sharp burst of noise around `frequency`. */
+  /** One rattle of a spring: a short, sharp burst of noise around `frequency`. */
   private crackle(volume: number, length: number, frequency: number, delay: number): void {
     const a = this.ready();
     if (!a) return;
