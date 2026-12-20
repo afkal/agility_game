@@ -2,10 +2,15 @@
 // a soft note for each treat, a spring pad's rattle, fireworks, and the first line of Jingle Bells
 // (James Lord Pierpont, 1857, in the public domain) for the finale.
 //
+// One sound is a recording: the dog crunching a treat on the camp's courses,
+// cut from "7 eating crunches" by StarNinjas on OpenGameArt
+// (https://opengameart.org/content/7-eating-crunches, CC0).
+//
 // Browsers only play sound after the player has touched the page, so the
 // game calls `unlock()` from its tap and key handlers.
 
 const STORAGE_KEY = 'agility-sound';
+const CRUNCH_URL = '/sounds/crunch.wav';
 
 /** Ratios of a bell's partials to its note, and how loud each one rings. */
 const BELL_PARTIALS: [number, number][] = [
@@ -36,6 +41,8 @@ export class ChristmasSounds {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
+  /** The crunch recording, once loaded; it starts loading when the audio does. */
+  private crunchSample: AudioBuffer | null = null;
   private on: boolean;
   /** For the cookie notes: when the last one played and how far up the scale a row has climbed. */
   private lastChime = -Infinity;
@@ -72,8 +79,39 @@ export class ChristmasSounds {
       this.master = this.ctx.createGain();
       this.master.gain.value = 0.5;
       this.master.connect(this.ctx.destination);
+      void this.load(this.ctx);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
+  }
+
+  private async load(ctx: AudioContext): Promise<void> {
+    try {
+      const data = await (await fetch(CRUNCH_URL)).arrayBuffer();
+      this.crunchSample = await ctx.decodeAudioData(data);
+    } catch {
+      // Without the recording, treats just make no crunch.
+    }
+  }
+
+  /**
+   * The dog crunching a treat: the recording, a little higher or lower each
+   * time so a row of treats does not sound like one sample over and over. A
+   * prize treat gets a second, deeper bite.
+   */
+  crunch(big = false): void {
+    const a = this.ready();
+    if (!a || !this.crunchSample) return;
+    const bite = (delay: number, rate: number, volume: number) => {
+      const source = a.ctx.createBufferSource();
+      source.buffer = this.crunchSample;
+      source.playbackRate.value = rate;
+      const gain = a.ctx.createGain();
+      gain.gain.value = volume;
+      source.connect(gain).connect(a.out);
+      source.start(a.now + delay);
+    };
+    bite(0, 0.92 + Math.random() * 0.16, 1);
+    if (big) bite(0.13, 0.8, 0.9);
   }
 
   close(): void {
