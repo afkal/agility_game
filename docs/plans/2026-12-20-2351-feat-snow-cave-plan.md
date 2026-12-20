@@ -1,0 +1,163 @@
+---
+title: "Snow Cave: a layered cave course for Agility Camp"
+type: feat
+status: draft
+date: 2026-12-20
+---
+
+# Snow Cave
+
+## Goal
+
+A third camp course after Winter Wonderland and Winter Summit: a long snow
+cave with a floor and three galleries above it. **The higher the gallery, the
+harder it is to reach and the more treats it holds.** The top gallery can only
+be reached with a booster, the triple jump. The cave's own obstacles are
+**falling icicles** (many of them in places) and **rolling snowballs** (a
+whole avalanche of them in one stretch).
+
+Built in the course editor, from the pieces Winter Summit already uses, plus a
+cave look and a few small new mechanics. Like the other camp courses it keeps
+its own record, has its own points (`ownPoints`), and shows no treat total.
+
+## What exists today (and what that means for the cave)
+
+- **Tall courses** (`rules.tall`): the camera follows the dog up and down, with
+  an altitude readout. The cave uses it.
+- **Ledges:** branches, springs (a bounce of about 250 px by itself, about
+  520 px with a tap), crumbling branches. The `climb` pattern builds a staircase
+  of them to a height.
+- **Boosters** (`powerUp` piece): turbo 4 s, magnet 6 s, shield 5 s,
+  **triple jump 8 s** (a third jump in the air after the double jump).
+- **Reach, roughly:** jump about 180 px, double jump about 350 px, spring jump
+  about 520 px, spring jump + double jump about 640 px. The triple jump adds
+  roughly another air jump on top. The exact numbers come from the bot and a
+  test, as with the summit jump.
+- **Falling icicles** (`icicleRow`): hang from an eave at **ground level only**;
+  some drop when the dog is about 340 px away and stick in the snow as spikes.
+  The eave above them blocks a jump.
+- **Snowballs** (`snowballs`): roll towards the dog **along the ground only**,
+  never on ledges.
+- So icicles and snowballs belong on the **cave floor** today. Putting icicles
+  up in the galleries is new work (see "New mechanics").
+
+## The cave in layers
+
+| Layer | Height above the floor | How you get there | Feel |
+|---|---|---|---|
+| **Floor** | 0 | You are already there | The main route. Always passable, home of the icicle halls and the snowball avalanche. Few treats. |
+| **Lower gallery** | about 400–550 px | Branch steps, a double jump | Calmer than the floor and a refuge from the snowballs. *Easy–medium.* More treats. |
+| **Crystal gallery** | about 900–1,100 px | Springs and crumbling ice shelves from the lower gallery | *Medium–hard.* Many treats; the triple jump booster waits here. |
+| **Crystal crown** | about 1,600 px | **Only with the triple jump**, from a spring at the end of the crystal gallery | The reward: the prize bone (×25) and a treat arc. A missed jump falls safely onto the crystal gallery. |
+
+Rules held by tests and the bot (same spirit as the summit):
+
+- **The floor always finishes.** No tier is mandatory, except possibly one
+  short underground stream (see open questions).
+- **A fall never lands in danger it could not see:** each gallery has the one
+  below it as a safety net.
+- **The crown needs the triple jump.** A spring jump with a double jump falls
+  short of the crown by a clear margin (at least about 60 px) from anywhere on
+  the launch spring; with the triple jump it reaches from anywhere on the
+  spring. A test holds both, like `summit.test.ts`.
+- **The booster is close enough.** The triple jump lasts 8 s, so it sits on the
+  crystal gallery about 3–4 s of running before the launch spring: enough time
+  to get there, not enough to waste.
+
+## The course, in acts (about 3 minutes, about 50,000 px)
+
+1. **Cave Mouth** (about 35 s, easy). From snow and daylight into the cave. A
+   few single icicles on the floor, one of which drops, to teach them. The
+   first short lower gallery over solid floor, with a treat arc, so going up is
+   learnt where a miss costs nothing. Flag.
+2. **Icicle Hall** (about 45 s, medium). The floor runs under a long hall of
+   icicles: rows of them, several dropping, in a rhythm the player has to read.
+   The lower gallery runs above the whole hall as the calmer, harder-to-reach
+   alternative with more treats. A first spring climb to a short crystal
+   gallery. Flag.
+3. **Snowball Tunnel** (about 40 s, medium). An avalanche on the floor: many
+   snowballs in quick succession (for example 8–10 in about 6 s). A **shield**
+   on the floor just before it for those who stay low. The lower gallery above
+   is the escape route: it is reached by a climb right before the tunnel. Flag.
+4. **Crystal Shaft** (about 50 s, hard). The tallest stretch, with all four
+   layers. Crumbling ice shelves and springs up to the crystal gallery; the
+   **triple jump booster** on it; at its end the launch spring and the jump to
+   the **Crystal crown** with the prize bone. From the crown a long fall back
+   to the floor: room for a flip chain (Dizzy!). Flag.
+5. **Exit** (about 15 s, easy). Out of the cave into the light, the finish.
+
+Route values (to check with the bot, as with the summit's 32 vs 28): the floor
+alone gives the least; each layer up clearly more; the crown with its prize
+bone the most.
+
+## Look
+
+- **New mood `cave`:** dark blue walls of ice and packed snow in the
+  background, a jagged roof edge with hanging icicles drawn at the top of the
+  view, faint glowing ice crystals (cyan, a little lilac) that thicken higher
+  up, in place of the summit's stars and northern lights. Snowfall is replaced
+  by slowly drifting ice glitter.
+- **Light at both ends:** daylight in the cave mouth and at the exit.
+- **Ledges as ice shelves:** the galleries' branches drawn as shelves of ice and
+  packed snow; springs as snow cushions on ice, crumbling ledges as cracked ice.
+- **Floor icicles:** the cabin eave they hang from becomes a low rock-and-ice
+  overhang of the cave roof (same size and the same solid, a new picture).
+
+## New mechanics (each optional; the course works with the first group only)
+
+**Needed (small):**
+
+1. **Cave mood:** background, roof edge, crystals, glitter (drawing only).
+2. **Cave art** for ledges, springs, crumbling ledges and the icicle overhang
+   (drawing only, chosen by the mood).
+3. **The course** itself, `shared/courses/snow-cave.json`, made in the editor,
+   with a `CAMP_COURSES` entry ("Snow Cave", ❄️ or 🧊, "Climb the ice galleries
+   to the crystal crown"). The server keeps its record apart, as for the summit.
+
+**Worth adding (medium):**
+
+4. **Icicles under ledges:** single icicles hanging under a gallery, dropping
+   onto the layer below when the dog comes near. Brings the icicles up into the
+   cave instead of only the floor. Needs the icicle's height to come from its
+   ledge instead of the ground, in the rules, the bot and the editor.
+5. **Icicle ceiling** (already on the editor plan's list): icicles under a
+   ledge that knock the dog down if a double jump reaches them, so the player
+   chooses between a single and a double jump.
+
+**Later:**
+
+6. **Icy ledges:** a gallery shelf with the ice behaviour the floor already has.
+7. **Snowballs in the galleries** rolling along a shelf (snowballs are
+   ground-only today).
+
+Everything new is opt-in by layout lists, as with springs, so the calendar
+doors, Winter Wonderland and Winter Summit play exactly as before, and the
+golden replays stay unchanged.
+
+## Phases
+
+1. **Look:** the cave mood and art, tried on a short test course in the editor.
+2. **Course:** acts 1–5 with today's pieces (floor icicles, snowballs,
+   branches, springs, crumbling ledges, boosters, the prize bone), bot checks
+   and a crown test; family play.
+3. **Icicles in the galleries** (4, and 5 if wanted), placed into acts 2 and 4.
+4. **Polish** from play: route values, spacing of the icicle rhythm, the
+   avalanche's density.
+
+**Done when:** the floor finishes without boosters; every treat is reachable;
+the crown is reachable only with the triple jump, from anywhere on the launch
+spring; the family has played it and someone has reached the crown within a
+few tries.
+
+## Open questions
+
+- **Underground stream:** keep the floor continuous (every gallery optional),
+  or add one short stream in act 2 or 4 that forces a climb to the lower
+  gallery, as the summit's lakes do?
+- **Icicles in the galleries** (new mechanic 4): in the first version, or after
+  the course has been played with floor icicles only?
+- **The triple jump booster:** only on the crystal gallery (earned by climbing),
+  or also a second one on the floor for weaker players?
+- **Mood of the light:** a dark cave with glowing crystals, or a brighter
+  blue-ice cave?
+- **Length:** about 3 minutes, like the summit, or shorter?
