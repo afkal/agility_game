@@ -21,7 +21,7 @@ your own dog → show it to friends.
 | S2 | **Hybrid prices.** A few items are cheap, so the first buy comes soon; prices then climb, and most items are expensive. |
 | S3 | **The shop sells more than outfits:** new courses, features later, and new dogs. Outfits come first. |
 | S4 | **Every treat counts** (already live, f33c1b4): bones from unfinished runs count too. Trick points stay score only and buy nothing. |
-| S5 | Placement *(proposed, not yet confirmed)*: a third tab in the camp menu, **Dog · Courses · Shop**. |
+| S5 | Placement: outfits are sold **inside the Dog tab** (no third tab for now); new courses are sold **on the Courses tab**, shown locked with their price. A Shop tab of its own can come later if the catalogue grows. |
 
 ## The economy
 
@@ -59,9 +59,9 @@ Alma versions). The collar stays the free starting item in the neck slot.
 ### Courses (phase 2)
 
 Winter Wonderland and Winter Summit stay free. New courses, built with the
-course editor, are bought in the shop. A bought course shows on the Courses
-tab; an unbought one shows locked with its price, so the player sees what to
-save for.
+course editor, are bought right on the Courses tab: an unbought course shows
+locked with its price, so the player sees what to save for, and tapping it
+asks to buy. A bought course plays like the free ones.
 
 ### Features (later)
 
@@ -91,23 +91,22 @@ outfit. Needs new dog drawings and "several dogs per player" on the Dog tab.
 
 ### Game
 
-- The Shop tab lists items by slot with picture and price; owned items are
-  marked. Tapping an item **tries it on the dog** at the top of the screen
-  before buying. Items the player cannot afford yet show how many bones are
-  still missing.
-- The Dog tab shows the dog in its outfit and lets the player put owned items
-  on and off.
+- The Dog tab is also the shop: it shows the dog in its outfit, and below it
+  the items by slot with picture and price. Owned items are marked and put on
+  or off with a tap. Tapping an unowned item **tries it on the dog** before
+  buying. Items the player cannot afford yet show how many bones are still
+  missing.
+- The Courses tab lists locked courses with their price after the free ones.
 - The dog runs the courses in its outfit (the game already draws outfits).
 
 ## Phases
 
-1. **Outfit shop:** balance, purchases, outfit, Shop tab, try-on, 12–16 new items.
-2. **Courses for bones:** locked courses in the shop and on the Courses tab, with the next new course.
+1. **Outfit shop:** balance, purchases, outfit, shop in the Dog tab, try-on, 12–16 new items.
+2. **Courses for bones:** locked courses with prices on the Courses tab, with the next new course.
 3. **Features:** cosmetic effects.
 4. **New dogs.**
 
 ## Open questions
 
-- S5: a Shop tab of its own, or the shop inside the Dog tab?
 - The first item list and its prices (a picture sheet to choose from, made in the course of phase 1).
 - Should the balance count bones collected before the shop opens? (Proposed: yes, everyone starts with what they have earned.)
