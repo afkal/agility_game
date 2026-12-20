@@ -76,7 +76,7 @@ const BLACK = 0x22252c;
 /** Elmo's and Laku's colour of a shared item. */
 const boys = (dog: DogId, elmo: number, laku: number) => (dog === 'laku' ? laku : elmo);
 
-const star = (x: number, y: number, r: number, c: number): Shape => ({
+export const star = (x: number, y: number, r: number, c: number): Shape => ({
   t: 'poly',
   c,
   p: Array.from({ length: 10 }, (_, i) => {
@@ -121,7 +121,7 @@ const FRONT_LEG: readonly (readonly [number, number, number])[] = [
 ];
 
 /** A lower leg to dress: its outline, where a sock starts, and where the paw meets the snow. */
-interface Leg {
+export interface Leg {
   key: string;
   rows: readonly (readonly [number, number, number])[];
   top: number;
@@ -134,7 +134,7 @@ const LEGS: readonly Leg[] = [
 ];
 
 /** The leg's outline between two heights, a little wider so its black edge stays hidden. */
-function legBand(leg: Leg, from: number, to: number, c: number, grow = 0.6): Shape {
+export function legBand(leg: Leg, from: number, to: number, c: number, grow = 0.6): Shape {
   const inside = leg.rows.filter(([y]) => y >= from - 0.01 && y <= to + 0.01);
   const rows = inside.length > 0 ? inside : [leg.rows.reduce((a, b) => (Math.abs(b[0] - from) < Math.abs(a[0] - from) ? b : a))];
   const first = rows[0]!;
@@ -147,7 +147,7 @@ function legBand(leg: Leg, from: number, to: number, c: number, grow = 0.6): Sha
 }
 
 /** The leg's width at a height. */
-function legAt(leg: Leg, y: number): { left: number; right: number } {
+export function legAt(leg: Leg, y: number): { left: number; right: number } {
   const row = leg.rows.reduce((a, b) => (Math.abs(b[0] - y) < Math.abs(a[0] - y) ? b : a));
   return { left: row[1], right: row[2] };
 }
@@ -156,13 +156,13 @@ function legAt(leg: Leg, y: number): { left: number; right: number } {
  * Something worn on the paws, shaped from the dog's own legs so it covers
  * them. The hind and the front legs are placed one by one in the studio.
  */
-function onPaws(draw: (leg: Leg) => Shape[]): { shapes: Shape[]; pieces: ItemPiece[] } {
+export function onPaws(draw: (leg: Leg) => Shape[]): { shapes: Shape[]; pieces: ItemPiece[] } {
   const pieces = LEGS.map((leg) => ({ key: leg.key, shapes: draw(leg) }));
   return { shapes: pieces.flatMap((piece) => piece.shapes), pieces };
 }
 
 /** A thin seam between the two hind paws, so both still show under one sock. */
-const pawSeam = (leg: Leg, c: number): Shape[] =>
+export const pawSeam = (leg: Leg, c: number): Shape[] =>
   leg.key === 'hind' ? [{ t: 'line', p: [-32.8, 29.5, -33.3, 31.5, -33.6, 33.4], w: 1, c }] : [];
 
 export const ITEMS: readonly Item[] = [
