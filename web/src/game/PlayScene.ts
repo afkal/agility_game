@@ -121,6 +121,7 @@ export class PlayScene extends Phaser.Scene {
   private checkpointFlags: Phaser.GameObjects.Graphics[] = [];
   private cookieImages: Phaser.GameObjects.Image[] = [];
   private prizeLabels: (Phaser.GameObjects.Text | null)[] = [];
+  private prizeGlows: (Phaser.GameObjects.Graphics | null)[] = [];
   private powerUpImages: Phaser.GameObjects.Image[] = [];
   /** Speed lines, magnet ring and shield bubble around the dog. */
   private powerUpLayer: Phaser.GameObjects.Graphics | null = null;
@@ -358,6 +359,7 @@ export class PlayScene extends Phaser.Scene {
     this.checkpointFlags = course.checkpointFlags;
     this.cookieImages = course.cookieImages;
     this.prizeLabels = course.prizeLabels;
+    this.prizeGlows = course.prizeGlows;
     this.powerUpImages = course.powerUpImages;
   }
 
@@ -526,10 +528,13 @@ export class PlayScene extends Phaser.Scene {
       const image = this.cookieImages[i]!;
       image.setVisible(!c.taken);
       image.y = art.sy(c.y) + Math.sin(this.elapsed * 2.5 + c.x * 0.01) * 4;
-      // A prize bone beats like a heart, to be seen from afar.
-      if (c.value > 1) image.setScale(PRIZE_SCALE * (1 + 0.08 * Math.sin(this.elapsed * 5)));
-      const label = this.prizeLabels[i];
-      if (label) label.setVisible(!c.taken).setY(image.y - PRIZE_LABEL_RISE);
+      if (c.value > 1) {
+        // A prize bone beats like a heart, its glow swelling with each beat.
+        const beat = Math.max(Math.sin(this.elapsed * 6), 0) ** 2;
+        image.setScale(PRIZE_SCALE * (1 + 0.18 * beat));
+        this.prizeGlows[i]?.setVisible(!c.taken).setY(image.y).setScale(0.8 + 0.6 * beat).setAlpha(0.5 + 0.5 * beat);
+        this.prizeLabels[i]?.setVisible(!c.taken).setY(image.y - PRIZE_LABEL_RISE);
+      }
     });
     state.powerUps.forEach((p, i) => {
       const image = this.powerUpImages[i]!;

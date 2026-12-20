@@ -45,7 +45,7 @@ export function boxOf(layout: CourseLayout, list: EditableList, index: number): 
     case 'cookies': {
       const treat = item as Record<string, number>;
       // A prize bone is drawn bigger.
-      return around(treat.x!, treat.y!, (treat.value ?? 1) > 1 ? 50 : 26);
+      return around(treat.x!, treat.y!, (treat.value ?? 1) > 1 ? 36 : 26);
     }
     case 'powerUps':
       return around((item as Record<string, number>).x!, (item as Record<string, number>).y!, 40);

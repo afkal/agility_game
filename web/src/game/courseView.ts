@@ -8,10 +8,11 @@ import Phaser from 'phaser';
 import { COOKIE_RADIUS, GROUND_TOP, LAKE_MIN_WIDTH, PRIZE_SCALE, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, TUNNEL_INNER_HEIGHT, WEAVE_POLE_SPACING, WORLD_WIDTH } from '../../shared/constants.ts';
 import { type CourseLayout, dogWalkParts, gapsOf, hurdleBox, treatValue } from '../../shared/course.ts';
 
-/** A prize bone's golden tint. */
-const PRIZE_TINT = 0xffd24a;
+/** A prize bone's golden tint, and the glow that beats behind it. */
+const PRIZE_TINT = 0xffe680;
+const PRIZE_GLOW = 0xfff1a8;
 /** How far above a prize bone's centre its "× 25" sits (its bottom edge). */
-export const PRIZE_LABEL_RISE = 50;
+export const PRIZE_LABEL_RISE = 38;
 import { elfHandHeight } from '../../shared/game.ts';
 import type { Mood, Treat } from '../../shared/levels/registry.ts';
 import * as art from './art.ts';
@@ -32,6 +33,8 @@ export interface CourseObjects {
   cookieImages: Phaser.GameObjects.Image[];
   /** A "× 25" above each prize bone, null for plain treats, in treat order. */
   prizeLabels: (Phaser.GameObjects.Text | null)[];
+  /** A soft glow behind each prize bone, centred on it, null for plain treats. */
+  prizeGlows: (Phaser.GameObjects.Graphics | null)[];
   powerUpImages: Phaser.GameObjects.Image[];
   /** One drawing per crumbling branch, placed at its start and top, for the play scene to shake and drop. */
   crumbles: Phaser.GameObjects.Graphics[];
@@ -190,7 +193,16 @@ export function drawCourse(scene: Phaser.Scene, layout: CourseLayout, mood: Mood
           .setDepth(6)
       : null,
   );
+  const prizeGlows = layout.cookies.map((c) => {
+    if (treatValue(c) <= 1) return null;
+    const glow = scene.add.graphics().setDepth(5).setPosition(c.x, art.sy(c.y));
+    for (let r = 46; r > 10; r -= 6) {
+      glow.fillStyle(PRIZE_GLOW, 0.1);
+      glow.fillCircle(0, 0, r);
+    }
+    return glow;
+  });
   if ((layout.powerUps ?? []).length > 0 && !scene.textures.exists(powerUpTexture('turbo'))) makePowerUpTextures(scene);
   const powerUpImages = (layout.powerUps ?? []).map((p) => scene.add.image(p.x, art.sy(p.y), powerUpTexture(p.kind)).setDepth(5));
-  return { chunks, checkpointFlags, cookieImages, prizeLabels, powerUpImages, crumbles, springs };
+  return { chunks, checkpointFlags, cookieImages, prizeLabels, prizeGlows, powerUpImages, crumbles, springs };
 }
