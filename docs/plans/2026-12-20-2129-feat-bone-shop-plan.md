@@ -110,3 +110,13 @@ outfit. Needs new dog drawings and "several dogs per player" on the Dog tab.
 
 - The first item list and its prices (a picture sheet to choose from, made in the course of phase 1).
 - Should the balance count bones collected before the shop opens? (Proposed: yes, everyone starts with what they have earned.)
+
+## Status (2026-12-20)
+
+**On hold, at the planning stage.** A first draft of 15 items and a picture
+sheet exist (`web/shared/campShop.ts`, dev-only page `/luukauppa`, commit
+85b9582). The user found the placements poor: only the ski goggles sat right
+as drawn. Borrowing calendar items' placements does not work for new shapes;
+when this resumes, each item needs fitting on the dog in the outfit studio
+(or drawing against the measured silhouette) before the item list and prices
+are chosen.
