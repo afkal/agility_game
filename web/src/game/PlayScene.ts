@@ -139,6 +139,7 @@ export class PlayScene extends Phaser.Scene {
   /** Trick-point texts rising from the dog after flips. */
   private cheers: { text: Phaser.GameObjects.Text; age: number; dx: number }[] = [];
   private dizzyStars: Phaser.GameObjects.Graphics | null = null;
+  private dizzyLabel: Phaser.GameObjects.Text | null = null;
   /** The dog's funny reactions: leaning in the turbo, a boast after an upper route, a sky treat. */
   private readonly reactions = new Reactions();
   private reaction: Reaction = { say: null, lean: 0, bounce: 1, scale: 1 };
@@ -795,14 +796,20 @@ export class PlayScene extends Phaser.Scene {
     this.cheers = this.cheers.filter((c) => c.age < CHEER_SECONDS);
   }
 
-  /** Little stars circling the dog's head for a moment after a chain of flips. */
+  /** Little stars circling the dog's head, and "Dizzy!" above them, for a moment after a chain of flips. */
   private updateDizzy(x: number, y: number): void {
     this.dizzyStars ??= this.add.graphics().setDepth(31);
+    this.dizzyLabel ??= this.add
+      .text(0, 0, 'Dizzy!', { fontFamily: 'FiraSans-Bold, sans-serif', fontSize: '30px', color: '#facc38', stroke: '#1e3a5f', strokeThickness: 5 })
+      .setOrigin(0.5, 1)
+      .setDepth(31);
     const g = this.dizzyStars;
     g.clear();
+    this.dizzyLabel.setVisible(this.dizzyTime > 0);
     if (this.dizzyTime <= 0) return;
     this.dizzyTime -= this.game.loop.delta / 1000;
     g.setAlpha(Math.min(1, this.dizzyTime / 0.4));
+    this.dizzyLabel.setPosition(x + 18, y - 18).setAlpha(Math.min(1, this.dizzyTime / 0.4));
     for (let i = 0; i < 3; i++) {
       const angle = this.elapsed * 6 + (i * Math.PI * 2) / 3;
       const sx = x + 18 + Math.cos(angle) * 34;
