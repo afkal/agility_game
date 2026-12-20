@@ -113,30 +113,30 @@ bone the most.
 - **Floor icicles:** the cabin eave they hang from becomes a low rock-and-ice
   overhang of the cave roof (same size and the same solid, a new picture).
 
-## New mechanics (each optional; the course works with the first group only)
+## New mechanics
 
-**Needed (small):**
+**Needed:**
 
 1. **Cave mood:** background, roof edge, crystals, glitter (drawing only).
 2. **Cave art** for ledges, springs, crumbling ledges and the icicle overhang
    (drawing only, chosen by the mood).
-3. **The course** itself, `shared/courses/snow-cave.json`, made in the editor,
+3. **Icicles under ledges** (in the first version, decided 2026-12-21): single
+   icicles hanging under an ice shelf, dropping onto the level below when the
+   dog comes near, as the floor icicles drop onto the floor. The shelf takes the
+   place of the cabin eave: it is already a solid, so a jump into it from below
+   bumps as an eave does. Needs the icicle's height to come from its shelf
+   instead of the ground, in the rules, the bot, the drawing and the editor (a
+   new piece, or an option on `icicleRow`: which shelf it hangs from).
+4. **The course** itself, `shared/courses/snow-cave.json`, made in the editor,
    with a `CAMP_COURSES` entry ("Snow Cave", ❄️ or 🧊, "Climb the ice galleries
    to the crystal crown"). The server keeps its record apart, as for the summit.
 
-**Worth adding (medium):**
+**Later, if play asks for them:**
 
-4. **Icicles under ledges:** single icicles hanging under a gallery, dropping
-   onto the layer below when the dog comes near. Brings the icicles up into the
-   cave instead of only the floor. Needs the icicle's height to come from its
-   ledge instead of the ground, in the rules, the bot and the editor.
-5. **Icicle ceiling** (already on the editor plan's list): icicles under a
-   ledge that knock the dog down if a double jump reaches them, so the player
-   chooses between a single and a double jump.
-
-**Later:**
-
-6. **Icy ledges:** a gallery shelf with the ice behaviour the floor already has.
+5. **Icicle ceiling** (on the editor plan's list): icicles under a ledge that
+   knock the dog down if a double jump reaches them, so the player chooses
+   between a single and a double jump.
+6. **Icy ledges:** a shelf with the ice behaviour the floor already has.
 7. **Snowballs in the galleries** rolling along a shelf (snowballs are
    ground-only today).
 
@@ -146,11 +146,13 @@ golden replays stay unchanged.
 
 ## Phases
 
-1. **Look:** the cave mood and art, tried on a short test course in the editor.
-2. **Course:** acts 1–5 with today's pieces (floor icicles, snowballs,
-   branches, springs, crumbling ledges, boosters, the prize bone), bot checks
+1. **Icicles under ledges:** the rule, the bot, a test (an icicle under a shelf
+   drops onto the level below, sticks there as a spike, and a respawn hangs it
+   again), and the editor piece.
+2. **Look:** the cave mood and art, tried on a short test course in the editor.
+3. **Course:** acts 1–5 (floor icicles, icicles under the shelves, snowballs,
+   ice shelves, springs, crumbling ice, boosters, the prize bone), bot checks
    and a crown test; family play.
-3. **Icicles in the galleries** (4, and 5 if wanted), placed into acts 2 and 4.
 4. **Polish** from play: route values, spacing of the icicle rhythm, the
    avalanche's density.
 
@@ -159,15 +161,13 @@ the crown is reachable only with the triple jump, from anywhere on the launch
 spring; the family has played it and someone has reached the crown within a
 few tries.
 
-## Open questions
+## Decisions (2026-12-21)
 
-- **Underground stream:** keep the floor continuous (every gallery optional),
-  or add one short stream in act 2 or 4 that forces a climb to the lower
-  gallery, as the summit's lakes do?
-- **Icicles in the galleries** (new mechanic 4): in the first version, or after
-  the course has been played with floor icicles only?
-- **The triple jump booster:** only on the crystal gallery (earned by climbing),
-  or also a second one on the floor for weaker players?
-- **Mood of the light:** a dark cave with glowing crystals, or a brighter
-  blue-ice cave?
-- **Length:** about 3 minutes, like the summit, or shorter?
+- **Forks:** several openings up from each level; a failed climb leaves the dog
+  on its level, which carries on. No mandatory climb, so no underground stream.
+- **All ice and snow:** no branches anywhere.
+- **Icicles under the shelves** in the first version, as well as on the floor.
+- **The triple jump booster** only on level 3 (the crystal gallery), earned by
+  climbing; none on the floor.
+- **Dark cave** with glowing crystals.
+- **About 3 minutes**, five acts.
