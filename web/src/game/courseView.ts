@@ -10,6 +10,8 @@ import { type CourseLayout, dogWalkParts, gapsOf, hurdleBox, treatValue } from '
 
 /** A prize bone's golden tint. */
 const PRIZE_TINT = 0xffd24a;
+/** How far right of a prize bone's centre its "× 25" starts. */
+const PRIZE_LABEL_GAP = 50;
 import { elfHandHeight } from '../../shared/game.ts';
 import type { Mood, Treat } from '../../shared/levels/registry.ts';
 import * as art from './art.ts';
@@ -28,6 +30,8 @@ export interface CourseObjects {
   chunks: Phaser.GameObjects.Graphics[];
   checkpointFlags: Phaser.GameObjects.Graphics[];
   cookieImages: Phaser.GameObjects.Image[];
+  /** A "× 25" beside each prize bone, null for plain treats, in treat order. */
+  prizeLabels: (Phaser.GameObjects.Text | null)[];
   powerUpImages: Phaser.GameObjects.Image[];
   /** One drawing per crumbling branch, placed at its start and top, for the play scene to shake and drop. */
   crumbles: Phaser.GameObjects.Graphics[];
@@ -172,7 +176,21 @@ export function drawCourse(scene: Phaser.Scene, layout: CourseLayout, mood: Mood
       : // On the longest night the cookies glow through the dark.
         scene.add.image(c.x, art.sy(c.y), 'cookie').setDepth(mood === 'solstice' ? 26 : 5),
   );
+  const prizeLabels = layout.cookies.map((c) =>
+    treatValue(c) > 1
+      ? scene.add
+          .text(c.x + PRIZE_LABEL_GAP, art.sy(c.y), `× ${treatValue(c)}`, {
+            fontFamily: 'FiraSans-Bold, sans-serif',
+            fontSize: '40px',
+            color: '#ffd24a',
+            stroke: '#3a2a00',
+            strokeThickness: 6,
+          })
+          .setOrigin(0, 0.5)
+          .setDepth(6)
+      : null,
+  );
   if ((layout.powerUps ?? []).length > 0 && !scene.textures.exists(powerUpTexture('turbo'))) makePowerUpTextures(scene);
   const powerUpImages = (layout.powerUps ?? []).map((p) => scene.add.image(p.x, art.sy(p.y), powerUpTexture(p.kind)).setDepth(5));
-  return { chunks, checkpointFlags, cookieImages, powerUpImages, crumbles, springs };
+  return { chunks, checkpointFlags, cookieImages, prizeLabels, powerUpImages, crumbles, springs };
 }
