@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { COOKIE_RADIUS, DOG_HALF_SIZE, EAVE_BOTTOM, GROUND_TOP, HURDLE_WIDTH, SEESAW_LENGTH, TUNNEL_HEIGHT } from './constants.ts';
+import { COOKIE_RADIUS, DOG_HALF_SIZE, PRIZE_VALUE, EAVE_BOTTOM, GROUND_TOP, HURDLE_WIDTH, SEESAW_LENGTH, TUNNEL_HEIGHT } from './constants.ts';
 import { Builder } from './builder.ts';
-import type { CourseLayout } from './course.ts';
+import { type CourseLayout, treatTotal } from './course.ts';
 import { advance, fallingIcicleBox, seesawTip, update } from './game.ts';
 import { score } from './score.ts';
 import { FRAME, atDogHeight, flatCourse, runFor, runUntilHeartLost, startRun, tap } from './test-support.ts';
@@ -238,6 +238,18 @@ describe('cookies and the finish', () => {
     expect(state.cookies[0]!.taken).toBe(true);
     runFor(state, 1);
     expect(state.gingerbread).toBe(1);
+  });
+
+  it('counts a prize bone as its worth in treats', () => {
+    const state = startRun(flatCourse(50_000, { cookies: [atDogHeight(300), { ...atDogHeight(600), value: PRIZE_VALUE }] }));
+    const events: string[] = [];
+    for (let t = 0; t < 3; t += FRAME) {
+      update(state, { jump: false }, FRAME);
+      events.push(...state.events);
+    }
+    expect(state.gingerbread).toBe(1 + PRIZE_VALUE);
+    expect(events.filter((e) => e === 'prize')).toHaveLength(1);
+    expect(treatTotal(state.layout)).toBe(1 + PRIZE_VALUE);
   });
 
   it('does not collect a cookie high above without a jump', () => {

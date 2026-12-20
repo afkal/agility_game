@@ -23,6 +23,7 @@ import {
   REINDEER_WIDTH,
   ELF_FAR_FLIGHT_TIME,
   ELF_FLIGHT_TIME,
+  PRIZE_VALUE,
 } from './constants.ts';
 import { type AFrame, type Branch, type BranchShape, type CourseLayout, type RoofHouse, aframeApex, snowPileParts } from './course.ts';
 import type { Vec2 } from './physics.ts';
@@ -1046,7 +1047,7 @@ export class Builder {
    *   with a jump between each, and ends over the far shore.
    * - With `summit`, an optional upper route climbs on from the path's
    *   start (springs, then crumbling branches) to `summitHeight`, ending in
-   *   one hard jump onto a reward ledge heaped with treats. Missing the
+   *   one hard jump onto a reward ledge with a prize bone. Missing the
    *   jump drops the dog onto the middle path, which runs under it all.
    */
   lake(options: { width: number; islands: number[]; islandLength: number; height: number; climb: 'branches' | 'springs'; rise: number; summit: boolean; summitHeight: number }): void {
@@ -1115,13 +1116,10 @@ export class Builder {
     // with a second jump after it carries the dog up there.
     const launch = this.spring(sx - 100, SUMMIT_SPRING_LENGTH, summitTop - SUMMIT_SPRING_DROP);
     const reward = this.ledgeAt(launch.x1 + SUMMIT_GAP, REWARD_LENGTH, summitTop, route);
-    for (let row = 0; row < 3; row++) {
-      for (let dx = 90; dx < REWARD_LENGTH - 80; dx += 40) {
-        const c = { x: reward.x0 + dx, y: reward.top + WALK + row * 70 };
-        this.layout.cookies.push(c);
-        route.cookies.push(c);
-      }
-    }
+    // One prize bone near the far end: whoever reaches the ledge runs into it.
+    const prize = { x: reward.x1 - 80, y: reward.top + WALK, value: PRIZE_VALUE };
+    this.layout.cookies.push(prize);
+    route.cookies.push(prize);
     route.x1 = Math.max(route.x1, reward.x1);
     (this.layout.upperRoutes ??= []).push(route);
   }

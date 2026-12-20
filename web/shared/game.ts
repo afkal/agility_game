@@ -37,6 +37,7 @@ import {
   SEESAW_TIP_DELAY,
   SEESAW_TIP_TIME,
   COOKIE_RADIUS,
+  PRIZE_SCALE,
   POWER_UP_RADIUS,
   DOG_WALK_HEIGHT,
   ELF_BALL_RADIUS,
@@ -45,6 +46,7 @@ import {
   ELF_HIT_SHARE,
 } from './constants.ts';
 import {
+  treatValue,
   type CourseLayout,
   type ElfThrow,
   type PowerUpSpot,
@@ -72,11 +74,13 @@ export interface Snowball {
 export interface Cookie {
   x: number;
   y: number;
+  /** How many treats it is worth: more than one for a prize bone. */
+  value: number;
   taken: boolean;
 }
 
 /** Something that happened during an update, for sounds and visual cues. */
-export type GameEvent = 'cookie' | 'checkpoint' | 'heartLost' | 'gameOver' | 'finish' | 'knockedOff' | 'flip' | 'powerUp' | 'spring';
+export type GameEvent = 'cookie' | 'prize' | 'checkpoint' | 'heartLost' | 'gameOver' | 'finish' | 'knockedOff' | 'flip' | 'powerUp' | 'spring';
 
 export interface GameState {
   layout: CourseLayout;
@@ -154,7 +158,7 @@ export function newGame(layout: CourseLayout, speed: number, tricks = false): Ga
     dog: dogStandingAt({ x: layout.startX, y: startSurface }),
     hearts: STARTING_HEARTS,
     gingerbread: 0,
-    cookies: layout.cookies.map((c) => ({ x: c.x, y: c.y, taken: false })),
+    cookies: layout.cookies.map((c) => ({ x: c.x, y: c.y, value: treatValue(c), taken: false })),
     powerUps: (layout.powerUps ?? []).map((p) => ({ ...p, taken: false })),
     checkpointsReached: layout.checkpoints.map(() => false),
     latestCheckpoint: null,
@@ -615,11 +619,12 @@ function collectCookies(state: GameState): void {
   const reach = COOKIE_RADIUS + extraReach(state.effects);
   for (const cookie of state.cookies) {
     if (cookie.taken) continue;
-    const box = aabbFromCenter(cookie, { x: reach, y: reach });
+    const r = cookie.value > 1 ? reach + COOKIE_RADIUS * (PRIZE_SCALE - 1) : reach;
+    const box = aabbFromCenter(cookie, { x: r, y: r });
     if (overlaps(box, dogBox)) {
       cookie.taken = true;
-      state.gingerbread += 1;
-      state.events.push('cookie');
+      state.gingerbread += cookie.value;
+      state.events.push(cookie.value > 1 ? 'prize' : 'cookie');
     }
   }
 }

@@ -14,7 +14,7 @@
  *   way across, under any summit too.
  */
 import { GROUND_TOP, LAKE_MIN_WIDTH, SNOWMAN_WIDTH } from '../constants.ts';
-import { type CourseLayout, gapsOf } from '../course.ts';
+import { type CourseLayout, gapsOf, treatTotal } from '../course.ts';
 import type { CourseDef, PieceSpan } from '../courseData.ts';
 import { type Mechanic, PATTERNS, type Params, type PatternName, type StepDef } from './patterns.ts';
 
@@ -140,9 +140,10 @@ export function lintCourse(def: CourseDef, layout: CourseLayout, pieces: PieceSp
 
   // Upper routes pay more than the ground below them.
   for (const route of layout.upperRoutes ?? []) {
-    const lower = layout.cookies.filter((c) => c.x >= route.x0 && c.x <= route.x1 && !route.cookies.includes(c)).length;
-    if (route.cookies.length <= lower) {
-      warnings.push({ piece: pieceAt(pieces, route.x0), message: `the upper route has ${route.cookies.length} treats, the ground below ${lower}: the risk does not pay` });
+    const lower = treatTotal({ cookies: layout.cookies.filter((c) => c.x >= route.x0 && c.x <= route.x1 && !route.cookies.includes(c)) });
+    const upper = treatTotal(route);
+    if (upper <= lower) {
+      warnings.push({ piece: pieceAt(pieces, route.x0), message: `the upper route has ${upper} treats, the ground below ${lower}: the risk does not pay` });
     }
   }
   return warnings;

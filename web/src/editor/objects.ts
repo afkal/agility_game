@@ -42,8 +42,11 @@ export function boxOf(layout: CourseLayout, list: EditableList, index: number): 
   if (item === undefined) return null;
   const around = (x: number, y: number, r: number) => ({ x0: x - r, y0: y - r, x1: x + r, y1: y + r });
   switch (list) {
-    case 'cookies':
-      return around((item as Record<string, number>).x!, (item as Record<string, number>).y!, 26);
+    case 'cookies': {
+      const treat = item as Record<string, number>;
+      // A prize bone is drawn bigger.
+      return around(treat.x!, treat.y!, (treat.value ?? 1) > 1 ? 50 : 26);
+    }
     case 'powerUps':
       return around((item as Record<string, number>).x!, (item as Record<string, number>).y!, 40);
     case 'branches':

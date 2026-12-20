@@ -8,8 +8,8 @@ import { POINTS_PER_COOKIE } from '../../shared/score.ts';
 import { DIZZY_CHAIN, FLIP_POINTS, FLIP_TIME } from '../../shared/tricks.ts';
 import type { CoatColour } from '../../shared/camp.ts';
 import Phaser from 'phaser';
-import { CRUMBLE_DELAY, CRUMBLE_FALL_TIME, GRAVITY, STARTING_HEARTS, REINDEER_WIDTH, DOG_HALF_SIZE, ELF_BALL_RADIUS, GROUND_TOP, SEESAW_LENGTH, JUMP_VELOCITY, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
-import { type CourseLayout, reindeerBox, seesawRamp } from '../../shared/course.ts';
+import { CRUMBLE_DELAY, CRUMBLE_FALL_TIME, GRAVITY, PRIZE_SCALE, STARTING_HEARTS, REINDEER_WIDTH, DOG_HALF_SIZE, ELF_BALL_RADIUS, GROUND_TOP, SEESAW_LENGTH, JUMP_VELOCITY, SNOWBALL_RADIUS, WORLD_HEIGHT, WORLD_WIDTH } from '../../shared/constants.ts';
+import { type CourseLayout, reindeerBox, seesawRamp, treatTotal } from '../../shared/course.ts';
 import { type GameState, advance, placeDogAt, elfBallAt, elfFlightTime, fallingIcicleBox, newGame, seesawTip } from '../../shared/game.ts';
 import { type Level, levelTitle } from '../../shared/levels/registry.ts';
 import type { DogId } from '../../shared/profiles.ts';
@@ -198,7 +198,7 @@ export class PlayScene extends Phaser.Scene {
       this,
       levelTitle(this.options.level),
       this.state.layout.checkpoints.length + 1,
-      this.state.layout.cookies.length,
+      treatTotal(this.state.layout),
     );
 
     this.input.on('pointerdown', () => {
@@ -291,7 +291,7 @@ export class PlayScene extends Phaser.Scene {
         this.state.dog.body.grounded = false;
       }
       practice?.onFrame?.(this.state, this.jumpQueued);
-      if (this.state.events.includes('cookie')) this.options.sounds?.chime();
+      if (this.state.events.includes('cookie') || this.state.events.includes('prize')) this.options.sounds?.chime();
       if (this.state.events.includes('finish')) {
         this.celebrate();
         const { gingerbread, hearts } = this.state;
@@ -524,6 +524,8 @@ export class PlayScene extends Phaser.Scene {
       const image = this.cookieImages[i]!;
       image.setVisible(!c.taken);
       image.y = art.sy(c.y) + Math.sin(this.elapsed * 2.5 + c.x * 0.01) * 4;
+      // A prize bone beats like a heart, to be seen from afar.
+      if (c.value > 1) image.setScale(PRIZE_SCALE * (1 + 0.08 * Math.sin(this.elapsed * 5)));
     });
     state.powerUps.forEach((p, i) => {
       const image = this.powerUpImages[i]!;
@@ -587,6 +589,10 @@ export class PlayScene extends Phaser.Scene {
     if (state.events.includes('cookie')) {
       if (said === 'Yum!') this.cheer(`Yum! +${POINTS_PER_COOKIE}`, 32, body.center.x, art.sy(body.center.y + 80));
       else this.cheer(`+${POINTS_PER_COOKIE}`, 26, body.center.x, art.sy(body.center.y + 80));
+    }
+    if (state.events.includes('prize')) {
+      const prize = state.cookies.find((c) => c.taken && c.value > 1 && Math.abs(c.x - body.center.x) < 200);
+      this.cheer(`Prize! +${(prize?.value ?? 1) * POINTS_PER_COOKIE}`, 44, body.center.x, art.sy(body.center.y + 120));
     }
     if (said === 'Top dog!') {
       this.cheer(said, 38, body.center.x, art.sy(body.center.y + 130));

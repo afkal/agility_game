@@ -49,6 +49,9 @@ export const FALL_LIMIT = -520;
 export const HURDLE_WIDTH = 16;
 export const HURDLE_HEIGHT = 45;
 export const COOKIE_RADIUS = 18;
+/** A prize bone is worth this many treats, and is this much bigger to catch. */
+export const PRIZE_VALUE = 25;
+export const PRIZE_SCALE = 2.2;
 /** How close the dog must come to a power-up to pick it up: a little more than a treat, since there are few. */
 export const POWER_UP_RADIUS = 30;
 

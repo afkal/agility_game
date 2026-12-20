@@ -478,6 +478,10 @@ describe('the new game', () => {
     expect(summit.body).toMatchObject({ points: cookieCount(SUMMIT) * 10 + 1000 + 50, record: true });
     const stats = (await call('GET', `/api/camp/players/${player.id}`)).body.stats;
     expect(Object.keys(stats.best).sort()).toEqual([String(WINTER.day), String(SUMMIT.day)].sort());
+    // The prize bone counts at its worth: more treats than there are treat spots is a valid run.
+    expect(cookieCount(SUMMIT)).toBeGreaterThan(SUMMIT.build().cookies.length);
+    const over = await call('POST', '/api/camp/runs', { playerId: player.id, course: SUMMIT.day, treats: cookieCount(SUMMIT) + 1, hearts: 1 });
+    expect(over.status).toBe(400);
   });
 
   it('refuses runs on courses outside the new game and impossible runs', async () => {

@@ -24,6 +24,21 @@ import {
 } from './constants.ts';
 import { type Aabb, type Ramp, type Solid, type Vec2, rampHeightAt } from './physics.ts';
 
+/** A treat on the course. A prize bone is worth `value` treats; others are worth one. */
+export interface TreatSpot extends Vec2 {
+  value?: number;
+}
+
+/** How many treats a treat spot is worth. */
+export function treatValue(t: { value?: number }): number {
+  return t.value ?? 1;
+}
+
+/** How many treats the course holds, prize bones counted at their worth. */
+export function treatTotal(layout: { cookies: { value?: number }[] }): number {
+  return layout.cookies.reduce((sum, c) => sum + treatValue(c), 0);
+}
+
 export interface Table {
   x0: number;
   x1: number;
@@ -130,7 +145,7 @@ export interface CourseLayout {
   fallingIcicles: { x: number; drops: boolean }[];
   tables: Table[];
   aframes: AFrame[];
-  cookies: Vec2[];
+  cookies: TreatSpot[];
   /** Checkpoint x positions, each on solid ground. */
   checkpoints: number[];
   /** Where each rolling snowball appears, as an x on the ground. */
@@ -167,7 +182,7 @@ export interface UpperRoute {
   x0: number;
   x1: number;
   branches: Branch[];
-  cookies: Vec2[];
+  cookies: TreatSpot[];
 }
 
 /**

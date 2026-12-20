@@ -5,8 +5,11 @@
 // play scene's own.
 
 import Phaser from 'phaser';
-import { COOKIE_RADIUS, GROUND_TOP, LAKE_MIN_WIDTH, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, TUNNEL_INNER_HEIGHT, WEAVE_POLE_SPACING, WORLD_WIDTH } from '../../shared/constants.ts';
-import { type CourseLayout, dogWalkParts, gapsOf, hurdleBox } from '../../shared/course.ts';
+import { COOKIE_RADIUS, GROUND_TOP, LAKE_MIN_WIDTH, PRIZE_SCALE, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, TUNNEL_INNER_HEIGHT, WEAVE_POLE_SPACING, WORLD_WIDTH } from '../../shared/constants.ts';
+import { type CourseLayout, dogWalkParts, gapsOf, hurdleBox, treatValue } from '../../shared/course.ts';
+
+/** A prize bone's golden tint. */
+const PRIZE_TINT = 0xffd24a;
 import { elfHandHeight } from '../../shared/game.ts';
 import type { Mood, Treat } from '../../shared/levels/registry.ts';
 import * as art from './art.ts';
@@ -161,7 +164,10 @@ export function drawCourse(scene: Phaser.Scene, layout: CourseLayout, mood: Mood
   const inTunnel = (c: { x: number; y: number }) =>
     layout.tunnels.some((t) => c.x > t.x0 && c.x < t.x1 && c.y < GROUND_TOP + (t.base ?? 0) + TUNNEL_INNER_HEIGHT);
   const cookieImages = layout.cookies.map((c) =>
-    inTunnel(c)
+    treatValue(c) > 1
+      ? // A prize bone: the treat, big and golden, in front of the course.
+        scene.add.image(c.x, art.sy(c.y), 'cookie').setDepth(6).setScale(PRIZE_SCALE).setTint(PRIZE_TINT)
+      : inTunnel(c)
       ? scene.add.image(c.x, art.sy(c.y), 'cookie').setDepth(12).setAlpha(COOKIE_IN_TUNNEL_ALPHA)
       : // On the longest night the cookies glow through the dark.
         scene.add.image(c.x, art.sy(c.y), 'cookie').setDepth(mood === 'solstice' ? 26 : 5),

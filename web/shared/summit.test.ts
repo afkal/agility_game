@@ -140,6 +140,13 @@ describe('the Winter Summit jump', () => {
   const taps = Array.from({ length: 116 }, (_, i) => i);
   const along = [0, 0.25, 0.5, 0.75, 1].map((p) => launch.x0 + p * (launch.x1 - launch.x0));
 
+  it('holds a prize bone near its far end, where the dog runs into it', () => {
+    const prizes = layout.cookies.filter((c) => (c.value ?? 1) > 1);
+    expect(prizes).toHaveLength(1);
+    expect(prizes[0]!.x).toBeGreaterThan(reward.x1 - 150);
+    expect(prizes[0]!.x).toBeLessThan(reward.x1);
+  });
+
   it('is never reached with one tap', () => {
     expect(along.some((x) => taps.some((t) => lands(x, [t])))).toBe(false);
   }, 30000);

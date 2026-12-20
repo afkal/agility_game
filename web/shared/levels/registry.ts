@@ -3,7 +3,7 @@
 
 import { DOOR_ONE_SPEED } from '../constants.ts';
 import { doorSpeed } from './speed.ts';
-import type { CourseLayout } from '../course.ts';
+import { type CourseLayout, treatTotal } from '../course.ts';
 import { door1, door2, door3, door4, door5, door6, door7 } from './week1.ts';
 import { door8, door9, door10, door11, door12, door13, door14 } from './week2.ts';
 import { door15, door16, door17, door18, door19, door20, door21 } from './week3.ts';
@@ -130,11 +130,11 @@ export function levelTitle(level: Level): string {
 
 const cookieCounts = new Map<number, number>();
 
-/** How many cookies the level holds, for validating results. */
+/** How many treats the level holds (prize bones at their worth), for validating results. */
 export function cookieCount(level: Level): number {
   let count = cookieCounts.get(level.day);
   if (count === undefined) {
-    count = level.build().cookies.length;
+    count = treatTotal(level.build());
     cookieCounts.set(level.day, count);
   }
   return count;
