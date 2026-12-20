@@ -91,12 +91,13 @@ export function startGame(host: HTMLElement, options: StartGameOptions): GameHan
   const countdown = el('div', 'game-countdown');
   countdown.hidden = true;
   root.append(canvasHost, pauseButton, rotate, finish, pauseScreen, countdown);
-  // Christmas Eve has sounds, with a button to turn them off.
-  const sounds = options.level.mood === 'village' ? new ChristmasSounds() : undefined;
+  // Christmas Eve and the camp's courses have sounds, with a button to turn them off.
+  const camp = Boolean(options.level.ownPoints);
+  const sounds = options.level.mood === 'village' || camp ? new ChristmasSounds() : undefined;
   if (sounds) {
     const soundButton = el('button', 'game-back game-sound', '');
     const show = () => {
-      soundButton.textContent = sounds.enabled ? '🔔' : '🔕';
+      soundButton.textContent = camp ? (sounds.enabled ? '🔊' : '🔇') : sounds.enabled ? '🔔' : '🔕';
       soundButton.setAttribute('aria-label', sounds.enabled ? t.soundOff : t.soundOn);
     };
     show();

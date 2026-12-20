@@ -1,5 +1,5 @@
-// Christmas Eve sounds, made on the fly with the Web Audio API: sleigh bells,
-// a soft note for each cookie, fireworks, and the first line of Jingle Bells
+// Game sounds, made on the fly with the Web Audio API: sleigh bells,
+// a soft note or a crunch for each treat, fireworks, and the first line of Jingle Bells
 // (James Lord Pierpont, 1857, in the public domain) for the finale.
 //
 // Browsers only play sound after the player has touched the page, so the
@@ -147,6 +147,65 @@ export class ChristmasSounds {
     }
   }
 
+  /**
+   * The dog crunching a bone-shaped biscuit: a dull bite and a few quick
+   * crackles, each a short burst of band-passed noise. Every crunch is a
+   * little different, so a row of treats does not sound like one sample
+   * played over and over. A big treat gets a longer chew.
+   */
+  crunch(big = false): void {
+    const a = this.ready();
+    if (!a) return;
+    const bite = a.ctx.createOscillator();
+    bite.type = 'triangle';
+    bite.frequency.setValueAtTime(190, a.now);
+    bite.frequency.exponentialRampToValueAtTime(80, a.now + 0.05);
+    const biteGain = a.ctx.createGain();
+    biteGain.gain.setValueAtTime(0.22, a.now);
+    biteGain.gain.exponentialRampToValueAtTime(0.0001, a.now + 0.06);
+    bite.connect(biteGain).connect(a.out);
+    bite.start(a.now);
+    bite.stop(a.now + 0.08);
+
+    const crackles = big ? 7 : 3 + Math.floor(Math.random() * 2);
+    let at = 0.004;
+    for (let i = 0; i < crackles; i++) {
+      const fade = 1 - i / (crackles + 1);
+      this.crackle(0.55 * fade, 0.018 + Math.random() * 0.02, 1400 + Math.random() * 2200, at);
+      at += 0.022 + Math.random() * 0.03;
+    }
+  }
+
+  /** One crackle of a crunch: a short, sharp burst of noise around `frequency`. */
+  private crackle(volume: number, length: number, frequency: number, delay: number): void {
+    const a = this.ready();
+    if (!a) return;
+    const start = a.now + delay;
+    const source = a.ctx.createBufferSource();
+    source.buffer = this.noiseBuffer(a.ctx);
+    const filter = a.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = frequency;
+    filter.Q.value = 1.2;
+    const gain = a.ctx.createGain();
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(volume, start + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    source.connect(filter).connect(gain).connect(a.out);
+    source.start(start, Math.random() * 0.8);
+    source.stop(start + length + 0.02);
+  }
+
+  /** A second of white noise, made once. */
+  private noiseBuffer(ctx: AudioContext): AudioBuffer {
+    if (!this.noise) {
+      this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const data = this.noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    return this.noise;
+  }
+
   /** A firework bursting: a soft thump and a crackling rush. */
   pop(volume = 0.5): void {
     const a = this.ready();
@@ -180,14 +239,9 @@ export class ChristmasSounds {
   private hiss(volume: number, length: number, frequency: number, delay: number): void {
     const a = this.ready();
     if (!a) return;
-    if (!this.noise) {
-      this.noise = a.ctx.createBuffer(1, a.ctx.sampleRate, a.ctx.sampleRate);
-      const data = this.noise.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    }
     const start = a.now + delay;
     const source = a.ctx.createBufferSource();
-    source.buffer = this.noise;
+    source.buffer = this.noiseBuffer(a.ctx);
     const filter = a.ctx.createBiquadFilter();
     filter.type = frequency > 4000 ? 'highpass' : 'bandpass';
     filter.frequency.value = frequency;

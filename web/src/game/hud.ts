@@ -12,6 +12,8 @@ export class Hud {
   private readonly flags: Phaser.GameObjects.Text;
   private readonly flagTotal: number;
   private readonly cookieTotal: number | null;
+  /** Where the first heart sits: further right when a sound button shares the corner with the pause button. */
+  private readonly heartsLeft: number;
   private shownHearts = -1;
   private pulse = 0;
 
@@ -19,8 +21,9 @@ export class Hud {
    * `flagTotal` counts the finish as the last flag. `cookieTotal` is null on
    * courses whose routes rule each other out, where no run gets every treat.
    */
-  constructor(scene: Phaser.Scene, title: string, flagTotal: number, cookieTotal: number | null) {
+  constructor(scene: Phaser.Scene, title: string, flagTotal: number, cookieTotal: number | null, soundButton = false) {
     this.flagTotal = flagTotal;
+    this.heartsLeft = soundButton ? 190 : 120;
     this.cookieTotal = cookieTotal;
     this.hearts = scene.add.graphics().setScrollFactor(0).setDepth(40);
     const flag = scene.add.graphics().setScrollFactor(0).setDepth(40);
@@ -61,7 +64,7 @@ export class Hud {
       for (let i = 0; i < STARTING_HEARTS; i++) {
         const full = i < hearts;
         const color = full ? art.HEART_RED : this.pulse > 0 && i === hearts ? art.GOLD : 0xffffff;
-        art.drawHeart(this.hearts, 40, color, full ? 1 : 0.45, 120 + i * 50, 46);
+        art.drawHeart(this.hearts, 40, color, full ? 1 : 0.45, this.heartsLeft + i * 50, 46);
       }
     }
   }

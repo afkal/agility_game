@@ -203,6 +203,7 @@ export class PlayScene extends Phaser.Scene {
       this.state.layout.checkpoints.length + 1,
       // The new game's courses split into routes, so no run gets every treat.
       this.options.level.ownPoints ? null : treatTotal(this.state.layout),
+      Boolean(this.options.sounds),
     );
 
     this.input.on('pointerdown', () => {
@@ -300,7 +301,11 @@ export class PlayScene extends Phaser.Scene {
         this.state.dog.body.grounded = false;
       }
       practice?.onFrame?.(this.state, this.jumpQueued);
-      if (this.state.events.includes('cookie') || this.state.events.includes('prize')) this.options.sounds?.chime();
+      if (this.options.level.ownPoints) {
+        // On the camp's courses the dog crunches its treats.
+        if (this.state.events.includes('prize')) this.options.sounds?.crunch(true);
+        else if (this.state.events.includes('cookie')) this.options.sounds?.crunch();
+      } else if (this.state.events.includes('cookie') || this.state.events.includes('prize')) this.options.sounds?.chime();
       if (this.state.events.includes('finish')) {
         this.celebrate();
         const { gingerbread, hearts } = this.state;
