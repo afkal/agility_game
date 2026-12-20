@@ -2,7 +2,7 @@
 // no game rules of its own.
 
 import { POWER_UP_NAMES, drawPowerUpEffects } from './powerUps.ts';
-import { CHUNK, drawCourse, makeTreatTexture } from './courseView.ts';
+import { CHUNK, PRIZE_LABEL_RISE, drawCourse, makeTreatTexture } from './courseView.ts';
 import { type Reaction, Reactions } from './reactions.ts';
 import { POINTS_PER_COOKIE } from '../../shared/score.ts';
 import { DIZZY_CHAIN, FLIP_POINTS, FLIP_TIME } from '../../shared/tricks.ts';
@@ -529,7 +529,7 @@ export class PlayScene extends Phaser.Scene {
       // A prize bone beats like a heart, to be seen from afar.
       if (c.value > 1) image.setScale(PRIZE_SCALE * (1 + 0.08 * Math.sin(this.elapsed * 5)));
       const label = this.prizeLabels[i];
-      if (label) label.setVisible(!c.taken).setY(image.y);
+      if (label) label.setVisible(!c.taken).setY(image.y - PRIZE_LABEL_RISE);
     });
     state.powerUps.forEach((p, i) => {
       const image = this.powerUpImages[i]!;

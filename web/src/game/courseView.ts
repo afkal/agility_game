@@ -10,8 +10,8 @@ import { type CourseLayout, dogWalkParts, gapsOf, hurdleBox, treatValue } from '
 
 /** A prize bone's golden tint. */
 const PRIZE_TINT = 0xffd24a;
-/** How far right of a prize bone's centre its "× 25" starts. */
-const PRIZE_LABEL_GAP = 50;
+/** How far above a prize bone's centre its "× 25" sits (its bottom edge). */
+export const PRIZE_LABEL_RISE = 50;
 import { elfHandHeight } from '../../shared/game.ts';
 import type { Mood, Treat } from '../../shared/levels/registry.ts';
 import * as art from './art.ts';
@@ -30,7 +30,7 @@ export interface CourseObjects {
   chunks: Phaser.GameObjects.Graphics[];
   checkpointFlags: Phaser.GameObjects.Graphics[];
   cookieImages: Phaser.GameObjects.Image[];
-  /** A "× 25" beside each prize bone, null for plain treats, in treat order. */
+  /** A "× 25" above each prize bone, null for plain treats, in treat order. */
   prizeLabels: (Phaser.GameObjects.Text | null)[];
   powerUpImages: Phaser.GameObjects.Image[];
   /** One drawing per crumbling branch, placed at its start and top, for the play scene to shake and drop. */
@@ -179,14 +179,14 @@ export function drawCourse(scene: Phaser.Scene, layout: CourseLayout, mood: Mood
   const prizeLabels = layout.cookies.map((c) =>
     treatValue(c) > 1
       ? scene.add
-          .text(c.x + PRIZE_LABEL_GAP, art.sy(c.y), `× ${treatValue(c)}`, {
+          .text(c.x, art.sy(c.y) - PRIZE_LABEL_RISE, `× ${treatValue(c)}`, {
             fontFamily: 'FiraSans-Bold, sans-serif',
             fontSize: '40px',
             color: '#ffd24a',
             stroke: '#3a2a00',
             strokeThickness: 6,
           })
-          .setOrigin(0, 0.5)
+          .setOrigin(0.5, 1)
           .setDepth(6)
       : null,
   );
