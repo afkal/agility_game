@@ -5,7 +5,7 @@
 // play scene's own.
 
 import Phaser from 'phaser';
-import { COOKIE_RADIUS, GROUND_TOP, LAKE_MIN_WIDTH, PRIZE_SCALE, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, TUNNEL_INNER_HEIGHT, WEAVE_POLE_SPACING, WORLD_WIDTH } from '../../shared/constants.ts';
+import { COOKIE_RADIUS, DOG_HALF_SIZE, GROUND_TOP, LAKE_MIN_WIDTH, PRIZE_SCALE, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, TUNNEL_INNER_HEIGHT, WEAVE_POLE_SPACING, WORLD_WIDTH } from '../../shared/constants.ts';
 import { type CourseLayout, dogWalkParts, gapsOf, snowPileParts, hurdleBox, treatValue } from '../../shared/course.ts';
 
 /** A prize bone's golden tint, and the glow that beats behind it. */
@@ -132,7 +132,9 @@ export function drawCourse(scene: Phaser.Scene, layout: CourseLayout, mood: Mood
   for (const [x0, x1] of layout.ice) {
     // Ice that starts on a snow pile's slide shows on the ground only from the slide's foot.
     const slide = layout.snowPiles.map((pile) => snowPileParts(pile).slide).find((s) => s.start.x === x0);
-    inSlices(slide ? slide.end.x : x0, x1, art.drawIce);
+    // The dog slides, and jumps low, until its middle is past the ice. Draw the
+    // ice on to its front by then, so it never slides with its paws on snow.
+    inSlices(slide ? slide.end.x : x0, x1 + DOG_HALF_SIZE.x, art.drawIce);
   }
   for (const pile of layout.snowPiles) art.drawSnowPile(chunkAt(pile.x0), pile);
   for (const w of layout.dogWalks) art.drawDogWalk(chunkAt(w.x0), w);
