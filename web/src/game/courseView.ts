@@ -6,7 +6,7 @@
 
 import Phaser from 'phaser';
 import { COOKIE_RADIUS, GROUND_TOP, LAKE_MIN_WIDTH, PRIZE_SCALE, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, TUNNEL_INNER_HEIGHT, WEAVE_POLE_SPACING, WORLD_WIDTH } from '../../shared/constants.ts';
-import { type CourseLayout, dogWalkParts, gapsOf, hurdleBox, treatValue } from '../../shared/course.ts';
+import { type CourseLayout, dogWalkParts, gapsOf, snowPileParts, hurdleBox, treatValue } from '../../shared/course.ts';
 
 /** A prize bone's golden tint, and the glow that beats behind it. */
 const PRIZE_TINT = 0xffe680;
@@ -72,16 +72,19 @@ export function drawCourse(scene: Phaser.Scene, layout: CourseLayout, mood: Mood
   const firstX = layout.ground[0]![0];
   const chunkAt = (x: number) => chunks[Math.min(chunks.length - 1, Math.max(0, Math.floor((x - firstX) / CHUNK)))]!;
 
-  for (const [x0, x1] of layout.ground) {
-    // Cut each run at the slice edges, so every slice holds only its own
-    // stretch of ground and none goes missing when a slice is hidden.
+  // Cut a run along the ground at the slice edges, so every slice holds only
+  // its own stretch: none goes missing when a slice is hidden, and none ends
+  // up under the snow of the next slice.
+  const inSlices = (x0: number, x1: number, draw: (g: Phaser.GameObjects.Graphics, x0: number, x1: number) => void) => {
     for (let x = x0; x < x1; ) {
       const sliceEnd = firstX + (Math.floor((x - firstX) / CHUNK) + 1) * CHUNK;
       const end = Math.min(sliceEnd, x1);
-      art.drawGround(chunkAt(x), x, end);
+      draw(chunkAt(x), x, end);
       x = end;
     }
-  }
+  };
+
+  for (const [x0, x1] of layout.ground) inSlices(x0, x1, art.drawGround);
   const gaps = gapsOf(layout);
   for (const [x0, x1] of gaps) {
     if (style.wintry && x1 - x0 >= LAKE_MIN_WIDTH) art.drawLake(chunkAt(x0), x0, x1);
@@ -126,7 +129,11 @@ export function drawCourse(scene: Phaser.Scene, layout: CourseLayout, mood: Mood
     art.drawSnowman(chunkAt(x), x + SNOWMAN_WIDTH / 2 - w / 2, w, SNOWMAN_HEIGHT * SNOWMAN_LOOK_SCALE, base);
   }
   for (const a of layout.aframes) art.drawAFrame(chunkAt(a.x0), a);
-  for (const [x0, x1] of layout.ice) art.drawIce(chunkAt(x0), x0, x1);
+  for (const [x0, x1] of layout.ice) {
+    // Ice that starts on a snow pile's slide shows on the ground only from the slide's foot.
+    const slide = layout.snowPiles.map((pile) => snowPileParts(pile).slide).find((s) => s.start.x === x0);
+    inSlices(slide ? slide.end.x : x0, x1, art.drawIce);
+  }
   for (const pile of layout.snowPiles) art.drawSnowPile(chunkAt(pile.x0), pile);
   for (const w of layout.dogWalks) art.drawDogWalk(chunkAt(w.x0), w);
   const plankTop = (x: number) => {
