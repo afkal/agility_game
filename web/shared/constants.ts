@@ -54,6 +54,8 @@ export const PRIZE_VALUE = 25;
 export const PRIZE_SCALE = 1.4;
 /** How close the dog must come to a power-up to pick it up: a little more than a treat, since there are few. */
 export const POWER_UP_RADIUS = 30;
+/** A heart waiting on the course, which gives back a lost one. */
+export const HEART_RADIUS = 26;
 
 /** A snowman on the course: the dog must jump clear of it, and knocking it costs a heart. */
 export const SNOWMAN_WIDTH = 40;

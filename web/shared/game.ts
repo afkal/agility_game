@@ -38,6 +38,7 @@ import {
   SEESAW_TIP_TIME,
   COOKIE_RADIUS,
   PRIZE_SCALE,
+  HEART_RADIUS,
   POWER_UP_RADIUS,
   DOG_WALK_HEIGHT,
   ELF_BALL_RADIUS,
@@ -81,7 +82,7 @@ export interface Cookie {
 }
 
 /** Something that happened during an update, for sounds and visual cues. */
-export type GameEvent = 'cookie' | 'prize' | 'checkpoint' | 'heartLost' | 'gameOver' | 'finish' | 'knockedOff' | 'flip' | 'powerUp' | 'spring';
+export type GameEvent = 'cookie' | 'prize' | 'checkpoint' | 'heartLost' | 'gameOver' | 'finish' | 'knockedOff' | 'flip' | 'powerUp' | 'spring' | 'heart';
 
 export interface GameState {
   layout: CourseLayout;
@@ -111,6 +112,8 @@ export interface GameState {
   cookies: Cookie[];
   /** The course's power-ups and whether each has been picked up. */
   powerUps: (PowerUpSpot & { taken: boolean })[];
+  /** Whether each of the course's hearts has been caught, in layout order. One caught stays so for the whole run. */
+  heartsTaken: boolean[];
   /** Whether the dog has passed each checkpoint, in layout order. */
   checkpointsReached: boolean[];
   /** X of the latest checkpoint passed, if any. */
@@ -161,6 +164,7 @@ export function newGame(layout: CourseLayout, speed: number, tricks = false): Ga
     gingerbread: 0,
     cookies: layout.cookies.map((c) => ({ x: c.x, y: c.y, value: treatValue(c), taken: false })),
     powerUps: (layout.powerUps ?? []).map((p) => ({ ...p, taken: false })),
+    heartsTaken: (layout.hearts ?? []).map(() => false),
     checkpointsReached: layout.checkpoints.map(() => false),
     latestCheckpoint: null,
     grace: 0,
@@ -230,6 +234,7 @@ export function update(state: GameState, input: GameInput, rawDt: number): void 
   if (checkHazards(state, dt, previousX)) return;
   collectCookies(state);
   collectPowerUps(state);
+  collectHearts(state);
   checkFinish(state);
 }
 
@@ -686,6 +691,18 @@ function collectPowerUps(state: GameState): void {
     state.effects = startEffect(state.effects, p.kind);
     state.events.push('powerUp');
   }
+}
+
+/** A heart gives back a lost one. With all of them left there is nothing to give back, so it stays for later. */
+function collectHearts(state: GameState): void {
+  const dogBox = bodyBox(state.dog.body);
+  state.layout.hearts?.forEach((h, i) => {
+    if (state.heartsTaken[i] || state.hearts >= STARTING_HEARTS) return;
+    if (!overlaps(aabbFromCenter(h, { x: HEART_RADIUS, y: HEART_RADIUS }), dogBox)) return;
+    state.heartsTaken[i] = true;
+    state.hearts++;
+    state.events.push('heart');
+  });
 }
 
 function checkFinish(state: GameState): void {

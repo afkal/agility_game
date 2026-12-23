@@ -471,3 +471,27 @@ describe('falling icicles', () => {
     expect(jumper.hearts).toBe(2);
   });
 });
+
+describe('a heart to catch', () => {
+  const heartCourse = () => flatCourse(50_000, { hearts: [{ x: 1_000, y: GROUND_TOP + 40 }] });
+
+  it('gives back one lost heart, once', () => {
+    const run = startRun(heartCourse());
+    run.hearts = 1;
+    while (!run.events.includes('heart') && run.dog.body.center.x < 2_000) update(run, { jump: false }, FRAME);
+    expect(run.hearts).toBe(2);
+    // Caught is caught, also after going back to before it.
+    placeDogAt(run, 500);
+    runFor(run, 5);
+    expect(run.dog.body.center.x).toBeGreaterThan(1_200);
+    expect(run.hearts).toBe(2);
+  });
+
+  it('stays where it is while no heart is missing', () => {
+    const run = startRun(heartCourse());
+    runFor(run, 7);
+    expect(run.dog.body.center.x).toBeGreaterThan(1_200);
+    expect(run.hearts).toBe(3);
+    expect(run.heartsTaken).toEqual([false]);
+  });
+});

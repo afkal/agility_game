@@ -5,7 +5,7 @@
 // play scene's own.
 
 import Phaser from 'phaser';
-import { COOKIE_RADIUS, DOG_HALF_SIZE, GROUND_TOP, LAKE_MIN_WIDTH, PRIZE_SCALE, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, TUNNEL_INNER_HEIGHT, WEAVE_POLE_SPACING, WORLD_WIDTH } from '../../shared/constants.ts';
+import { COOKIE_RADIUS, DOG_HALF_SIZE, GROUND_TOP, HEART_RADIUS, LAKE_MIN_WIDTH, PRIZE_SCALE, SNOWMAN_HEIGHT, SNOWMAN_WIDTH, TUNNEL_INNER_HEIGHT, WEAVE_POLE_SPACING, WORLD_WIDTH } from '../../shared/constants.ts';
 import { type CourseLayout, dogWalkParts, gapsOf, snowPileParts, hurdleBox, treatValue } from '../../shared/course.ts';
 
 /** A prize bone's golden tint, and the glow that beats behind it. */
@@ -36,6 +36,8 @@ export interface CourseObjects {
   /** A soft glow behind each prize bone, centred on it, null for plain treats. */
   prizeGlows: (Phaser.GameObjects.Graphics | null)[];
   powerUpImages: Phaser.GameObjects.Image[];
+  /** One drawing per heart to catch, centred on it. */
+  hearts: Phaser.GameObjects.Graphics[];
   /** One drawing per crumbling branch, placed at its start and top, for the play scene to shake and drop. */
   crumbles: Phaser.GameObjects.Graphics[];
   /** One drawing per spring, for the play scene to dip when the dog bounces. */
@@ -215,5 +217,11 @@ export function drawCourse(scene: Phaser.Scene, layout: CourseLayout, mood: Mood
   });
   if ((layout.powerUps ?? []).length > 0 && !scene.textures.exists(powerUpTexture('turbo'))) makePowerUpTextures(scene);
   const powerUpImages = (layout.powerUps ?? []).map((p) => scene.add.image(p.x, art.sy(p.y), powerUpTexture(p.kind)).setDepth(5));
-  return { chunks, checkpointFlags, cookieImages, prizeLabels, prizeGlows, powerUpImages, crumbles, springs };
+  const hearts = (layout.hearts ?? []).map((h) => {
+    const g = scene.add.graphics().setDepth(5).setPosition(h.x, art.sy(h.y));
+    art.drawHeart(g, HEART_RADIUS * 2.4, 0xffffff);
+    art.drawHeart(g, HEART_RADIUS * 2, art.HEART_RED);
+    return g;
+  });
+  return { chunks, checkpointFlags, cookieImages, prizeLabels, prizeGlows, powerUpImages, hearts, crumbles, springs };
 }

@@ -145,6 +145,7 @@ export class PlayScene extends Phaser.Scene {
   private reaction: Reaction = { say: null, lean: 0, bounce: 1, scale: 1 };
   /** Seconds the dog stays dizzy after a chain of flips. */
   private dizzyTime = 0;
+  private heartGraphics: Phaser.GameObjects.Graphics[] = [];
   private cameraY: number | null = null;
   private backdrops: Backdrop[] = [];
   private hud!: Hud;
@@ -365,6 +366,7 @@ export class PlayScene extends Phaser.Scene {
     this.crumbleGraphics = course.crumbles;
     this.crumbleDropped = course.crumbles.map(() => false);
     this.springGraphics = course.springs;
+    this.heartGraphics = course.hearts;
     if (tall) {
       art.drawHighSky(this.add.graphics().setScrollFactor(0, HIGH_SKY_FACTOR).setDepth(-150));
       this.altitude = this.add
@@ -561,6 +563,14 @@ export class PlayScene extends Phaser.Scene {
       image.setScale(1 + Math.sin(this.elapsed * 5) * 0.06);
     });
 
+    // A heart beats while it has something to give, and is faint while no heart is missing.
+    this.heartGraphics.forEach((g, i) => {
+      const useful = state.hearts < STARTING_HEARTS;
+      g.setVisible(!state.heartsTaken[i])
+        .setAlpha(useful ? 1 : 0.45)
+        .setScale(useful ? 1 + 0.15 * Math.max(Math.sin(this.elapsed * 6), 0) ** 2 : 1);
+    });
+
     while (this.snowballImages.length < state.snowballs.length) {
       this.snowballImages.push(this.add.image(0, 0, 'snowball').setDepth(6));
     }
@@ -617,6 +627,7 @@ export class PlayScene extends Phaser.Scene {
       if (said === 'Yum!') this.cheer(`Yum! +${POINTS_PER_COOKIE}`, 32, body.center.x, art.sy(body.center.y + 80));
       else this.cheer(`+${POINTS_PER_COOKIE}`, 26, body.center.x, art.sy(body.center.y + 80));
     }
+    if (state.events.includes('heart')) this.cheer('+1 ♥', 44, body.center.x, art.sy(body.center.y + 120));
     if (state.events.includes('prize')) {
       const prize = state.cookies.find((c) => c.taken && c.value > 1 && Math.abs(c.x - body.center.x) < 200);
       this.cheer(`Prize! +${(prize?.value ?? 1) * POINTS_PER_COOKIE}`, 44, body.center.x, art.sy(body.center.y + 120));

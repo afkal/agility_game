@@ -54,6 +54,8 @@ export interface RoofHouse {
   /** Width of the alley before it, a gap to fall into; none for the first house. */
   alley?: number;
   on?: 'chimney' | 'snowman';
+  /** A heart high over the roof, for a double jump from it. */
+  heart?: boolean;
 }
 
 export interface Tunnel {
@@ -188,6 +190,8 @@ export interface CourseLayout {
   springs?: Branch[];
   /** Frost-cracked branches that drop a moment after the dog lands on them (Winter Summit). Calendar doors have none. */
   crumbles?: Branch[];
+  /** Hearts to catch, each giving back one lost heart (door 23). Most courses have none. */
+  hearts?: { x: number; y: number }[];
 }
 
 export interface UpperRoute {

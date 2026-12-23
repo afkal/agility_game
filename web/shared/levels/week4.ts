@@ -139,7 +139,8 @@ export function door23(): CourseLayout {
     { alley: 120, width: 260, height: 300 },
     { alley: 160, width: 340, height: 200, on: 'snowman' },
     { alley: 150, width: 280, height: 280, on: 'chimney' },
-    { alley: 180, width: 300, height: 140 },
+    // Low enough that a phone's view shows the heart from the roof.
+    { alley: 180, width: 300, height: 140, heart: true },
   ]);
   b.flat(300, true);
   b.gust(() => {
