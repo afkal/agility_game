@@ -393,6 +393,57 @@ input {
   opacity: 0.85;
 }
 
+/* A course still to buy: greyed, with its price and how far the biscuits reach. */
+.camp-course-locked {
+  background: linear-gradient(160deg, #4a5a70, #2b3d55);
+}
+
+.camp-card-price {
+  font-size: 1.2rem;
+  color: var(--camp-gold);
+}
+
+.camp-progress {
+  width: 100%;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.camp-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--camp-gold);
+}
+
+.camp-dialog {
+  max-width: 26rem;
+  padding: 1.2rem 1.5rem;
+  border: none;
+  border-radius: 1.2rem;
+  background: var(--camp-night);
+  color: var(--camp-snow);
+  text-align: center;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+}
+
+.camp-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.camp-dialog-title {
+  margin: 0 0 0.5rem;
+  color: var(--camp-gold);
+}
+
+.camp-dialog-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 0.8rem;
+  margin-top: 0.9rem;
+}
+
 /* The navigation along the bottom of every menu screen. */
 .camp-nav {
   display: flex;

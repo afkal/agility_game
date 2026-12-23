@@ -81,6 +81,8 @@ export interface Api {
   postCampRun(run: { playerId: string; course: number; treats: number; hearts: number; tricks: number; banked: number }): Promise<{ record: boolean; stats: CampStats }>;
   /** Count treats from a run that did not finish; the request outlives the page if it is closing. */
   postCampTreats(treats: { playerId: string; course: number; treats: number }): Promise<{ stats: CampStats }>;
+  /** Buy a course with biscuits; resolves to the player's new stats. Fails with status 409 when there are too few. */
+  buyCampCourse(playerId: string, course: number): Promise<{ stats: CampStats }>;
   /** Make or change the player's dog in the new game. */
   setCampDog(playerId: string, dog: CampDog): Promise<CampDog>;
 }
@@ -166,6 +168,7 @@ export const api: Api = {
   campProfile: (playerId) => call('GET', `/api/camp/players/${encodeURIComponent(playerId)}`),
   postCampRun: (run) => call('POST', '/api/camp/runs', run),
   postCampTreats: (treats) => call('POST', '/api/camp/treats', treats, true),
+  buyCampCourse: (playerId, course) => call('POST', '/api/camp/courses', { playerId, course }),
   setCampDog: async (playerId, dog) =>
     (await call<{ dog: CampDog }>('PUT', `/api/camp/players/${encodeURIComponent(playerId)}/dog`, dog)).dog,
 };

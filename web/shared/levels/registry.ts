@@ -116,6 +116,14 @@ export const SUMMIT: Level = levelFromCourse(parseCourse(winterSummit));
 
 export const CAMP_COURSES: readonly Level[] = [WINTER, SUMMIT];
 
+/** What a course of the new game costs in biscuits, by its day. A course not listed is free: Winter Wonderland starts the game. */
+export const COURSE_PRICES: Readonly<Record<number, number>> = { [SUMMIT.day]: 1000 };
+
+/** Whether a player who has bought the `owned` courses may play this one. */
+export function courseOpen(level: Level, owned: readonly number[]): boolean {
+  return COURSE_PRICES[level.day] === undefined || owned.includes(level.day);
+}
+
 export function levelForDay(day: number): Level | undefined {
   if (day === WARMUP.day) return WARMUP;
   if (day === WINTER.day) return WINTER;

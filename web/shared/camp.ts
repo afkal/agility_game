@@ -46,10 +46,12 @@ export interface CourseBest {
 
 /** What the new game shows in the corner of its menus. */
 export interface CampStats {
-  /** Biscuits collected in all finished runs: the player's balance, for a shop to come. */
+  /** The player's balance: every biscuit collected, less those spent on courses. */
   treats: number;
   /** Finished runs. */
   runs: number;
   /** Each course's best run, by the course's day. */
   best: Record<number, CourseBest>;
+  /** The courses the player has bought, by the course's day. */
+  owned: number[];
 }

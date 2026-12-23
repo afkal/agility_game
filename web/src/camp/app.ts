@@ -2,7 +2,7 @@
 // Sign in with the calendar's code (or as a new player), make a dog with a
 // name and a colour, and pick a course. The dog starts with no items.
 
-import type { Api, Player } from '../api.ts';
+import { type Api, HttpError, type Player } from '../api.ts';
 import {
   type CampDog,
   type CampStats,
@@ -15,9 +15,9 @@ import {
   collarItemId,
 } from '../../shared/camp.ts';
 import type { Outfit } from '../../shared/wardrobe.ts';
-import { CAMP_COURSES, type Level, SUMMIT, WINTER } from '../../shared/levels/registry.ts';
+import { CAMP_COURSES, COURSE_PRICES, type Level, SUMMIT, WINTER, courseOpen } from '../../shared/levels/registry.ts';
 import { DEFAULT_DOG, type DogId, MAX_NAME_LENGTH, PIN_LENGTH, cleanName, cleanPin } from '../../shared/profiles.ts';
-import { el } from '../dom.ts';
+import { button, el } from '../dom.ts';
 import { ENGLISH } from '../game/texts.ts';
 import { storePlayerId, storedPlayerId } from '../playerStorage.ts';
 import { dogPicture } from '../ui/dogPicture.ts';
@@ -74,6 +74,8 @@ export class CampApp {
   /** New totals; a menu already on screen shows them at once. */
   private setStats(stats: CampStats): void {
     this.stats = stats;
+    // The course list also shows records and how close a locked course is.
+    if (this.root.querySelector('.camp-course-card')) return this.showCourses();
     const bar = this.root.querySelector('.camp-bar');
     if (!bar) return;
     bar.querySelector('.camp-stats')?.remove();
@@ -310,7 +312,7 @@ export class CampApp {
     this.show(this.menu(row, 'dog'));
   }
 
-  /** The Courses tab: the courses side by side, each with its best run so far. */
+  /** The Courses tab: the courses side by side, each with its best run so far, or its price while it is locked. */
   private showCourses(): void {
     const row = el('div', 'camp-cards');
     for (const level of CAMP_COURSES) {
@@ -318,6 +320,25 @@ export class CampApp {
       const best = this.stats?.best[level.day];
       const card = el('button', 'camp-card camp-course-card');
       card.type = 'button';
+      if (!courseOpen(level, this.stats?.owned ?? [])) {
+        const price = COURSE_PRICES[level.day]!;
+        const have = this.stats?.treats ?? 0;
+        card.classList.add('camp-course-locked');
+        const progress = el('span', 'camp-progress');
+        const fill = el('span', 'camp-progress-fill');
+        fill.style.width = `${Math.min(100, (have / price) * 100)}%`;
+        progress.append(fill);
+        card.append(
+          el('span', 'camp-card-icon', '🔒'),
+          el('span', 'camp-card-name', level.name),
+          el('span', 'camp-card-price', `🦴 ${price}`),
+          progress,
+          el('span', 'camp-card-note', have >= price ? 'Tap to unlock' : `${price - have} biscuits to go`),
+        );
+        card.addEventListener('click', () => this.offerCourse(level, price));
+        row.append(card);
+        continue;
+      }
       card.append(
         el('span', 'camp-card-icon', look.icon),
         el('span', 'camp-card-name', level.name),
@@ -327,6 +348,40 @@ export class CampApp {
       row.append(card);
     }
     this.show(this.menu(row, 'courses'));
+  }
+
+  /** A locked course was tapped: buy it, or see how many biscuits are missing. */
+  private offerCourse(level: Level, price: number): void {
+    const have = this.stats?.treats ?? 0;
+    const dialog = el('dialog', 'camp-dialog');
+    const close = () => dialog.close();
+    dialog.addEventListener('close', () => dialog.remove());
+    const title = el('h2', 'camp-dialog-title', `${COURSE_LOOKS[level.day]?.icon ?? '🏁'} ${level.name}`);
+    const buttons = el('div', 'camp-dialog-buttons');
+    if (have < price) {
+      const text = `This course costs ${price} biscuits. You have ${have}, so ${price - have} to go. Every biscuit you catch counts!`;
+      buttons.append(button('camp-button', 'OK', close));
+      dialog.append(title, el('p', 'camp-lead', text), buttons);
+    } else {
+      const error = el('p', 'camp-error');
+      const cancel = button('camp-button camp-button-secondary', 'Not now', close);
+      const buy = button('camp-button', `Unlock for 🦴 ${price}`, async () => {
+        buy.disabled = true;
+        error.textContent = '';
+        try {
+          const { stats } = await this.api.buyCampCourse(this.player!.id, level.day);
+          close();
+          this.setStats(stats);
+        } catch (e) {
+          error.textContent = e instanceof HttpError && e.status === 409 ? "You don't have enough biscuits." : CONNECTION_ERROR;
+          buy.disabled = false;
+        }
+      });
+      buttons.append(cancel, buy);
+      dialog.append(title, el('p', 'camp-lead', `Unlock this course for ${price} biscuits? It is yours for good, and you keep ${have - price}.`), error, buttons);
+    }
+    document.body.append(dialog);
+    dialog.showModal();
   }
 
   private async play(level: Level): Promise<void> {

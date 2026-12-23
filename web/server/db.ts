@@ -1,7 +1,7 @@
 // Every database query lives here, so the SQLite driver can be swapped in one
 // place.
 
-import type { CampDog, CourseBest } from '../shared/camp.ts';
+import type { CampDog, CampStats, CourseBest } from '../shared/camp.ts';
 import { randomInt, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { type DogId, type LeaderboardEntry, PIN_LENGTH, type Player } from '../shared/profiles.ts';
@@ -87,6 +87,13 @@ export class Store {
         created_at TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS camp_treats_player ON camp_treats (player_id);
+      CREATE TABLE IF NOT EXISTS camp_courses (
+        player_id TEXT NOT NULL REFERENCES players(id),
+        course INTEGER NOT NULL,
+        price INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (player_id, course)
+      );
       CREATE TABLE IF NOT EXISTS camp_dogs (
         player_id TEXT PRIMARY KEY REFERENCES players(id),
         name TEXT NOT NULL,
@@ -252,9 +259,10 @@ export class Store {
 
   /**
    * The player's totals in the new game: every treat collected, finished or
-   * not; the finished runs; and each course's best.
+   * not, less those spent; the finished runs; each course's best; and the
+   * courses bought.
    */
-  campTotals(playerId: string): { treats: number; runs: number; best: Record<number, CourseBest> } {
+  campTotals(playerId: string): CampStats {
     const totals = this.db
       .prepare(
         `SELECT COALESCE(SUM(treats - banked), 0) AS treats, COUNT(*) AS runs FROM camp_runs WHERE player_id = ?`,
@@ -263,13 +271,31 @@ export class Store {
     const unfinished = this.db
       .prepare('SELECT COALESCE(SUM(treats), 0) AS treats FROM camp_treats WHERE player_id = ?')
       .get(playerId) as { treats: number };
-    totals.treats += unfinished.treats;
+    const bought = this.db.prepare('SELECT course, price FROM camp_courses WHERE player_id = ? ORDER BY course').all(playerId) as {
+      course: number;
+      price: number;
+    }[];
+    const spent = bought.reduce((sum, b) => sum + b.price, 0);
     const rows = this.db
       .prepare('SELECT course, MAX(points) AS points FROM camp_runs WHERE player_id = ? GROUP BY course')
       .all(playerId) as { course: number; points: number }[];
     const best: Record<number, CourseBest> = {};
     for (const row of rows) best[row.course] = { points: row.points };
-    return { treats: totals.treats, runs: totals.runs, best };
+    return { treats: totals.treats + unfinished.treats - spent, runs: totals.runs, best, owned: bought.map((b) => b.course) };
+  }
+
+  /**
+   * Buy a course with the player's treats. Nothing here waits, so no other
+   * request can spend the same treats between the check and the buy.
+   */
+  buyCampCourse(playerId: string, course: number, price: number): 'bought' | 'owned' | 'too-few-treats' {
+    const { treats, owned } = this.campTotals(playerId);
+    if (owned.includes(course)) return 'owned';
+    if (treats < price) return 'too-few-treats';
+    this.db
+      .prepare('INSERT INTO camp_courses (player_id, course, price, created_at) VALUES (?, ?, ?, ?)')
+      .run(playerId, course, price, new Date().toISOString());
+    return 'bought';
   }
 
   /** Make or change the player's dog in the new game. */

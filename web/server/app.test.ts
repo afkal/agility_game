@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LEVELS, SUMMIT, WINTER, cookieCount } from '../shared/levels/registry.ts';
+import { COURSE_PRICES, LEVELS, SUMMIT, WINTER, cookieCount } from '../shared/levels/registry.ts';
 import { createApp } from './app.ts';
 import { Store } from './db.ts';
 
@@ -458,7 +458,7 @@ describe('the new game', () => {
     const { call, register } = setup(december(3));
     const player = await register('Timo');
     const empty = (await call('GET', `/api/camp/players/${player.id}`)).body.stats;
-    expect(empty).toEqual({ treats: 0, runs: 0, best: {} });
+    expect(empty).toEqual({ treats: 0, runs: 0, best: {}, owned: [] });
     const total = cookieCount(WINTER);
     // A first finish is a record.
     const first = await call('POST', '/api/camp/runs', { playerId: player.id, course: WINTER.day, treats: total, hearts: 2 });
@@ -467,19 +467,19 @@ describe('the new game', () => {
     const second = await call('POST', '/api/camp/runs', { playerId: player.id, course: WINTER.day, treats: 5, hearts: 3 });
     expect(second.body).toMatchObject({ points: 5 * 10 + 150, record: false });
     const stats = (await call('GET', `/api/camp/players/${player.id}`)).body.stats;
-    expect(stats).toEqual({ treats: total + 5, runs: 2, best: { [WINTER.day]: { points: total * 10 + 100 } } });
+    expect(stats).toEqual({ treats: total + 5, runs: 2, best: { [WINTER.day]: { points: total * 10 + 100 } }, owned: [] });
   });
 
   it('counts treats from unfinished runs towards biscuits, never runs or records', async () => {
     const { call, register } = setup(december(3));
     const player = await register('Timo');
     // Out of hearts with 12 treats: they count.
-    expect((await call('POST', '/api/camp/treats', { playerId: player.id, course: WINTER.day, treats: 12 })).body.stats).toEqual({ treats: 12, runs: 0, best: {} });
+    expect((await call('POST', '/api/camp/treats', { playerId: player.id, course: WINTER.day, treats: 12 })).body.stats).toEqual({ treats: 12, runs: 0, best: {}, owned: [] });
     // A run whose first 7 treats were counted when the game was hidden, then finished with 20.
     await call('POST', '/api/camp/treats', { playerId: player.id, course: WINTER.day, treats: 7 });
     const finished = await call('POST', '/api/camp/runs', { playerId: player.id, course: WINTER.day, treats: 20, hearts: 3, banked: 7 });
     expect(finished.body).toMatchObject({ points: 20 * 10 + 150, record: true });
-    expect(finished.body.stats).toEqual({ treats: 12 + 20, runs: 1, best: { [WINTER.day]: { points: 20 * 10 + 150 } } });
+    expect(finished.body.stats).toEqual({ treats: 12 + 20, runs: 1, best: { [WINTER.day]: { points: 20 * 10 + 150 } }, owned: [] });
   });
 
   it('refuses impossible unfinished treats', async () => {
@@ -497,10 +497,59 @@ describe('the new game', () => {
     expect((await run({ banked: -1 })).status).toBe(400);
   });
 
+  /** Finish Winter Wonderland until there are enough biscuits, and buy Winter Summit. */
+  const buySummit = async (call: ReturnType<typeof setup>['call'], playerId: string) => {
+    const price = COURSE_PRICES[SUMMIT.day]!;
+    const each = cookieCount(WINTER);
+    for (let got = 0; got < price; got += each) await call('POST', '/api/camp/runs', { playerId, course: WINTER.day, treats: each, hearts: 3 });
+    return call('POST', '/api/camp/courses', { playerId, course: SUMMIT.day });
+  };
+
+  it('sells Winter Summit for biscuits, once, and keeps the change', async () => {
+    const { call, register } = setup(december(3));
+    const player = await register('Timo');
+    const buy = (body: object = {}) => call('POST', '/api/camp/courses', { playerId: player.id, course: SUMMIT.day, ...body });
+    const price = COURSE_PRICES[SUMMIT.day]!;
+    // Too few biscuits: nothing changes.
+    await call('POST', '/api/camp/treats', { playerId: player.id, course: WINTER.day, treats: 100 });
+    expect(await buy()).toMatchObject({ status: 409, body: { error: 'too-few-treats' } });
+    expect((await call('GET', `/api/camp/players/${player.id}`)).body.stats).toMatchObject({ treats: 100, owned: [] });
+    const runs = Math.ceil(price / cookieCount(WINTER));
+    const left = 100 + runs * cookieCount(WINTER) - price;
+    expect((await buySummit(call, player.id)).body.stats).toMatchObject({ treats: left, runs, owned: [SUMMIT.day] });
+    // Buying again costs nothing.
+    expect(await buy()).toMatchObject({ status: 200, body: { stats: { treats: left, owned: [SUMMIT.day] } } });
+    // Free courses, calendar doors and unknown players buy nothing.
+    expect((await buy({ course: WINTER.day })).status).toBe(400);
+    expect((await buy({ course: 1 })).status).toBe(400);
+    expect((await buy({ playerId: 'nobody' })).status).toBe(400);
+    // One player's course is not another's.
+    const other = await register('Maija');
+    expect((await call('GET', `/api/camp/players/${other.id}`)).body.stats.owned).toEqual([]);
+  });
+
+  it('takes no runs or treats from a course that is not bought', async () => {
+    const { call, register } = setup(december(3));
+    const player = await register('Timo');
+    expect((await call('POST', '/api/camp/runs', { playerId: player.id, course: SUMMIT.day, treats: 5, hearts: 3 })).status).toBe(403);
+    expect((await call('POST', '/api/camp/treats', { playerId: player.id, course: SUMMIT.day, treats: 5 })).status).toBe(403);
+    expect((await call('GET', `/api/camp/players/${player.id}`)).body.stats).toEqual({ treats: 0, runs: 0, best: {}, owned: [] });
+  });
+
+  it('opens every course in test mode without buying', async () => {
+    const { call, register } = setup(december(3));
+    const player = await register('Timo');
+    const test = { 'x-test-key': TEST_KEY };
+    expect((await call('GET', `/api/camp/players/${player.id}`, undefined, test)).body.stats).toMatchObject({ treats: 0, owned: [SUMMIT.day] });
+    expect((await call('POST', '/api/camp/runs', { playerId: player.id, course: SUMMIT.day, treats: 5, hearts: 3 }, test)).status).toBe(200);
+    // Without the key the same player still has to buy it.
+    expect((await call('GET', `/api/camp/players/${player.id}`)).body.stats.owned).toEqual([]);
+  });
+
   it('keeps Winter Summit records apart from Winter Wonderland', async () => {
     const { call, register } = setup(december(3));
     const player = await register('Timo');
-    await call('POST', '/api/camp/runs', { playerId: player.id, course: WINTER.day, treats: 5, hearts: 3 });
+    await buySummit(call, player.id);
     const summit = await call('POST', '/api/camp/runs', { playerId: player.id, course: SUMMIT.day, treats: cookieCount(SUMMIT), hearts: 1, tricks: 1000 });
     expect(summit.body).toMatchObject({ points: cookieCount(SUMMIT) * 10 + 1000 + 50, record: true });
     const stats = (await call('GET', `/api/camp/players/${player.id}`)).body.stats;

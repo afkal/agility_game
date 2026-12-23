@@ -7,7 +7,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { type CalendarDate, DOOR_COUNT, FIRST_SEASON, doorStates, helsinkiDate, lockInOrder, seasonOf } from '../shared/calendar.ts';
 import { STARTING_HEARTS } from '../shared/constants.ts';
-import { CAMP_COURSES, LEVELS, WARMUP, cookieCount, levelForDay } from '../shared/levels/registry.ts';
+import { CAMP_COURSES, COURSE_PRICES, LEVELS, WARMUP, cookieCount, courseOpen, levelForDay } from '../shared/levels/registry.ts';
 import { DOG_IDS, type DogId, cleanName, cleanPin, isDogId } from '../shared/profiles.ts';
 import { ITEMS, type Outfit, SLOTS, type Slot, itemById, itemForDay, resolveOutfit, unlockedItems } from '../shared/wardrobe.ts';
 import { createHash } from 'node:crypto';
@@ -235,11 +235,27 @@ export function createApp(options: AppOptions): Hono {
   app.get('/api/camp/players/:id', (c) => {
     const player = store.getPlayer(c.req.param('id'));
     if (!player) return c.json({ error: 'not-found' }, 404);
-    return c.json({ dog: store.campDog(player.id) ?? null, stats: campStats(player.id) });
+    return c.json({ dog: store.campDog(player.id) ?? null, stats: campStats(player.id, isTest(c.req.header('x-test-key'))) });
   });
 
-  /** The player's totals and records in the new game. */
-  const campStats = (playerId: string): CampStats => store.campTotals(playerId);
+  /** The player's totals, records and courses in the new game. In test mode every course is open, bought or not. */
+  const campStats = (playerId: string, testMode: boolean): CampStats => {
+    const stats = store.campTotals(playerId);
+    return testMode ? { ...stats, owned: CAMP_COURSES.filter((l) => COURSE_PRICES[l.day] !== undefined).map((l) => l.day) } : stats;
+  };
+
+  // Buy a course with biscuits. The price is the server's own.
+  app.post('/api/camp/courses', async (c) => {
+    const body = await c.req.json().catch(() => null);
+    const player = typeof body?.playerId === 'string' ? store.getPlayer(body.playerId) : undefined;
+    if (!player) return c.json({ error: 'unknown-player' }, 400);
+    const level = CAMP_COURSES.find((l) => l.day === body?.course);
+    const price = level && COURSE_PRICES[level.day];
+    if (!level || price === undefined) return c.json({ error: 'not-for-sale' }, 400);
+    // Buying again, such as from a second phone, costs nothing and answers as the first time.
+    if (store.buyCampCourse(player.id, level.day, price) === 'too-few-treats') return c.json({ error: 'too-few-treats' }, 409);
+    return c.json({ stats: campStats(player.id, isTest(c.req.header('x-test-key'))) });
+  });
 
   // A finished run in the new game. The server works out the points itself.
   app.post('/api/camp/runs', async (c) => {
@@ -248,6 +264,9 @@ export function createApp(options: AppOptions): Hono {
     if (!player) return c.json({ error: 'unknown-player' }, 400);
     const level = CAMP_COURSES.find((l) => l.day === body?.course);
     if (!level?.ownPoints) return c.json({ error: 'unknown-course' }, 400);
+    const testMode = isTest(c.req.header('x-test-key'));
+    const before = campStats(player.id, testMode);
+    if (!courseOpen(level, before.owned)) return c.json({ error: 'course-locked' }, 403);
     const { treats, hearts } = body;
     // Trick points come in whole flips; a course without tricks has none.
     const tricks = body?.tricks ?? 0;
@@ -268,11 +287,11 @@ export function createApp(options: AppOptions): Hono {
       Number.isInteger(tricks) && tricks >= 0 && tricks <= MAX_TRICK_POINTS && tricks % FLIP_POINTS === 0 && (tricks === 0 || level.rules?.tricks === true);
     if (!valid || !validTricks) return c.json({ error: 'invalid-run' }, 400);
     const points = coursePoints({ treats, tricks, hearts });
-    const before = store.campTotals(player.id).best[level.day];
+    const best = before.best[level.day];
     store.addCampRun({ playerId: player.id, course: level.day, treats, hearts, points, banked });
     // A first finish counts as a record too.
-    const record = !before || points > before.points;
-    return c.json({ points, record, stats: campStats(player.id) });
+    const record = !best || points > best.points;
+    return c.json({ points, record, stats: campStats(player.id, testMode) });
   });
 
   // Treats from a run that did not finish: out of hearts, stopped, or the
@@ -283,10 +302,12 @@ export function createApp(options: AppOptions): Hono {
     if (!player) return c.json({ error: 'unknown-player' }, 400);
     const level = CAMP_COURSES.find((l) => l.day === body?.course);
     if (!level?.ownPoints) return c.json({ error: 'unknown-course' }, 400);
+    const testMode = isTest(c.req.header('x-test-key'));
+    if (!courseOpen(level, campStats(player.id, testMode).owned)) return c.json({ error: 'course-locked' }, 403);
     const treats = body?.treats;
     if (!Number.isInteger(treats) || treats < 1 || treats > cookieCount(level)) return c.json({ error: 'invalid-treats' }, 400);
     store.addCampTreats(player.id, level.day, treats);
-    return c.json({ stats: campStats(player.id) });
+    return c.json({ stats: campStats(player.id, testMode) });
   });
 
   app.put('/api/camp/players/:id/dog', async (c) => {

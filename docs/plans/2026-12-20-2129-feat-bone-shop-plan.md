@@ -58,7 +58,8 @@ Alma versions). The collar stays the free starting item in the neck slot.
 
 ### Courses (phase 2)
 
-Winter Wonderland and Winter Summit stay free. New courses, built with the
+Winter Wonderland is free and starts the game; Winter Summit costs 1 000
+(decided 2026-12-23, see "Courses as built"). New courses, built with the
 course editor, are bought right on the Courses tab: an unbought course shows
 locked with its price, so the player sees what to save for, and tapping it
 asks to buy. A bought course plays like the free ones.
@@ -109,9 +110,27 @@ outfit. Needs new dog drawings and "several dogs per player" on the Dog tab.
 ## Open questions
 
 - The first item list and its prices (a picture sheet to choose from, made in the course of phase 1).
-- Should the balance count bones collected before the shop opens? (Proposed: yes, everyone starts with what they have earned.)
+- Should the balance count bones collected before the shop opens? **Settled 2026-12-23: yes.**
 
-## Status (2026-12-20)
+## Courses as built (2026-12-23)
+
+Phase 2 came before phase 1: courses are sold, outfits are not yet.
+
+- **Winter Summit costs 1 000 biscuits**, about six full runs of Winter
+  Wonderland (191 treats at most). **Everyone buys it**, also players who had
+  already run it; their biscuits count as payment and their records stay.
+- Prices are `COURSE_PRICES` in `shared/levels/registry.ts`; a course not
+  listed there is free.
+- Purchases are in the table `camp_courses (player_id, course, price,
+  created_at)`, and `POST /api/camp/courses {playerId, course}` buys. Buying
+  again costs nothing. The server takes no runs or treats from a course that
+  is not bought. `stats.treats` is now the balance; `stats.owned` lists the
+  bought courses.
+- The Courses tab shows a locked course with its price and how far the
+  biscuits reach; a tap offers to buy it, or tells how many are missing.
+- In test mode every course is open.
+
+## Status of the outfit shop (2026-12-20)
 
 **On hold, at the planning stage.** A first draft of 15 items and a picture
 sheet exist (`web/shared/campShop.ts`, dev-only page `/luukauppa`, commit
