@@ -372,7 +372,19 @@ input {
 }
 
 .camp-course-card {
+  /* Every course is the same square, open or locked. */
+  flex: none;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 12.4rem;
+  height: 12.4rem;
+  padding: 0.8rem;
+  text-align: center;
   background: linear-gradient(160deg, #2f6d5a, #1f4d6e);
+}
+
+.camp-course-card .camp-card-name {
+  font-size: 1.25rem;
 }
 
 .camp-card .camp-dog-picture {
