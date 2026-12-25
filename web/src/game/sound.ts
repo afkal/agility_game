@@ -1,13 +1,16 @@
 // Game sounds, made on the fly with the Web Audio API: sleigh bells,
 // a soft note for a power-up or a cheer, a spring pad's rattle, fireworks, and the first line of Jingle Bells
-// (James Lord Pierpont, 1857, in the public domain) for the finale.
+// (James Lord Pierpont, 1857, in the public domain) for the finale. The
+// carols behind Christmas Eve are in music.ts.
 //
-// One sound is a recording: the dog crunching a treat,
+// One sound is a recording: the dog crunching a treat on the camp's courses,
 // cut from "7 eating crunches" by StarNinjas on OpenGameArt
 // (https://opengameart.org/content/7-eating-crunches, CC0).
 //
 // Browsers only play sound after the player has touched the page, so the
 // game calls `unlock()` from its tap and key handlers.
+
+import { type MusicNote, medley, musicRoom, playNote } from './music.ts';
 
 const STORAGE_KEY = 'agility-sound';
 const CRUNCH_URL = '/sounds/crunch.wav';
@@ -35,6 +38,9 @@ const BEAT = 0.2;
  */
 const PENTATONIC = [392, 440, 523.3, 587.3, 659.3, 784, 880, 1046.5];
 
+/** The music's notes are handed to the audio clock this many seconds ahead, to ride out a slow frame. */
+const MUSIC_AHEAD = 0.3;
+
 type AudioContextClass = typeof AudioContext;
 
 export class ChristmasSounds {
@@ -47,6 +53,8 @@ export class ChristmasSounds {
   /** For the chime's notes: when the last one played and how far up the scale a row has climbed. */
   private lastChime = -Infinity;
   private chimeStep = 0;
+  /** The background music: its notes, the next one to play, and when on the audio clock the medley began. */
+  private score: { notes: MusicNote[]; length: number; out: AudioNode; next: number; began: number } | null = null;
 
   constructor() {
     this.on = readSetting();
@@ -114,9 +122,34 @@ export class ChristmasSounds {
     if (big) bite(0.13, 0.8, 0.9);
   }
 
+  /**
+   * Keep the background music going; call every frame while it should play.
+   * It falls silent by itself when the calls stop, such as in a pause, and
+   * goes on from the same note when they start again.
+   */
+  music(): void {
+    const a = this.ready();
+    if (!a) return;
+    const score = (this.score ??= { ...medley(), out: musicRoom(a.ctx, a.out), next: 0, began: a.now + 0.2 });
+    // After a pause the next note is already late: move the medley's start so it plays now.
+    const late = a.now - (score.began + score.notes[score.next]!.at);
+    if (late > 0) score.began += late + 0.05;
+    for (;;) {
+      const note = score.notes[score.next]!;
+      const when = score.began + note.at;
+      if (when > a.now + MUSIC_AHEAD) return;
+      playNote(a.ctx, score.out, note, when);
+      if (++score.next === score.notes.length) {
+        score.next = 0;
+        score.began += score.length;
+      }
+    }
+  }
+
   close(): void {
     void this.ctx?.close();
     this.ctx = null;
+    this.score = null;
   }
 
   /** The audio clock, when sound may play now. */
