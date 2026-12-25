@@ -1,8 +1,8 @@
 // Game sounds, made on the fly with the Web Audio API: sleigh bells,
-// a soft note for each treat, a spring pad's rattle, fireworks, and the first line of Jingle Bells
+// a soft note for a power-up or a cheer, a spring pad's rattle, fireworks, and the first line of Jingle Bells
 // (James Lord Pierpont, 1857, in the public domain) for the finale.
 //
-// One sound is a recording: the dog crunching a treat on the camp's courses,
+// One sound is a recording: the dog crunching a treat,
 // cut from "7 eating crunches" by StarNinjas on OpenGameArt
 // (https://opengameart.org/content/7-eating-crunches, CC0).
 //
@@ -29,7 +29,7 @@ const JINGLE_BELLS: [number, number][] = [
 const BEAT = 0.2;
 
 /**
- * Notes for cookies collected in a row, on a pentatonic scale from the G
+ * The chime's notes, on a pentatonic scale from the G
  * below the treble clef's middle: low enough to stay soft, high enough for a
  * phone's speaker.
  */
@@ -44,7 +44,7 @@ export class ChristmasSounds {
   /** The crunch recording, once loaded; it starts loading when the audio does. */
   private crunchSample: AudioBuffer | null = null;
   private on: boolean;
-  /** For the cookie notes: when the last one played and how far up the scale a row has climbed. */
+  /** For the chime's notes: when the last one played and how far up the scale a row has climbed. */
   private lastChime = -Infinity;
   private chimeStep = 0;
 
@@ -155,9 +155,8 @@ export class ChristmasSounds {
   }
 
   /**
-   * A soft, round note for a collected cookie, like a tap on a wooden bell.
-   * Cookies picked up close together climb a pentatonic scale, so a row of
-   * them plays a little tune.
+   * A soft, round note for a power-up or a cheer, like a tap on a wooden
+   * bell. Notes close together climb a pentatonic scale.
    */
   chime(): void {
     const a = this.ready();
