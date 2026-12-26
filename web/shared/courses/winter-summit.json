@@ -1,0 +1,341 @@
+{
+  "id": "winter-summit",
+  "day": 101,
+  "name": "Winter Summit",
+  "speed": {
+    "door": 20
+  },
+  "mood": "aurora",
+  "treat": "biscuit",
+  "rules": {
+    "tricks": true,
+    "tall": true
+  },
+  "seed": 101,
+  "seedMode": "piece",
+  "pieces": [
+    {
+      "id": "forest-edge",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 900,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "snowman"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 700,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "snowPile"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 700,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "icePatch",
+            "params": {
+              "length": 500,
+              "then": "none"
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 600,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "spruces",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "branches",
+            "params": {
+              "shape": "climb"
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 500,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "branches",
+            "params": {
+              "shape": "ladder"
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 600,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "first-spring",
+      "pattern": "springPad",
+      "params": {
+        "length": 1000
+      }
+    },
+    {
+      "id": "flag-1",
+      "pattern": "checkpoint"
+    },
+    {
+      "id": "first-climb",
+      "pattern": "climb",
+      "params": {
+        "kind": "branches",
+        "height": 500,
+        "rise": 130
+      }
+    },
+    {
+      "id": "snowfield",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "snowman"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 800,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "icicleRow",
+            "params": {
+              "drops": [
+                false,
+                true
+              ]
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 700,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "flag-2",
+      "pattern": "checkpoint"
+    },
+    {
+      "id": "spring-climb",
+      "pattern": "climb",
+      "params": {
+        "kind": "springs",
+        "height": 700,
+        "rise": 130
+      }
+    },
+    {
+      "id": "first-lake",
+      "pattern": "lake",
+      "params": {
+        "width": 3000,
+        "islands": [
+          1500
+        ],
+        "islandLength": 800,
+        "height": 500,
+        "climb": "branches",
+        "rise": 130,
+        "summit": false,
+        "summitHeight": 1500
+      }
+    },
+    {
+      "id": "lakeside",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 900,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "snowPile"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 800,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "wideGap"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 700,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "flag-3",
+      "pattern": "checkpoint"
+    },
+    {
+      "id": "spruces-2",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "branches",
+            "params": {
+              "shape": "long"
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 500,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "icePatch",
+            "params": {
+              "length": 700,
+              "then": "snowman"
+            }
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 700,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "second-lake",
+      "pattern": "lake",
+      "params": {
+        "width": 3500,
+        "islands": [
+          1800
+        ],
+        "islandLength": 800,
+        "height": 600,
+        "climb": "springs",
+        "rise": 130,
+        "summit": false,
+        "summitHeight": 1500
+      }
+    },
+    {
+      "id": "rest",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 1000,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "snowman"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 800,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "summit-lake",
+      "pattern": "lake",
+      "params": {
+        "width": 6000,
+        "islands": [
+          2200,
+          4300
+        ],
+        "islandLength": 800,
+        "height": 600,
+        "climb": "springs",
+        "rise": 130,
+        "summit": true,
+        "summitHeight": 1500
+      }
+    },
+    {
+      "id": "finale",
+      "pattern": "steps",
+      "params": {
+        "steps": [
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 900,
+              "cookies": true
+            }
+          },
+          {
+            "pattern": "snowPile"
+          },
+          {
+            "pattern": "flat",
+            "params": {
+              "length": 1500,
+              "cookies": true
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

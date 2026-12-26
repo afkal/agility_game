@@ -1,0 +1,11 @@
+.sheet { padding: 16px 20px 40px; font-family: 'Fira Sans', sans-serif; background: #eaf3fb; min-height: 100vh; color: #1d2b3a; }
+.sheet-title { margin: 0 0 4px; font-size: 24px; }
+.sheet-sub { margin: 18px 0 8px; font-size: 18px; color: #3b5b7a; }
+.sheet-grid, .sheet-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.sheet-looks { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.sheet-card, .sheet-look { background: #fff; border-radius: 12px; padding: 8px 10px; box-shadow: 0 1px 3px rgb(0 0 0 / 12%); text-align: center; }
+.sheet-dogs { display: flex; }
+.sheet-dog { width: 50%; height: auto; }
+.sheet-look .sheet-dog { width: 50%; }
+.sheet-name { margin: 2px 0 0; font-weight: 700; }
+.sheet-price { margin: 2px 0 2px; color: #6a5a3a; font-size: 14px; }
