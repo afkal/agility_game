@@ -28,10 +28,10 @@ import {
 import { type AFrame, type Branch, type BranchShape, type CourseLayout, type RoofHouse, aframeApex, snowPileParts } from './course.ts';
 import type { Vec2 } from './physics.ts';
 
-/** How high over a roof its heart hangs: out of reach of one jump, well within a double. */
-const ROOF_HEART = 285;
-/** How far past the middle of the roof it hangs, so there is room to land on the roof and jump. */
-const ROOF_HEART_PAST_MIDDLE = 80;
+/** How high a heart hangs: out of reach of one jump, well within a double. */
+const HEART_LIFT = 285;
+/** How far past its checkpoint a heart hangs: far enough to catch when starting again from the flag. */
+const HEART_PAST_CHECKPOINT = 220;
 
 /** Cookies inside a tunnel float this low, where only a crawling dog reaches them. */
 const TUNNEL_COOKIE_LIFT = 22;
@@ -605,7 +605,6 @@ export class Builder {
         const lift = house.on === 'chimney' ? CHIMNEY_HEIGHT + JUMP : house.on === 'snowman' ? SNOWMAN_HEIGHT + 150 : DOUBLE - 20;
         this.cookie(mid + 30, top + lift);
       }
-      if (house.heart) (this.layout.hearts ??= []).push({ x: mid + ROOF_HEART_PAST_MIDDLE, y: top + ROOF_HEART });
       previousTop = top;
       x += house.width;
     }
@@ -1130,8 +1129,11 @@ export class Builder {
     (this.layout.upperRoutes ??= []).push(route);
   }
 
-  checkpoint(): void {
-    this.layout.checkpoints.push(this.x + 150);
+  /** A flag to start again from; with `heart`, a heart to catch by a double jump right after it. */
+  checkpoint(heart = false): void {
+    const x = this.x + 150;
+    this.layout.checkpoints.push(x);
+    if (heart) (this.layout.hearts ??= []).push({ x: x + HEART_PAST_CHECKPOINT, y: GROUND_TOP + HEART_LIFT });
     this.ground(300);
   }
 

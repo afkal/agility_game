@@ -132,15 +132,15 @@ export function door23(): CourseLayout {
   b.flat(300, true);
   b.icePatch(450, 'snowman');
   b.flat(300, true);
-  b.checkpoint();
+  // Before the hardest roofs, and in reach again when they send the dog back to the flag.
+  b.checkpoint(true);
   b.roofs([
     { width: 260, height: 130 },
     { alley: 140, width: 300, height: 220, on: 'chimney' },
     { alley: 120, width: 260, height: 300 },
     { alley: 160, width: 340, height: 200, on: 'snowman' },
     { alley: 150, width: 280, height: 280, on: 'chimney' },
-    // Low enough that a phone's view shows the heart from the roof.
-    { alley: 180, width: 300, height: 140, heart: true },
+    { alley: 180, width: 300, height: 140 },
   ]);
   b.flat(300, true);
   b.gust(() => {

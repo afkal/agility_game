@@ -54,8 +54,6 @@ export interface RoofHouse {
   /** Width of the alley before it, a gap to fall into; none for the first house. */
   alley?: number;
   on?: 'chimney' | 'snowman';
-  /** A heart high over the roof, for a double jump from it. */
-  heart?: boolean;
 }
 
 export interface Tunnel {
