@@ -1,71 +1,33 @@
-// The background music of Christmas Eve: three old carols, all in the public
-// domain, played softly one after another like a music box with a low
-// accompaniment. Deck the Halls (Welsh, traditional), Silent Night (Franz
-// Xaver Gruber, 1818) and We Wish You a Merry Christmas (English,
-// traditional). Written as notes and played by the Web Audio API, so there is
-// no music file to load.
+// The background music of Christmas Eve: Deck the Halls (Welsh, traditional,
+// in the public domain), played softly over and over like a music box with a
+// low accompaniment. Written as notes and played by the Web Audio API, so
+// there is no music file to load.
 
-interface Carol {
-  /** Seconds per beat. */
-  beat: number;
-  /** Beats per bar: the accompaniment's pattern. */
-  bar: 3 | 4;
-  /** Beats before the first full bar. */
-  pickup?: number;
-  /** "note:beats" one after another, in C major. */
-  melody: string;
-  /** "chord:beats" from the first full bar on. */
-  chords: string;
-}
+/** Seconds per beat. */
+const BEAT = 0.46;
+const LINE = 'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2';
+const LINE_CHORDS = 'C:4 C:4 G:2 C:2 G:2 C:2';
 
-const DECK_LINE = 'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2';
-const DECK_CHORDS = 'C:4 C:4 G:2 C:2 G:2 C:2';
-
-export const CAROLS: readonly Carol[] = [
-  {
-    beat: 0.46,
-    bar: 4,
-    melody: `${DECK_LINE} ${DECK_LINE}
-      D4:1.5 E4:.5 F4:1 D4:1 E4:1.5 F4:.5 G4:1 D4:1 E4:.5 F#4:.5 G4:1 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:2
-      G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 A4:.5 A4:.5 A4:.5 A4:.5 G4:1.5 F4:.5 E4:1 D4:1 C4:2`,
-    chords: `${DECK_CHORDS} ${DECK_CHORDS} G:4 C:2 G:2 C:2 Am:2 G:4 C:4 C:4 F:2 C:2 G:2 C:2`,
-  },
-  {
-    beat: 0.58,
-    bar: 3,
-    melody: `G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3
-      A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3
-      D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1 G4:1 E4:1 G4:1.5 F4:.5 D4:1 C4:6`,
-    chords: 'C:12 G:6 C:6 F:6 C:6 F:6 C:6 G:6 C:6 C:3 G:3 C:6',
-  },
-  {
-    beat: 0.42,
-    bar: 3,
-    pickup: 1,
-    melody: `G4:1 C5:1 C5:.5 D5:.5 C5:.5 B4:.5 A4:1 A4:1 A4:1 D5:1 D5:.5 E5:.5 D5:.5 C5:.5 B4:1 G4:1 G4:1
-      E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:1 A4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:2
-      G4:1 C5:1 C5:1 C5:1 B4:2 B4:1 C5:1 B4:1 A4:1 G4:2 D5:1 E5:1 D5:1 C5:1 G5:1 G4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:5`,
-    chords: 'C:3 F:3 D:3 G:3 E:3 Am:3 F:1 G:2 C:3 C:3 G:3 Am:3 G:3 C:3 G:3 F:1 G:2 C:5',
-  },
-];
+/** The tune in C major: "note:beats" one after another, four beats to a bar. */
+export const MELODY = `${LINE} ${LINE}
+  D4:1.5 E4:.5 F4:1 D4:1 E4:1.5 F4:.5 G4:1 D4:1 E4:.5 F#4:.5 G4:1 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:2
+  G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 A4:.5 A4:.5 A4:.5 A4:.5 G4:1.5 F4:.5 E4:1 D4:1 C4:2`;
+/** Its accompaniment: "chord:beats". */
+export const HARMONY = `${LINE_CHORDS} ${LINE_CHORDS} G:4 C:2 G:2 C:2 Am:2 G:4 C:4 C:4 F:2 C:2 G:2 C:2`;
 
 /** The chords' notes, low enough to stay under the tune. */
 const CHORDS: Record<string, [string, string, string]> = {
   C: ['C3', 'E3', 'G3'],
   F: ['F3', 'A3', 'C4'],
   G: ['G2', 'B2', 'D3'],
-  D: ['D3', 'F#3', 'A3'],
-  E: ['E3', 'G#3', 'B3'],
   Am: ['A2', 'C3', 'E3'],
 };
 
 /** Everything is played a fifth above the written C major, which suits a phone's speaker. */
 const TRANSPOSE = 7;
-/** A breath between carols, in seconds. */
-const BETWEEN = 1.2;
 
 export interface MusicNote {
-  /** Seconds from the start of the medley. */
+  /** Seconds from the start of the carol. */
   at: number;
   freq: number;
   part: 'tune' | 'bass' | 'chord';
@@ -91,28 +53,21 @@ export function timed(line: string): { items: { name: string; at: number; beats:
   return { items, beats: at };
 }
 
-/** The whole medley as notes in the order they start, and its length in seconds before it begins again. */
-export function medley(): { notes: MusicNote[]; length: number } {
-  const notes: MusicNote[] = [];
-  let start = 0;
-  for (const carol of CAROLS) {
-    const tune = timed(carol.melody);
-    for (const n of tune.items) notes.push({ at: start + n.at * carol.beat, freq: frequency(n.name), part: 'tune' });
-    // The bass on the first beat of a bar or chord, the chord's upper notes on the beats between.
-    const pickup = carol.pickup ?? 0;
-    for (const c of timed(carol.chords).items) {
-      const [root, third, fifth] = CHORDS[c.name]!;
-      for (let b = 0; b < c.beats; b++) {
-        const at = start + (pickup + c.at + b) * carol.beat;
-        const inBar = (c.at + b) % carol.bar;
-        if (b === 0 || inBar === 0 || (carol.bar === 4 && inBar === 2)) notes.push({ at, freq: frequency(root), part: 'bass' });
-        else for (const n of [third, fifth]) notes.push({ at, freq: frequency(n) * 2, part: 'chord' });
-      }
+/** The carol as notes in the order they start, and its length in seconds: whole bars, so it repeats without a break. */
+export function carol(): { notes: MusicNote[]; length: number } {
+  const tune = timed(MELODY);
+  const notes: MusicNote[] = tune.items.map((n) => ({ at: n.at * BEAT, freq: frequency(n.name), part: 'tune' }));
+  // The bass on every other beat, the chord's upper notes on the beats between.
+  for (const c of timed(HARMONY).items) {
+    const [root, third, fifth] = CHORDS[c.name]!;
+    for (let b = 0; b < c.beats; b++) {
+      const at = (c.at + b) * BEAT;
+      if (b % 2 === 0) notes.push({ at, freq: frequency(root), part: 'bass' });
+      else for (const n of [third, fifth]) notes.push({ at, freq: frequency(n) * 2, part: 'chord' });
     }
-    start += tune.beats * carol.beat + BETWEEN;
   }
   notes.sort((a, b) => a.at - b.at);
-  return { notes, length: start };
+  return { notes, length: tune.beats * BEAT };
 }
 
 /** How each part sounds: its overtones (ratio, level), its loudness and how long it rings, in seconds. */

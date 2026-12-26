@@ -302,7 +302,7 @@ export class PlayScene extends Phaser.Scene {
         this.state.dog.body.grounded = false;
       }
       practice?.onFrame?.(this.state, this.jumpQueued);
-      // On the camp's courses the dog crunches its treats; Christmas Eve has carols instead.
+      // On the camp's courses the dog crunches its treats; Christmas Eve has a carol instead.
       if (this.options.level.ownPoints) {
         if (this.state.events.includes('prize')) this.options.sounds?.crunch(true);
         else if (this.state.events.includes('cookie')) this.options.sounds?.crunch();

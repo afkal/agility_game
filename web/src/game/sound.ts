@@ -1,7 +1,7 @@
 // Game sounds, made on the fly with the Web Audio API: sleigh bells,
 // a soft note for a power-up or a cheer, a spring pad's rattle, fireworks, and the first line of Jingle Bells
 // (James Lord Pierpont, 1857, in the public domain) for the finale. The
-// carols behind Christmas Eve are in music.ts.
+// carol behind Christmas Eve is in music.ts.
 //
 // One sound is a recording: the dog crunching a treat on the camp's courses,
 // cut from "7 eating crunches" by StarNinjas on OpenGameArt
@@ -10,7 +10,7 @@
 // Browsers only play sound after the player has touched the page, so the
 // game calls `unlock()` from its tap and key handlers.
 
-import { type MusicNote, medley, musicRoom, playNote } from './music.ts';
+import { type MusicNote, carol, musicRoom, playNote } from './music.ts';
 
 const STORAGE_KEY = 'agility-sound';
 const CRUNCH_URL = '/sounds/crunch.wav';
@@ -53,7 +53,7 @@ export class ChristmasSounds {
   /** For the chime's notes: when the last one played and how far up the scale a row has climbed. */
   private lastChime = -Infinity;
   private chimeStep = 0;
-  /** The background music: its notes, the next one to play, and when on the audio clock the medley began. */
+  /** The background music: its notes, the next one to play, and when on the audio clock this round of it began. */
   private score: { notes: MusicNote[]; length: number; out: AudioNode; next: number; began: number } | null = null;
 
   constructor() {
@@ -130,8 +130,8 @@ export class ChristmasSounds {
   music(): void {
     const a = this.ready();
     if (!a) return;
-    const score = (this.score ??= { ...medley(), out: musicRoom(a.ctx, a.out), next: 0, began: a.now + 0.2 });
-    // After a pause the next note is already late: move the medley's start so it plays now.
+    const score = (this.score ??= { ...carol(), out: musicRoom(a.ctx, a.out), next: 0, began: a.now + 0.2 });
+    // After a pause the next note is already late: move the round's start so it plays now.
     const late = a.now - (score.began + score.notes[score.next]!.at);
     if (late > 0) score.began += late + 0.05;
     for (;;) {
